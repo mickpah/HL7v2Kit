@@ -165,4 +165,84 @@ struct CarriedTextTests {
         #expect(Self.messages(in: Self.plain + "FTS\rnot a segment\r") == [Self.plain])   // an envelope line ends it
         #expect(Self.messages(in: Self.plain + "   \r") == [Self.plain + "   \r"])        // only an empty line is blank
     }
+
+    // MARK: - A framing byte inside a value (#61)
+
+    /// The text of each message `messageRanges(inCarried:options:)` finds in `text`.
+    static func messages(in text: String, options: CarriedTextOptions) -> [String] {
+        let data = Data(text.utf8)
+        return Parser.messageRanges(inCarried: data, options: options).map { String(decoding: data[$0], as: UTF8.self) }
+    }
+
+    static let softBreak = "MSH|^~\\&|SYN|FAC|RCV|FAC|20260101120000||ORU^R01^ORU_R01|M1|P|2.5.1\rPID|1||SYN-0001\r"
+        + "OBX|1|FT|||line one\u{0B}line two||||||F\rOBX|2|ST|||x||||||F\r"
+
+    @Test("A start byte inside a value stays in the message, as parse reads it")
+    func startByteInAValue() throws {
+        let data = Data(Self.softBreak.utf8)
+        let ranges = Parser.messageRanges(inCarried: data, options: .framingBytesInValues)
+        #expect(ranges == [0..<data.count])
+        #expect(try Parser().parse(data[ranges[0]]) == Parser().parse(data))
+        #expect(Self.messages(in: Self.softBreak).count == 1 && Self.messages(in: Self.softBreak)[0] != Self.softBreak)   // 3.37.0's cut
+        // Text that only looks like a header after the byte is no message start.
+        let lookalike = Self.plain + "NTE|1||see \u{0B}MSH is the header\r"
+        #expect(Self.messages(in: lookalike, options: .framingBytesInValues) == [lookalike])
+    }
+
+    @Test("Under the option an end byte ends a message only where a frame can end")
+    func endByteWhereAFrameEnds() {
+        let options: CarriedTextOptions = .framingBytesInValues
+        #expect(Self.messages(in: Self.plain + "\u{1C}NTE|1\r", options: options) == [Self.plain + "\u{1C}NTE|1\r"])
+        #expect(Self.messages(in: Self.plain + "NTE|1|a\u{1C}b\r", options: options) == [Self.plain + "NTE|1|a\u{1C}b\r"])
+        #expect(Self.messages(in: Self.plain + "\u{1C}\rNTE|1\r", options: options) == [Self.plain])
+        #expect(Self.messages(in: Self.plain + "\u{1C}\nNTE|1\r", options: options) == [Self.plain])
+        #expect(Self.messages(in: Self.plain + "\u{1C}", options: options) == [Self.plain])
+        let unterminated = String(Self.plain.dropLast())
+        #expect(Self.messages(in: unterminated + "\u{1C}", options: options) == [unterminated])
+    }
+
+    @Test("Under the option two MLLP frames are two messages, with or without an end byte between")
+    func twoFrames() {
+        let options: CarriedTextOptions = .framingBytesInValues
+        let start = "\u{0B}", end = "\u{1C}"
+        #expect(Self.messages(in: start + Self.plain + end + "\r" + start + Self.second + end + "\r", options: options)
+                == [Self.plain, Self.second])
+        #expect(Self.messages(in: start + Self.plain + end + start + Self.second + end, options: options)
+                == [Self.plain, Self.second])
+        #expect(Self.messages(in: start + Self.plain + start + Self.second + end + "\r", options: options)
+                == [Self.plain, Self.second])
+        // A start byte straight before a message start ends the line it stands in.
+        let unterminated = String(Self.plain.dropLast())
+        #expect(Self.messages(in: start + unterminated + start + Self.second + end + "\r", options: options)
+                == [unterminated, Self.second])
+    }
+
+    @Test("Under the option a start byte at the start of a line is stepped over")
+    func startByteAtALineStart() {
+        let options: CarriedTextOptions = .framingBytesInValues
+        #expect(Self.messages(in: Self.plain + "\u{0B}PID|2\r", options: options) == [Self.plain + "\u{0B}PID|2\r"])
+        #expect(Self.messages(in: "\u{0B}\u{0B}" + Self.plain, options: options) == [Self.plain])
+        #expect(Self.messages(in: "\u{0B}text\r" + Self.plain, options: options) == [Self.plain])   // no message open
+    }
+
+    @Test("With no framing byte inside a value, both forms give the same ranges")
+    func optionAgreesWithoutFramingInAValue() {
+        let bom = "\u{FEFF}", start = "\u{0B}", end = "\u{1C}"
+        let unterminated = String(Self.plain.dropLast())
+        let inputs = [
+            Self.plain, Self.lf, Self.crlf, Self.plain + Self.second + Self.third,
+            start + Self.plain + end + "\r" + start + Self.second + end + "\r",
+            start + Self.plain + end + "\rreceived ok\n" + start + Self.second + end + "\r",
+            start + unterminated + end + "\r", start + bom + Self.plain + end + "\r",
+            "FHS|^~\\&|SND\rBHS|^~\\&|SND\r" + Self.plain + Self.second + "BTS|2\rFTS|1\r",
+            "2026-01-01 12:00 received:\n" + Self.lf + "-- end --\n" + Self.second,
+            Self.plain + " MSH|^~\\&|X\r", Self.plain + "   \r", "", "PID|1||MRN12345\r",
+        ]
+        for input in inputs {
+            let data = Data(input.utf8)
+            #expect(Parser.messageRanges(inCarried: data, options: .framingBytesInValues)
+                    == Parser.messageRanges(inCarried: data), "\(input.debugDescription)")
+            #expect(Parser.messageRanges(inCarried: data, options: []) == Parser.messageRanges(inCarried: data))
+        }
+    }
 }

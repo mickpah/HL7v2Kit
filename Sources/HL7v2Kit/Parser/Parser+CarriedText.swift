@@ -72,16 +72,47 @@ extension Parser {
     /// it. Once a framing byte or an envelope line has ended a message, the lines after it
     /// fall in no range until the next message starts. Input with no message start gives no
     /// range.
+    ///
+    /// A framing byte inside a value (a soft line break pasted from a word processor) ends the
+    /// message here, though `parse` reads it as data. To keep it, call
+    /// ``messageRanges(inCarried:options:)`` with ``CarriedTextOptions/framingBytesInValues``.
     public static func messageRanges(inCarried data: Data) -> [Range<Int>] {
+        messageRanges(inCarried: data, options: [])
+    }
+
+    /// As ``messageRanges(inCarried:)``, read with `options`. With no option it gives exactly the
+    /// ranges the one-argument call gives.
+    ///
+    /// With ``CarriedTextOptions/framingBytesInValues`` an MLLP byte ends a message only where a
+    /// frame can end, so a framing byte inside a value stays in its message, as `parse` reads
+    /// it. An end byte (0x1C) ends the message before it when a line break, a start byte or the
+    /// end of the input follows it; anywhere else it is data. A start byte (0x0B) ends nothing:
+    /// straight before a message start it ends the line it stands in, so the start is found, at
+    /// the start of a line it is stepped over, and anywhere else it is data. A framing byte that
+    /// ends nothing lies inside the range of the message it stands in.
+    public static func messageRanges(inCarried data: Data, options: CarriedTextOptions) -> [Range<Int>] {
+        let keepsFramingInValues = options.contains(.framingBytesInValues)
         func isLineBreak(_ byte: UInt8) -> Bool { byte == 0x0D || byte == 0x0A }
-        func isBreak(_ byte: UInt8) -> Bool {
-            isLineBreak(byte) || byte == MLLP.startByte || byte == MLLP.endBodyByte
-        }
         // A separator is printable ASCII that is no letter, digit or space.
         func isSeparator(_ byte: UInt8) -> Bool {
             (0x21...0x7E).contains(byte) && !(UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte)
                 && !(UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte)
                 && !(UInt8(ascii: "a")...UInt8(ascii: "z")).contains(byte)
+        }
+        func startsMessage(at j: Int) -> Bool {
+            j + 3 < data.endIndex && data[j...].starts(with: "MSH".utf8) && isSeparator(data[j + 3])
+        }
+        // Where an end byte can close an MLLP frame: before a line break, a start byte or the end.
+        func isFrameEnd(_ j: Int) -> Bool {
+            j + 1 == data.endIndex || isLineBreak(data[j + 1]) || data[j + 1] == MLLP.startByte
+        }
+        // Whether the byte at j ends the line it stands in.
+        func endsLine(_ j: Int) -> Bool {
+            let byte = data[j]
+            if isLineBreak(byte) { return true }
+            guard keepsFramingInValues else { return byte == MLLP.startByte || byte == MLLP.endBodyByte }
+            if byte == MLLP.endBodyByte { return isFrameEnd(j) }
+            return byte == MLLP.startByte && startsMessage(at: j + 1)
         }
         var ranges: [Range<Int>] = []
         var open: Range<Int>?
@@ -91,16 +122,19 @@ extension Parser {
         }
         var i = data.startIndex
         while i < data.endIndex {
-            if isBreak(data[i]) {
-                // A frame boundary ends the message before it; what follows is not its text.
-                if !isLineBreak(data[i]) { close() }
+            let byte = data[i]
+            if isLineBreak(byte) { i += 1; continue }
+            // A frame boundary ends the message before it; what follows is not its text. Under
+            // the option a start byte is stepped over, and an end byte not at a frame end is data.
+            if byte == MLLP.startByte || (byte == MLLP.endBodyByte && (!keepsFramingInValues || isFrameEnd(i))) {
+                if !keepsFramingInValues || byte == MLLP.endBodyByte { close() }
                 i += 1
                 continue
             }
             // A byte-order mark at the start of a line: files joined end to end each bring one.
             if data[i...].starts(with: [0xEF, 0xBB, 0xBF]) { i += 3; continue }
             let start = i
-            while i < data.endIndex, !isBreak(data[i]) { i += 1 }
+            while i < data.endIndex, !endsLine(i) { i += 1 }
             let line = data[start..<i]
             // The line's own terminator: CR, LF or CRLF. An MLLP byte is not one.
             if i < data.endIndex, isLineBreak(data[i]) {
@@ -121,4 +155,18 @@ extension Parser {
         close()
         return ranges
     }
+}
+
+/// How ``Parser/messageRanges(inCarried:options:)`` reads carried input. With no option it reads
+/// it as ``Parser/messageRanges(inCarried:)`` does.
+public struct CarriedTextOptions: OptionSet, Sendable, Hashable {
+    /// The options as bits.
+    public let rawValue: Int
+
+    /// The options whose bits `rawValue` holds.
+    public init(rawValue: Int) { self.rawValue = rawValue }
+
+    /// An MLLP byte ends a message only where a frame can end, so a framing byte inside a value
+    /// stays in its message, as `parse` reads it.
+    public static let framingBytesInValues = CarriedTextOptions(rawValue: 1 << 0)
 }

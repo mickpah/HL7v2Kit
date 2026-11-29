@@ -8,6 +8,16 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- `Parser.messageRanges(inCarried:options:)` and `CarriedTextOptions`. With
+  `.framingBytesInValues` an MLLP byte ends a message only where a frame can end: an end byte
+  (0x1C) before a line break, a start byte or the end of the input, and a start byte (0x0B)
+  never, though it ends its line straight before a message start and is stepped over at the
+  start of a line. A framing byte inside a value, such as a soft line break pasted into OBX-5,
+  then stays in its message, as `parse` reads it. With no option the call gives the ranges
+  `messageRanges(inCarried:)` gives, and that call is unchanged. (#61)
+
 ### Changed
 
 - CI builds and tests on macOS 27 alone (the `macos-current` runner, Xcode 27.1); the macOS 26
