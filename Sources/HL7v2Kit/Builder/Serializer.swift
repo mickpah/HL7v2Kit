@@ -28,7 +28,8 @@ enum Serializer {
         return message.characterEncoding.encode(body) ?? Data(body.utf8)
     }
 
-    private static func serializeSegment(
+    // Internal: `Segment.wireText(encoding:)` writes one line with it (#62).
+    static func serializeSegment(
         _ segment: Segment,
         encoding enc: EncodingCharacters,
         isMSH: Bool

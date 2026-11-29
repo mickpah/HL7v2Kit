@@ -88,4 +88,64 @@ struct WireTextTests {
             #expect(checked > 0, "\(name)")
         }
     }
+
+    // MARK: - The wire text of a segment in hand (#62)
+
+    @Test("A segment in hand gives its own wire text, a field's and a repetition's")
+    func segmentInHand() throws {
+        let message = try Parser().parse(Self.msh + "OBX|1|ST|X||A\\S\\B^C~D&E^F\r")
+        let obx = try #require(message.segment(at: Path("OBX")))
+        let encoding = message.encodingCharacters
+        #expect(obx.wireText(encoding: encoding) == "OBX|1|ST|X||A\\S\\B^C~D&E^F")
+        #expect(obx.wireText(field: 5, encoding: encoding) == "A\\S\\B^C~D&E^F")
+        #expect(obx.wireText(field: 5, repetition: 2, encoding: encoding) == "D&E^F")
+        for (field, repetition) in [(0, nil), (9, nil), (5, 0), (5, 3)] as [(Int, Int?)] {
+            #expect(obx.wireText(field: field, repetition: repetition, encoding: encoding) == nil, "\(field) \(String(describing: repetition))")
+        }
+        let msh = message.segments[0]
+        #expect(msh.wireText(encoding: encoding) == String(Self.msh.dropLast()))
+        #expect(msh.wireText(field: 1, encoding: encoding) == "|")
+        #expect(msh.wireText(field: 2, encoding: encoding) == "^~\\&")
+        #expect(msh.wireText(field: 2, repetition: 1, encoding: encoding) == "^~\\&")
+        #expect(msh.wireText(field: 2, repetition: 2, encoding: encoding) == nil)
+    }
+
+    @Test("A segment is encoded under the encoding characters given, apart from its message")
+    func segmentUnderGivenEncoding() throws {
+        let message = try Parser().parse("MSH#$%*@#APP#FAC\rNTE#1##a$b%c#x^y\r")
+        let nte = message.segments[1]
+        let own = message.encodingCharacters
+        #expect(nte.wireText(encoding: own) == "NTE#1##a$b%c#x^y")
+        #expect(nte.wireText(field: 3, encoding: own) == "a$b%c")
+        #expect(nte.wireText(field: 3, encoding: .default) == "a^b~c")
+        #expect(nte.wireText(field: 4, encoding: .default) == "x\\S\\y")     // a delimiter there is escaped
+        #expect(message.segments[0].wireText(encoding: own) == "MSH#$%*@#APP#FAC")
+    }
+
+    @Test("Agreement: a segment's wire text is what the message gives for its paths and writes for its line")
+    func segmentAgreesWithTheMessage() throws {
+        for url in try FixtureCorpus.validFixtureURLs() {
+            let name = url.lastPathComponent
+            let message = try Parser().parse(Data(contentsOf: url))
+            let encoding = message.encodingCharacters
+            var occurrence: [String: Int] = [:]
+            for segment in message.segments {
+                let id = segment.segmentID
+                occurrence[id, default: 0] += 1
+                let n = occurrence[id] ?? 1
+                for (f, field) in segment.fields.enumerated() where f >= 1 {
+                    let whole = Path(segmentID: id, segmentIndex: n, field: f)
+                    #expect(segment.wireText(field: f, encoding: encoding) == message.wireText(at: whole), "\(name) \(whole)")
+                    for r in 1...(field.repetitions.count + 1) {
+                        let one = Path(segmentID: id, segmentIndex: n, field: f, repetition: r)
+                        #expect(segment.wireText(field: f, repetition: r, encoding: encoding) == message.wireText(at: one),
+                                "\(name) \(one)")
+                    }
+                }
+            }
+            let body = message.segments.map { $0.wireText(encoding: encoding) }.joined(separator: "\r")
+                + (message.trailingSegmentTerminator ? "\r" : "")
+            #expect(message.characterEncoding.encode(body) == message.serialize(), "\(name)")
+        }
+    }
 }

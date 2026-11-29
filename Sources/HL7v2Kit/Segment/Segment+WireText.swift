@@ -1,0 +1,37 @@
+// Segment+WireText.swift
+// The text of a segment in hand, or of a field or repetition in it, as the serialiser writes
+// it (#62). Not a kernel file (ADR-006).
+
+extension Segment {
+    /// The line ``Message/serialize()`` writes for this segment under `encoding`, without its
+    /// segment terminator: escapes kept, fields joined by the field separator.
+    ///
+    /// Pass the encoding characters of the message the segment came from
+    /// (``Message/encodingCharacters``) to get the text that message writes. A value read from
+    /// the wire comes back as it was written while it is still faithful under `encoding`; any
+    /// other value is encoded under it (see <doc:EscapeSequences>), so a segment read apart from
+    /// its message encodes the same way. MSH, BHS and FHS begin with their field separator and
+    /// MSH-2 as literals.
+    public func wireText(encoding: EncodingCharacters) -> String {
+        Serializer.serializeSegment(self, encoding: encoding, isMSH: Parser.isSeparatorSegment(segmentID))
+    }
+
+    /// The text ``Message/wireText(at:)`` gives for field `index` of this segment, or for one
+    /// repetition of it, under `encoding`, with no scan of a message: escapes kept, parts joined
+    /// by their separators.
+    ///
+    /// With `repetition` nil it is the whole field, every repetition. MSH-1 and MSH-2 (BHS, FHS)
+    /// are their literal characters. `nil` for a field or repetition the segment does not have,
+    /// and for a repetition of MSH-1 or MSH-2 other than the first.
+    public func wireText(field index: Int, repetition: Int? = nil, encoding: EncodingCharacters) -> String? {
+        guard let field = self.field(index) else { return nil }
+        // The serialiser writes these two as literals, never through the escape encoder.
+        if index <= 2, Parser.isSeparatorSegment(segmentID) {
+            guard (repetition ?? 1) == 1 else { return nil }
+            return index == 1 ? String(encoding.fieldSeparator) : field.stringValue ?? encoding.msh2String
+        }
+        guard let repetition else { return Serializer.serializeField(field, encoding: encoding) }
+        guard repetition >= 1, repetition <= field.repetitions.count else { return nil }
+        return Serializer.serializeRepetition(field.repetitions[repetition - 1], encoding: encoding)
+    }
+}

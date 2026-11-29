@@ -13,4 +13,11 @@ extension SignatureCompatibilityTests {
         let sendable: any Sendable = Set([options, CarriedTextOptions(rawValue: 0)])
         _ = (ranges, sendable)
     }
+
+    @Test("#62: Segment.wireText(encoding:) and Segment.wireText(field:repetition:encoding:) keep their signatures")
+    func segmentWireTextSignature() {
+        let line: (Segment) -> (EncodingCharacters) -> String = Segment.wireText(encoding:)
+        let part: (Segment) -> (Int, Int?, EncodingCharacters) -> String? = Segment.wireText(field:repetition:encoding:)
+        _ = (line, part)
+    }
 }

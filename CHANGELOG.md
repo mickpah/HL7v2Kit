@@ -21,6 +21,11 @@ The entries are condensed; the git history carries the detail.
   or a batch envelope line, as in text copied from an email, a ticket or a log. The range
   begins at the `M` of `MSH`, and an indented envelope line falls in no range. It combines with
   `.framingBytesInValues`. (#56)
+- `Segment.wireText(encoding:)` and `Segment.wireText(field:repetition:encoding:)`: the encoded
+  text of a segment in hand, and of a field or one repetition of it, as `serialize()` writes
+  it, escapes kept, under the encoding characters given, with no scan of a message. For every
+  field and repetition of every valid fixture they give what `Message.wireText(at:)` gives for
+  its path, and that call now uses them. (#62)
 
 ### Changed
 

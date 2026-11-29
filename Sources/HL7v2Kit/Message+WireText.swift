@@ -23,27 +23,26 @@ extension Message {
     ///
     /// `nil` for a wildcard path, a path that names a segment alone, a subcomponent without a
     /// component, and a place the message does not have.
+    ///
+    /// The segment is found by scanning the message for the path's occurrence. For a segment
+    /// already in hand, ``Segment/wireText(field:repetition:encoding:)`` gives the same text for a
+    /// field or repetition with no scan, and ``Segment/wireText(encoding:)`` gives its whole line.
     public func wireText(at path: Path) -> String? {
         guard !path.repetitionWildcard, let segment = segment(at: path),
               let field = segment.field(path.field) else { return nil }
         if path.subcomponent != nil && path.component == nil { return nil }
         let encoding = encodingCharacters
-        // The serialiser writes these two as literals, never through the escape encoder.
-        if path.field <= 2, Parser.isSeparatorSegment(segment.segmentID) {
-            guard (path.repetition ?? 1) == 1, (path.component ?? 1) == 1, (path.subcomponent ?? 1) == 1 else {
-                return nil
-            }
-            return path.field == 1 ? String(encoding.fieldSeparator) : field.stringValue ?? encoding.msh2String
+        guard let componentIndex = path.component else {
+            return segment.wireText(field: path.field, repetition: path.repetition, encoding: encoding)
         }
-        if path.repetition == nil && path.component == nil {
-            return Serializer.serializeField(field, encoding: encoding)
+        // MSH-1 and MSH-2 (BHS, FHS) are literals, so they have a first component only.
+        if path.field <= 2, Parser.isSeparatorSegment(segment.segmentID) {
+            guard componentIndex == 1, (path.subcomponent ?? 1) == 1 else { return nil }
+            return segment.wireText(field: path.field, repetition: path.repetition, encoding: encoding)
         }
         let repetitionIndex = path.repetition ?? 1
         guard repetitionIndex >= 1, repetitionIndex <= field.repetitions.count else { return nil }
         let repetition = field.repetitions[repetitionIndex - 1]
-        guard let componentIndex = path.component else {
-            return Serializer.serializeRepetition(repetition, encoding: encoding)
-        }
         guard componentIndex >= 1, componentIndex <= repetition.components.count else { return nil }
         let component = repetition.components[componentIndex - 1]
         guard let subcomponentIndex = path.subcomponent else {
