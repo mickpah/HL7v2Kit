@@ -26,6 +26,12 @@ The entries are condensed; the git history carries the detail.
   it, escapes kept, under the encoding characters given, with no scan of a message. For every
   field and repetition of every valid fixture they give what `Message.wireText(at:)` gives for
   its path, and that call now uses them. (#62)
+- `HL7Table.rows` and `HL7Table.Row`: a table's rows, values and patterns together, in
+  printed order, each marked as a value or a pattern. Table 0203's `NNxxx` stands where each
+  version prints it (after NH, NI or NIIP; after NIIP in the localisation's table, p. 306), and
+  Table 0141's three range rows keep their order. The table JSON gives each pattern row its
+  `position`; `entries` and `patterns` are unchanged. A table's equality includes where its
+  pattern rows stand. (#58)
 
 ### Changed
 

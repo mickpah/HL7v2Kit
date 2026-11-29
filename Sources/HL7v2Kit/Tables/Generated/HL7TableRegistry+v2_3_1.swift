@@ -2141,7 +2141,8 @@ extension HL7TableRegistry {
             HL7Table.CodePattern(code: "E1 ... E9", description: "Enlisted", regex: "^E(1|2|3|4|5|6|7|8|9)$"),
             HL7Table.CodePattern(code: "O1 ... O10", description: "Officers", regex: "^O(1|2|3|4|5|6|7|8|9|10)$"),
             HL7Table.CodePattern(code: "W1 ... W4", description: "Warrant Officers", regex: "^W(1|2|3|4)$"),
-        ] as [HL7Table.CodePattern]
+        ] as [HL7Table.CodePattern],
+        patternPositions: [0, 1, 2]
     )
 
     static let t0142_v2_3_1 = HL7Table(
@@ -3042,7 +3043,8 @@ extension HL7TableRegistry {
         ] as [HL7Table.Entry],
         patterns: [
             HL7Table.CodePattern(code: "NNxxx", description: "National Person Identifier where the xxx is the ISO table 3166 3-character (alphabetic) country code", regex: "^NN[A-Z]{3}$"),
-        ] as [HL7Table.CodePattern]
+        ] as [HL7Table.CodePattern],
+        patternPositions: [21]
     )
 
     static let t0204_v2_3_1 = HL7Table(
@@ -4491,7 +4493,8 @@ extension HL7TableRegistry {
         ] as [HL7Table.Entry],
         patterns: [
             HL7Table.CodePattern(code: "Zxxx", description: "Private, non-standard subtype, defined by agreement between cooperating parties", regex: "^Z.*$"),
-        ] as [HL7Table.CodePattern]
+        ] as [HL7Table.CodePattern],
+        patternPositions: [14]
     )
 
     static let t0292_v2_3_1 = HL7Table(

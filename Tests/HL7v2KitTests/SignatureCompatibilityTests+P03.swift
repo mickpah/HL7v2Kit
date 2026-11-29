@@ -20,4 +20,13 @@ extension SignatureCompatibilityTests {
         let part: (Segment) -> (Int, Int?, EncodingCharacters) -> String? = Segment.wireText(field:repetition:encoding:)
         _ = (line, part)
     }
+
+    @Test("#58: HL7Table.rows and HL7Table.Row keep their signatures")
+    func tableRowsSignature() {
+        let rows: KeyPath<HL7Table, [HL7Table.Row]> = \.rows
+        let pattern = HL7Table.CodePattern(code: "Zxx", description: "local", regex: "^Z[A-Z]{2}$")
+        let cases: [HL7Table.Row] = [.value(HL7Table.Entry(code: "A", description: "a")), .pattern(pattern)]
+        let sendable: any Sendable = Set(cases)
+        _ = (rows, sendable)
+    }
 }

@@ -407,7 +407,8 @@
     {
       "code": "NNxxx",
       "description": "National Person Identifier where the xxx is the ISO table 3166 3-character (alphabetic) country code",
-      "regex": "^NN[A-Z]{3}$"
+      "regex": "^NN[A-Z]{3}$",
+      "position": 59
     }
   ]
 }

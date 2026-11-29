@@ -201,6 +201,8 @@ struct TablePatternSchema: Decodable {
     let code: String
     let description: String
     let regex: String
+    /// The row's index among the printed rows, values and patterns together (#58).
+    let position: Int?
 }
 
 /// HL7 data type codes whose values are scalar enough that the typed
@@ -661,8 +663,20 @@ func renderTableRegistry(versionSwiftName: String, sourceDir: String, tables: [T
         let patternLines = (t.patterns ?? []).map {
             "            HL7Table.CodePattern(code: \(escapeStringLiteral($0.code)), description: \(escapeStringLiteral($0.description)), regex: \(escapeStringLiteral($0.regex))),"
         }
+        // Every pattern row gives its printed position, or none does; the positions are distinct
+        // places among the table's rows.
+        let positions = (t.patterns ?? []).compactMap(\.position)
+        let rowCount = t.entries.count + (t.patterns ?? []).count
+        if !positions.isEmpty, positions.count != (t.patterns ?? []).count
+            || Set(positions).count != positions.count || positions.contains(where: { !(0..<rowCount).contains($0) }) {
+            FileHandle.standardError.write(Data(
+                "HL7v2KitCodegen: table \(t.table) (v\(t.version)): pattern positions \(positions) are not distinct places among \(rowCount) rows, one per pattern\n".utf8))
+            throw ExitCode.failure
+        }
+        let positionsArgument = positions.isEmpty ? "" : ",\n        patternPositions: \(positions)"
         let patternsArgument = patternLines.isEmpty ? "" :
             ",\n        patterns: [\n" + patternLines.joined(separator: "\n") + "\n        ] as [HL7Table.CodePattern]"
+            + positionsArgument
         return """
             static let t\(t.table)_\(versionSwiftName) = HL7Table(
                 number: "\(t.table)",

@@ -67,7 +67,8 @@
     {
       "code": "Zxxx",
       "description": "Private, non-standard subtype, defined by agreement between cooperating parties",
-      "regex": "^Z.*$"
+      "regex": "^Z.*$",
+      "position": 14
     }
   ]
 }

@@ -65,6 +65,14 @@ public struct HL7Table: Sendable, Equatable, Hashable {
         }
     }
 
+    /// One printed row of a table: a value, or a pattern that names a family of codes.
+    public enum Row: Sendable, Equatable, Hashable {
+        /// A value row, one of ``HL7Table/entries``.
+        case value(Entry)
+        /// A pattern row, one of ``HL7Table/patterns``.
+        case pattern(CodePattern)
+    }
+
     /// Four-digit table number as printed, e.g. `"0074"`.
     public let number: String
     /// Printed table name, e.g. `"Diagnostic Service Section ID"`.
@@ -76,10 +84,13 @@ public struct HL7Table: Sendable, Equatable, Hashable {
     /// systems, 0399 ISO 3166 by reference, 0104 on v2.3 to v2.8.2).
     /// Such a table is never enforced as a closed set.
     public let permitsLocalExtensions: Bool
-    /// Value rows in printed order. Pattern rows are not here; see ``patterns``.
+    /// Value rows in printed order. Pattern rows are not here; see ``patterns``, and ``rows``
+    /// for both in printed order.
     public let entries: [Entry]
     /// Printed rows that name a family of codes. Empty for almost every table.
     public let patterns: [CodePattern]
+    // Where each of `patterns` stands among the printed rows, values and patterns together.
+    let patternPositions: [Int]
 
     /// Create a code table with no pattern rows.
     public init(
@@ -103,12 +114,28 @@ public struct HL7Table: Sendable, Equatable, Hashable {
         entries: [Entry],
         patterns: [CodePattern]
     ) {
+        self.init(number: number, name: name, kind: kind, permitsLocalExtensions: permitsLocalExtensions,
+                  entries: entries, patterns: patterns,
+                  patternPositions: Array(entries.count..<(entries.count + patterns.count)))
+    }
+
+    // The generated tables give each pattern row its printed position (#58).
+    init(
+        number: String,
+        name: String,
+        kind: Kind,
+        permitsLocalExtensions: Bool,
+        entries: [Entry],
+        patterns: [CodePattern],
+        patternPositions: [Int]
+    ) {
         self.number = number
         self.name = name
         self.kind = kind
         self.permitsLocalExtensions = permitsLocalExtensions
         self.entries = entries
         self.patterns = patterns
+        self.patternPositions = patternPositions
     }
 
     /// Exact, case-sensitive membership in the printed rows, or a full match
@@ -119,6 +146,21 @@ public struct HL7Table: Sendable, Equatable, Hashable {
 
     /// The literal codes in printed order (pattern rows excluded).
     public var codes: [String] { entries.map(\.code) }
+
+    /// Every row of the table, values and patterns together, in printed order: Table 0203's
+    /// `NNxxx` stands among the values where the print gives it. ``entries`` holds the values
+    /// and ``patterns`` the patterns, each in its own order.
+    ///
+    /// A table built with a public initialiser lists its patterns after its values. Table 0291's
+    /// `Zxxx` row (v2.3 to v2.5.1) is not printed; the package adds it, after every printed row.
+    public var rows: [Row] {
+        var rows = entries.map(Row.value)
+        // Ascending, so every row before a pattern's position is already in place.
+        for (position, pattern) in zip(patternPositions, patterns).sorted(by: { $0.0 < $1.0 }) {
+            rows.insert(.pattern(pattern), at: min(position, rows.count))
+        }
+        return rows
+    }
 
     /// `true` when the Validator may treat the table as a closed set:
     /// HL7-defined, no local extensions permitted, and at least one

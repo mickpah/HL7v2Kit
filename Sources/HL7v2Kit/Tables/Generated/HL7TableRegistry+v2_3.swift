@@ -4236,7 +4236,8 @@ extension HL7TableRegistry {
         ] as [HL7Table.Entry],
         patterns: [
             HL7Table.CodePattern(code: "Zxxx", description: "Private, non-standard subtype, defined by agreement between cooperating parties", regex: "^Z.*$"),
-        ] as [HL7Table.CodePattern]
+        ] as [HL7Table.CodePattern],
+        patternPositions: [12]
     )
 
     static let t0292_v2_3 = HL7Table(

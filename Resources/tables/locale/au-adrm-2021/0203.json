@@ -4,7 +4,7 @@
   "name": "Identifier Type",
   "kind": "HL7",
   "permitsLocalExtensions": false,
-  "citation": "HL7au ADRM-2021.1 pp. 301-309, HL7 Table 0203 - Identifier Type, as printed by the localisation; the NNxxx row (p. 306) is a pattern row (P12 S2-2)",
+  "citation": "HL7au ADRM-2021.1 pp. 301-309, HL7 Table 0203 - Identifier Type, as printed by the localisation; the NNxxx row (p. 306) is a pattern row (P12 S2-2), printed between NIIP and NOI (#58)",
   "entries": [
     {
       "code": "ACSN",
@@ -471,7 +471,8 @@
     {
       "code": "NNxxx",
       "description": "National Person Identifier where the xxx is the ISO table 3166 3-character (alphabetic) country code",
-      "regex": "^NN[A-Z]{3}$"
+      "regex": "^NN[A-Z]{3}$",
+      "position": 69
     }
   ]
 }

@@ -3651,7 +3651,8 @@ extension HL7TableRegistry {
         ] as [HL7Table.Entry],
         patterns: [
             HL7Table.CodePattern(code: "NNxxx", description: "National Person Identifier where the xxx is the ISO table 3166 3- character (alphabetic) country code", regex: "^NN[A-Z]{3}$"),
-        ] as [HL7Table.CodePattern]
+        ] as [HL7Table.CodePattern],
+        patternPositions: [77]
     )
 
     static let t0204_v2_9 = HL7Table(
