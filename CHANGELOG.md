@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.38.0]
+
 ### Added
 
 - `Parser.messageRanges(inCarried:options:)` and `CarriedTextOptions`. With

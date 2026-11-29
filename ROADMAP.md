@@ -45,6 +45,7 @@ not the boundary of the work.
 | 3.35 | A path may name a segment alone; the text of a field, repetition or component as written, escapes kept |
 | 3.36 | The messages in pasted or saved input; the table numbers of coded fields; how MSH-12 names the version; typed throws on the editing functions and builders |
 | 3.37 | A public read of the usage a localisation prints for a field, from the ADRM attribute tables |
+| 3.38 | Message ranges that keep framing bytes inside a value or read an indented start; the wire text of a segment in hand; table rows in printed order; the parts of an ADRM usage source; the data type a varying field is read as (OBX-5, MFE-4, MFA-5), which validation now reads everywhere |
 
 ## What remains
 
