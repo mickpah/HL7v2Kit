@@ -10,8 +10,8 @@ on:
 permissions:
   contents: read
 
-# Every job runs on local self-hosted runners: macOS VMs labelled macos-current and
-# macos-previous. A pull request from a fork runs nothing on them.
+# Every job runs on local self-hosted runners: one macOS 27 VM, labelled macos-current.
+# A pull request from a fork runs nothing on it.
 jobs:
   test-macos:
     name: Test on ${{ matrix.os }}
@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-current, macos-previous]
+        os: [macos-current]
     runs-on: [self-hosted, macOS, ARM64, "${{ matrix.os }}"]
     timeout-minutes: 30
     steps:
@@ -48,10 +48,7 @@ jobs:
       - name: Fuzz tests
         run: RUN_FUZZ_TESTS=1 swift test --filter FuzzTests
 
-      # Budgets were set on the current macOS runner, so the previous one skips them. The
-      # rehearsal does not read `if:` and runs the step once.
       - name: Performance budgets (release build)
-        if: matrix.os == 'macos-current'
         run: RUN_PERF_TESTS=1 swift test -c release --filter Performance --no-parallel
 
       # A regression guard for the floor-linked binary, which no in-process test can be.

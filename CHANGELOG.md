@@ -8,6 +8,12 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Changed
+
+- CI builds and tests on macOS 27 alone (the `macos-current` runner, Xcode 27.1); the macOS 26
+  runner is retired, and the performance budgets no longer need a guard to skip it. The
+  declared macOS 12 minimum is unchanged. No API or behaviour changes. (#59)
+
 ## [3.37.0]
 
 ### Added
