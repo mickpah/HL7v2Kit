@@ -12,8 +12,8 @@ extension Segment {
     /// other value is encoded under it (see <doc:EscapeSequences>), so a segment read apart from
     /// its message encodes the same way. MSH, BHS and FHS begin with their field separator and
     /// MSH-2 as literals, both `encoding`'s, so the header declares the delimiters the line is
-    /// written in: MSH-2 as read is kept while it is consistent with `encoding` (a truncation
-    /// character after the four is kept).
+    /// written in: MSH-2 as read is kept while it is `encoding`'s four characters, alone or with a
+    /// truncation character after them.
     public func wireText(encoding: EncodingCharacters) -> String {
         let isSeparator = Parser.isSeparatorSegment(segmentID)
         return Serializer.serializeSegment(self, encoding: encoding, isMSH: isSeparator,
@@ -39,12 +39,12 @@ extension Segment {
         return Serializer.serializeRepetition(field.repetitions[repetition - 1], encoding: encoding)
     }
 
-    // MSH-2 under `encoding`: as read while it is consistent with it, one a prefix of the other
-    // (a truncation character after the four, or a short MSH-2 the defaults complete), else the
-    // encoding's own characters.
+    // MSH-2 under `encoding`: as read while it is the encoding's four characters, alone or with a
+    // truncation character after them (v2.7), else the four. A shorter one would declare fewer
+    // delimiters than the line is written in, and the parser rejects it.
     private static func msh2(_ field: Field?, encoding: EncodingCharacters) -> String {
-        guard let stored = field?.stringValue,
-              stored.hasPrefix(encoding.msh2String) || encoding.msh2String.hasPrefix(stored) else {
+        guard let stored = field?.stringValue, stored.hasPrefix(encoding.msh2String),
+              stored.count <= encoding.msh2String.count + 1 else {
             return encoding.msh2String
         }
         return stored

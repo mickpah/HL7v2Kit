@@ -27,17 +27,23 @@ extension Message {
     /// The segment is found by scanning the message for the path's occurrence. For a segment
     /// already in hand, ``Segment/wireText(field:repetition:encoding:)`` gives the same text for a
     /// field or repetition with no scan, and ``Segment/wireText(encoding:)`` gives its whole line.
+    /// MSH-2 is the one difference: this read gives it as the message holds it, and the segment
+    /// reads write the encoding characters they are given when it is not theirs, which only a
+    /// message built from segments of other delimiters has.
     public func wireText(at path: Path) -> String? {
         guard !path.repetitionWildcard, let segment = segment(at: path),
               let field = segment.field(path.field) else { return nil }
         if path.subcomponent != nil && path.component == nil { return nil }
         let encoding = encodingCharacters
-        guard let componentIndex = path.component else {
-            return segment.wireText(field: path.field, repetition: path.repetition, encoding: encoding)
-        }
-        // MSH-1 and MSH-2 (BHS, FHS) are literals, so they have a first component only.
+        // The serialiser writes these two as literals, never through the escape encoder; MSH-2
+        // as the message holds it, as serialize() writes it.
         if path.field <= 2, Parser.isSeparatorSegment(segment.segmentID) {
-            guard componentIndex == 1, (path.subcomponent ?? 1) == 1 else { return nil }
+            guard (path.repetition ?? 1) == 1, (path.component ?? 1) == 1, (path.subcomponent ?? 1) == 1 else {
+                return nil
+            }
+            return path.field == 1 ? String(encoding.fieldSeparator) : field.stringValue ?? encoding.msh2String
+        }
+        guard let componentIndex = path.component else {
             return segment.wireText(field: path.field, repetition: path.repetition, encoding: encoding)
         }
         let repetitionIndex = path.repetition ?? 1

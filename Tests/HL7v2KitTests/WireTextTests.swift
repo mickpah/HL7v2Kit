@@ -128,6 +128,25 @@ struct WireTextTests {
         // A truncation character after the four (v2.7) is kept under the delimiters it goes with.
         let truncating = try Parser().parse("MSH|^~\\&#|APP|FAC|||||ORU^R01|1|P|2.7.1\r").segments[0]
         #expect(truncating.wireText(field: 2, encoding: .default) == "^~\\&#")
+        // A stored MSH-2 short of the four declares fewer delimiters than the line is written in,
+        // and the parser rejects it, so the four are written.
+        for short in ["^~", ""] {
+            var fields = msh.fields
+            fields[2] = .scalar(short)
+            let built = Segment.unknown(UnknownSegment(segmentID: "MSH", fields: fields))
+            #expect(built.wireText(field: 2, encoding: .default) == "^~\\&", "\(short)")
+            #expect(built.wireText(encoding: .default) == "MSH|^~\\&|APP|FAC", "\(short)")
+        }
+    }
+
+    @Test("A message's MSH-2 reads as it holds it, as serialize writes it, under its own encoding characters")
+    func messageMSH2AsHeld() throws {
+        let read = try Parser().parse("MSH#$%*@#APP#FAC\rNTE#1##a\r")
+        let message = Message(version: read.version, encodingCharacters: .default, segments: read.segments)
+        #expect(message.wireText(at: try Path("MSH-2")) == "$%*@")
+        #expect(message.wireText(at: try Path("MSH-2.1")) == "$%*@")
+        #expect(message.wireText(at: try Path("MSH-1")) == "|")
+        #expect(String(decoding: message.serialize(), as: UTF8.self).hasPrefix("MSH|$%*@|APP"))
     }
 
     @Test("Agreement: a segment's wire text is what the message gives for its paths and writes for its line")
