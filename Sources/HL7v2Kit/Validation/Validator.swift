@@ -648,6 +648,8 @@ public struct Validator: Sendable {
                                              dataType: effectiveDataType(of: fieldGrammar, in: segment, version: message.version),
                                              version: message.version)
         }
+        // The type-keyed checks run once per datatype the field's repetitions carry (#57).
+        let parts = field.map { typedParts(of: $0, grammar: fieldGrammar, segment: segment, version: message.version) } ?? []
 
         if options.checkRequiredFields, requiredApplies {
             checkRequired(
@@ -681,16 +683,19 @@ public struct Validator: Sendable {
             )
         }
 
-        if options.checkComponentGrammar, let field, isPopulated {
-            checkComponents(
-                fieldGrammar,
-                field: field,
-                fieldIndex: position,
-                segmentID: grammar.segmentID,
-                segmentIndex: occurrence,
-                version: message.version,
-                issues: &issues
-            )
+        if options.checkComponentGrammar, isPopulated {
+            for part in parts {
+                checkComponents(
+                    fieldGrammar,
+                    dataType: part.dataType,
+                    field: part.field,
+                    fieldIndex: position,
+                    segmentID: grammar.segmentID,
+                    segmentIndex: occurrence,
+                    version: message.version,
+                    issues: &issues
+                )
+            }
         }
 
         // 3.23.0: a cited cross-segment correlation (ROL-4 against STF-2 and STF-3).
@@ -712,9 +717,8 @@ public struct Validator: Sendable {
             case .backwardCompat, .notSupported, .withdrawn:
                 break
             default:
-                if let field {
-                    checkComponentDeprecation(field: field, version: message.version,
-                                              dataType: effectiveDataType(of: fieldGrammar, in: segment, version: message.version),
+                for part in parts {
+                    checkComponentDeprecation(field: part.field, version: message.version, dataType: part.dataType,
                                               location: location, issues: &issues)
                 }
             }
@@ -730,37 +734,44 @@ public struct Validator: Sendable {
         }
 
         // P6-6: LEN, per era (FieldLengthRule).
-        if let field, isPopulated {
+        if isPopulated {
             // P00 S4 fix: a caller's Z grammar states LEN in its own declared version.
             let lengthVersion = grammar.segmentID.hasPrefix("Z") ? Version(rawValue: grammar.version) : nil
-            checkFieldLength(fieldGrammar, field: field, segmentID: grammar.segmentID,
-                             version: message.version, lengthVersion: lengthVersion,
-                             dataType: effectiveDataType(of: fieldGrammar, in: segment, version: message.version),
-                             encoding: message.encodingCharacters,
-                             location: location, profile: profile, issues: &issues)
-            // S1-1: v2.7+ normative length on each primitive component.
-            checkComponentLength(field: field, version: message.version,
-                                 dataType: effectiveDataType(of: fieldGrammar, in: segment, version: message.version),
+            for part in parts {
+                checkFieldLength(fieldGrammar, field: part.field, segmentID: grammar.segmentID,
+                                 version: message.version, lengthVersion: lengthVersion,
+                                 dataType: part.dataType,
                                  encoding: message.encodingCharacters,
-                                 location: location, issues: &issues)
+                                 location: location, profile: profile, issues: &issues)
+            }
+            // S1-1: v2.7+ normative length on each primitive component.
+            for part in parts {
+                checkComponentLength(field: part.field, version: message.version, dataType: part.dataType,
+                                     encoding: message.encodingCharacters,
+                                     location: location, issues: &issues)
+            }
             // P6-13 / P6-14: content after the value of a primitive field or component.
-            checkExtraPrimitiveComponents(fieldGrammar, field: field,
-                                          dataType: effectiveDataType(of: fieldGrammar, in: segment, version: message.version),
-                                          version: message.version,
-                                          location: location, issues: &issues)
+            for part in parts {
+                checkExtraPrimitiveComponents(fieldGrammar, field: part.field, dataType: part.dataType,
+                                              version: message.version,
+                                              location: location, issues: &issues)
+            }
             // P6-7: primitive lexical rules (PrimitiveFormat).
-            checkValueFormat(dataType: effectiveDataType(of: fieldGrammar, in: segment, version: message.version), field: field,
-                             version: message.version, location: location, issues: &issues)
+            for part in parts {
+                checkValueFormat(dataType: part.dataType, field: part.field,
+                                 version: message.version, location: location, issues: &issues)
+            }
         }
 
         if options.checkCodeTables, let field, isPopulated, let tableNumber = fieldGrammar.table {
             checkCodeTable(fieldGrammar, tableNumber: tableNumber, field: field,
                            version: message.version, location: location, issues: &issues)
         }
-        if options.checkCodeTables, let field, isPopulated {
-            checkComponentCodeTables(dataType: effectiveDataType(of: fieldGrammar, in: segment, version: message.version),
-                                     field: field, version: message.version,
-                                     location: location, issues: &issues)
+        if options.checkCodeTables, isPopulated {
+            for part in parts {
+                checkComponentCodeTables(dataType: part.dataType, field: part.field, version: message.version,
+                                         location: location, issues: &issues)
+            }
         }
 
         // v0.5-S5-B-1: layer the loaded profile's field overrides
@@ -781,18 +792,21 @@ public struct Validator: Sendable {
                 issues: &issues
             )
             // v0.5-S5-B-2: datatype-level composite overrides.
-            checkProfileCompositeOverrides(
-                profile: profile,
-                fieldGrammar: fieldGrammar,
-                field: field,
-                fieldIndex: position,
-                segment: segment,
-                segmentArrayIndex: segmentIndex,
-                message: message,
-                segmentID: grammar.segmentID,
-                segmentIndex: occurrence,
-                issues: &issues
-            )
+            for part in parts {
+                checkProfileCompositeOverrides(
+                    profile: profile,
+                    fieldGrammar: fieldGrammar,
+                    dataType: part.dataType,
+                    field: part.field,
+                    fieldIndex: position,
+                    segment: segment,
+                    segmentArrayIndex: segmentIndex,
+                    message: message,
+                    segmentID: grammar.segmentID,
+                    segmentIndex: occurrence,
+                    issues: &issues
+                )
+            }
             // P4-24: explicit, cited "must not be valued" rules.
             checkProfileFieldProhibitions(
                 profile: profile,
@@ -870,6 +884,7 @@ public struct Validator: Sendable {
     private func checkProfileCompositeOverrides(
         profile: Profile,
         fieldGrammar: FieldGrammar,
+        dataType effectiveDataType: String,
         field: Field,
         fieldIndex: Int,
         segment: Segment,
@@ -881,11 +896,10 @@ public struct Validator: Sendable {
     ) {
         // M6-B-7: OBX-5's grammar dataType is the variable placeholder
         // (`varies` from v2.5.1, `*` on the pre-v2.5 tables) — its
-        // EFFECTIVE type is whatever OBX-2 names at runtime. Resolving
-        // it here is what makes the ED/RP datatype points
-        // (HL7au:00044.10/.11) reachable at all: no field declares ED
-        // or RP statically except CER-6.
-        let effectiveDataType = effectiveDataType(of: fieldGrammar, in: segment, version: message.version)
+        // EFFECTIVE type is whatever OBX-2 names at runtime, passed in
+        // as `effectiveDataType` (#57). Resolving it is what makes the
+        // ED/RP datatype points (HL7au:00044.10/.11) reachable at all:
+        // no field declares ED or RP statically except CER-6.
         guard let composite = profile.compositeOverrides.first(where: {
             $0.dataType == effectiveDataType
         }) else { return }
@@ -920,17 +934,14 @@ public struct Validator: Sendable {
                 // above): under `.lenient` it doesn't, so yielding here
                 // would silently drop the finding altogether (P3-5).
                 //
-                // The lookup must key on `fieldGrammar.dataType` — the
-                // field's STATIC declared datatype — not `effectiveDataType`:
-                // `checkComponents` (the base check this defers to) keys on
-                // that same static type. On OBX-5 the static type is always
-                // the "varies" placeholder, which has no component grammar,
-                // so the base check never fires there regardless of the
-                // effective type; deferring on `effectiveDataType` would
-                // silently suppress a future OBX-5-eligible `yieldsToBase`
-                // requirement (P3-5 fix round 1).
+                // The lookup keys on the type `checkComponents` (the base
+                // check this defers to) reads, so that the two agree. Since
+                // #57 that check reads the effective type, OBX-5's from
+                // OBX-2, so this does too; before it, both read the static
+                // type, whose "varies" placeholder has no component grammar
+                // (P3-5 fix round 1).
                 if options.checkComponentGrammar, requirement.yieldsToBase, requirement.subcomponent == nil,
-                   requiredComponents(forCompositeCode: fieldGrammar.dataType, segmentID: segmentID,
+                   requiredComponents(forCompositeCode: effectiveDataType, segmentID: segmentID,
                                       fieldIndex: fieldIndex, version: message.version)
                        .contains(where: { $0.index == requirement.component }) {
                     continue
@@ -1878,14 +1889,36 @@ public struct Validator: Sendable {
     /// the field's datatype must be `ID` AND the table must be closed
     /// for this version. A repetition whose value is not a bare scalar
     /// is a structure fault, not a table fault — skipped, never misfired.
-    /// The datatype a field actually carries. OBX-5's grammar datatype is the variable
-    /// placeholder (`varies` from v2.5.1, `*` on the pre-v2.5 tables); its effective type
-    /// is whatever OBX-2 names at runtime (M6-B-7). Every other field carries its own.
-    private func effectiveDataType(of grammar: FieldGrammar, in segment: Segment, version: Version) -> String {
-        guard segment.segmentID == "OBX", grammar.index == 5,
-              ["varies", "*", "Variable"].contains(grammar.dataType),
-              let declared = segment.field(2)?.stringValue, !declared.isEmpty else { return grammar.dataType }
-        return version.comparisonValue(declared)
+    /// The datatype a field actually carries, as the public read gives it
+    /// (``DataTypeGrammarTable/effectiveDataType(in:field:repetition:version:)``, #57): OBX-5
+    /// the type OBX-2 names, each repetition of MFE-4 and MFA-5 the type of the same repetition
+    /// of MFE-5 and MFA-6, every other field its own. A varying field that does not resolve keeps
+    /// its placeholder, which no type-keyed check knows, so nothing type-specific is checked.
+    private func effectiveDataType(of grammar: FieldGrammar, in segment: Segment, repetition: Int = 1,
+                                   version: Version) -> String {
+        DataTypeGrammarTable.effectiveDataType(of: grammar, in: segment, repetition: repetition, version: version)
+            ?? grammar.dataType
+    }
+
+    /// `field` split by the datatype each repetition carries: one part, the whole field, unless
+    /// the repetitions of an MFE-4 or MFA-5 carry different types. Each part then holds its own
+    /// repetitions in place and an empty repetition for every other, so the type-keyed checks,
+    /// which skip an empty repetition, report each at its own repetition number.
+    private func typedParts(of field: Field, grammar: FieldGrammar, segment: Segment,
+                            version: Version) -> [(dataType: String, field: Field)] {
+        let types = field.repetitions.indices.map {
+            effectiveDataType(of: grammar, in: segment, repetition: $0 + 1, version: version)
+        }
+        guard let first = types.first, types.contains(where: { $0 != first }) else {
+            return [(types.first ?? effectiveDataType(of: grammar, in: segment, version: version), field)]
+        }
+        var distinct: [String] = []
+        for type in types where !distinct.contains(type) { distinct.append(type) }
+        return distinct.map { type in
+            (type, Field(repetitions: field.repetitions.indices.map {
+                types[$0] == type ? field.repetitions[$0] : Repetition(components: [])
+            }))
+        }
     }
 
     /// Component-level code-table check (M10-C / M11, ADR-017). For a field whose datatype
@@ -2106,6 +2139,7 @@ public struct Validator: Sendable {
     /// the component one level down.
     private func checkConditionalComponents(
         _ grammar: FieldGrammar,
+        dataType typeName: String,
         field: Field,
         fieldIndex: Int,
         segmentID: String,
@@ -2113,7 +2147,7 @@ public struct Validator: Sendable {
         version: Version,
         issues: inout [ValidationIssue]
     ) {
-        guard let dataType = Self.fieldGrammar(segment: segmentID, field: fieldIndex, dataType: grammar.dataType,
+        guard let dataType = Self.fieldGrammar(segment: segmentID, field: fieldIndex, dataType: typeName,
                                                version: version) else { return }
         let repeated = field.repetitions.filter(isRepetitionPopulated).count > 1
         // userTable: the locale's own rendering of a table, else the version's, as the
@@ -2166,7 +2200,7 @@ public struct Validator: Sendable {
         for (offset, repetition) in field.repetitions.enumerated()
         where isRepetitionPopulated(repetition) && !isDeleteIndicator(repetition, segmentID: segmentID) {
             let values = repetition.components.map(\.stringValue)
-            check(dataType.components, groups: dataType.groupRequirements, values: values, typeName: grammar.dataType,
+            check(dataType.components, groups: dataType.groupRequirements, values: values, typeName: typeName,
                   repetition: offset + 1, component: nil, subcomponent: { _ in nil })
             for entry in dataType.components where repetition.components.count >= entry.index {
                 guard let nested = Self.componentGrammar(entry.dataType, version: version),
@@ -2174,14 +2208,16 @@ public struct Validator: Sendable {
                         || nested.components.contains(where: { $0.condition != nil || $0.conformanceCondition != nil }) else { continue }
                 let subs = repetition.components[entry.index - 1].subcomponents.map { Optional($0.value) }
                 check(nested.components, groups: nested.groupRequirements, values: subs,
-                      typeName: "\(grammar.dataType).\(entry.index) (\(entry.dataType))",
+                      typeName: "\(typeName).\(entry.index) (\(entry.dataType))",
                       repetition: offset + 1, component: entry.index, subcomponent: { $0 })
             }
         }
     }
 
+    // `dataType` is the type the field carries (#57): OBX-5's is OBX-2's, not the placeholder.
     private func checkComponents(
         _ grammar: FieldGrammar,
+        dataType: String,
         field: Field,
         fieldIndex: Int,
         segmentID: String,
@@ -2189,11 +2225,11 @@ public struct Validator: Sendable {
         version: Version,
         issues: inout [ValidationIssue]
     ) {
-        checkConditionalComponents(grammar, field: field, fieldIndex: fieldIndex, segmentID: segmentID,
-                                   segmentIndex: segmentIndex, version: version, issues: &issues)
-        let required = requiredComponents(forCompositeCode: grammar.dataType, segmentID: segmentID,
+        checkConditionalComponents(grammar, dataType: dataType, field: field, fieldIndex: fieldIndex,
+                                   segmentID: segmentID, segmentIndex: segmentIndex, version: version, issues: &issues)
+        let required = requiredComponents(forCompositeCode: dataType, segmentID: segmentID,
                                           fieldIndex: fieldIndex, version: version)
-        let requiredSet = requiredComponentSet(forCompositeCode: grammar.dataType)
+        let requiredSet = requiredComponentSet(forCompositeCode: dataType)
         guard !required.isEmpty || requiredSet != nil else { return }
         for (offset, repetition) in field.repetitions.enumerated()
         where isRepetitionPopulated(repetition) && !isDeleteIndicator(repetition, segmentID: segmentID) {
@@ -2210,7 +2246,7 @@ public struct Validator: Sendable {
                         severity: options.requiredComponentSeverity,
                         code: .requiredComponentMissing,
                         location: location,
-                        message: "Required component \(location.pathDescription) ('\(spec.name)') in \(grammar.dataType) field '\(grammar.name)' is missing"
+                        message: "Required component \(location.pathDescription) ('\(spec.name)') in \(dataType) field '\(grammar.name)' is missing"
                     ))
                 }
             }
@@ -2227,8 +2263,8 @@ public struct Validator: Sendable {
                         severity: options.requiredComponentSeverity,
                         code: .requiredComponentMissing,
                         location: location,
-                        message: "OR-rule violated in \(grammar.dataType) field \(location.pathDescription) ('\(grammar.name)'): "
-                            + set.violationMessage(populatedIndices: populatedIndices, compositeCode: grammar.dataType)
+                        message: "OR-rule violated in \(dataType) field \(location.pathDescription) ('\(grammar.name)'): "
+                            + set.violationMessage(populatedIndices: populatedIndices, compositeCode: dataType)
                     ))
                 }
             }

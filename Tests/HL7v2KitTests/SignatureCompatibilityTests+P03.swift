@@ -41,4 +41,10 @@ extension SignatureCompatibilityTests {
         let sendable: any Sendable = Set<LocaleFieldUsage.Statement>()
         _ = (page, section, statements, id, statementPage, text, sendable)
     }
+
+    @Test("#57: DataTypeGrammarTable.effectiveDataType(in:field:repetition:version:) keeps its signature")
+    func effectiveDataTypeSignature() {
+        let read: (Segment, Int, Int, Version) -> String? = DataTypeGrammarTable.effectiveDataType(in:field:repetition:version:)
+        _ = read
+    }
 }

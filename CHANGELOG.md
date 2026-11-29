@@ -40,9 +40,30 @@ The entries are condensed; the git history carries the detail.
   000032.2 (p 444), and PID-1's has no number, since it is the package's reading of a
   footnote (p 61). The documentation says what `(r2)`, `(r3)` and `000032 / 000032.2` mean.
   (#60)
+- `DataTypeGrammarTable.effectiveDataType(in:field:repetition:version:)`: the data type a field
+  is read as, as the validator reads it. Its printed type, or for a field printed as varying
+  the type its governing field names: OBX-5 by OBX-2, and each repetition of MFE-4 and MFA-5
+  by the same repetition of MFE-5 and MFA-6 (v2.5.1 sections 8.5.2.4 and 8.5.3.5). A code
+  counts when the version defines the type, in its Table 0440 or, on v2.3 and v2.3.1, Table
+  0125: Table 0355 may be extended locally with HL7 data types, and v2.7.1's Table 0125 omits
+  CSU. `nil` where no type resolves, including RDT-1, OMC-9 on v2.8.2 and MFE-4 on v2.3,
+  which no field of their segment types. `grammar(_:version:)` gives the components of the
+  type returned. (#57)
 
 ### Changed
 
+- **Validation output changes.** Every type-keyed check reads a field printed as varying as
+  the type its governing field names. The length, format and component-table checks already
+  read OBX-5 so; the required and conditional component checks read the placeholder, which
+  has no components, and now read the type too. MFE-4 and MFA-5 are read repetition by
+  repetition. A finding's message names that type. Over the printed spec examples this adds
+  12 findings under the default options, ED.2, ED.4 and ED.5 of an OBX-5 typed ED that holds
+  a bare string (one Chapter 5 example, v2.7.1 to v2.9.1). Under the conformance tier it adds
+  162: a CD value's unit coding system (CSU.4 and its OID, CSU.15) and a CWE's coding system
+  in OBX-5, and CWE.7 Coding System Version ID in MFE-4 and MFA-5. The CF and CSU version-ID
+  rules, which no field reached before, now reach an OBX-5 CF or CSU value; no printed example
+  sends one. Under the AU locale, a profile requirement on OBX-5 that yields to the base check
+  now yields, since that check reports it. (#57)
 - CI builds and tests on macOS 27 alone (the `macos-current` runner, Xcode 27.1); the macOS 26
   runner is retired, and the performance budgets no longer need a guard to skip it. The
   declared macOS 12 minimum is unchanged. No API or behaviour changes. (#59)

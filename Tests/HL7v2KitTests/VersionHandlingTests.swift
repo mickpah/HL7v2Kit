@@ -328,18 +328,18 @@ struct VersionHandlingTests {
         #expect(msh91Violations(report).count == 1)
     }
 
-    // MARK: - P3-5 fix round 1: yieldsToBase keys on the static datatype
+    // MARK: - P3-5 fix round 1, revised by #57: yieldsToBase keys on the type the base check reads
 
-    @Test("yieldsToBase does not defer on OBX-5, where the static datatype (which the base check keys on) never matches the effective one")
-    func yieldsToBaseDoesNotDeferOnEffectiveTypeAlone() throws {
-        // OBX-5's grammar-declared (static) datatype is always the "varies"
-        // placeholder; only its EFFECTIVE datatype (read from OBX-2) is
-        // "MSG" here. `Validator.checkComponents` — the base check a
-        // `yieldsToBase` requirement defers to — keys on the field's
-        // static declared datatype, so `requiredComponents(forCompositeCode:
-        // "varies", ...)` is always empty and that base check never fires
-        // on OBX-5. A `yieldsToBase` requirement here must not defer to a
-        // base check that never runs, or the finding vanishes entirely.
+    @Test("On OBX-5, yieldsToBase defers exactly where the base check reports: the empty component is reported once")
+    func yieldsToBaseOnTheEffectiveType() throws {
+        // OBX-5's printed datatype is the "varies" placeholder; its effective
+        // datatype, read from OBX-2, is "MSG" here. Since #57 (ruling of
+        // 29 Nov 2026) `Validator.checkComponents`, the base check a
+        // `yieldsToBase` requirement defers to, reads the effective type, so
+        // it reports MSG.1 (R in v2.5.1) itself and the requirement defers.
+        // Before #57 both read the placeholder and the requirement fired
+        // itself (P3-5 fix round 1). Either way the empty component is
+        // reported once; the test holds that, and the lenient case below.
         let testProfile = Profile(
             locale: .auLocalisation,
             compositeOverrides: [
@@ -351,20 +351,29 @@ struct VersionHandlingTests {
                 )
             ]
         )
-        // OBX-5 = "^R01^ORU_R01": component 1 (Message Code) is empty. MSG.1
-        // is "R" in the real v2.5.1 grammar, so the OLD (buggy) lookup keyed
-        // on the effective type "MSG" would find it required and wrongly
-        // defer; the fix keys on the static type "varies", which has no
-        // grammar, so it must not defer and the AU rule must fire itself.
+        // OBX-5 = "^R01^ORU_R01": component 1 (Message Code) is empty.
         let message = try Parser(locale: .auLocalisation).parse(
             adt(version: "2.5.1", extra: ["OBX|1|MSG|TEST^Test||^R01^ORU_R01"])
         )
-        let report = Validator(locale: .auLocalisation, testProfileOverride: testProfile).validate(message)
-        let hits = report.issues.filter {
-            if case .profileConstraintViolation(let rule) = $0.code { return rule.hasPrefix("test-only:yieldsToBase") }
-            return false
+        func findings(_ options: ValidationOptions) -> (base: Int, profile: Int) {
+            let issues = Validator(options: options, locale: .auLocalisation, testProfileOverride: testProfile)
+                .validate(message).issues
+            let base = issues.filter {
+                $0.code == .requiredComponentMissing && $0.location.segmentID == "OBX" && $0.location.fieldIndex == 5
+                    && $0.location.componentIndex == 1
+            }
+            let profile = issues.filter {
+                if case .profileConstraintViolation(let rule) = $0.code { return rule.hasPrefix("test-only:yieldsToBase") }
+                return false
+            }
+            return (base.count, profile.count)
         }
-        #expect(hits.count == 1)
+        let strict = findings(ValidationOptions())
+        #expect(strict.base == 1 && strict.profile == 0)
+        // With the base check off, the requirement does not defer to it, so it fires itself (P3-5).
+        var lenient = ValidationOptions(); lenient.checkComponentGrammar = false
+        let off = findings(lenient)
+        #expect(off.base == 0 && off.profile == 1)
     }
 
     @Test("Under a .v2_8 version override the substitution note names the override, not MSH-12")

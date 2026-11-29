@@ -62,6 +62,13 @@ Every check reads the grammar of the message's own version: v2.3, v2.3.1, v2.4, 
 
 ### Components and subcomponents
 
+Every check below, and the length, format and extra-content checks above, reads a field as the
+datatype it carries. A field the standard prints as varying carries the type its governing field
+names: OBX-5 the type OBX-2 names, and each repetition of MFE-4 and MFA-5 the type the same
+repetition of MFE-5 and MFA-6 names. A code counts when the version defines that datatype (its
+Table 0440, or Table 0125 on v2.3 and v2.3.1). ``DataTypeGrammarTable/effectiveDataType(in:field:repetition:version:)``
+gives the same reading, so a viewer and the validator agree.
+
 - **Required components.** A populated composite missing a component its version's component table prints `R` (`PID[1]-3~1.1` for a CX with no ID; `MSH-9.3` from v2.5): ``IssueCode/requiredComponentMissing`` at ``ValidationOptions/requiredComponentSeverity`` (error; `.warning` keeps the finding and the report valid). Names the repetition. v2.3 to v2.4 print no component optionality, so nothing is required there. ``ValidationOptions/checkComponentGrammar``.
 - **Conditional components.** A `C` component whose prose states a sibling-presence or repetition condition (RPT.6 when RPT.5 is populated, CSU.2 when CSU.3 is empty, XAD.7 when the field repeats, from v2.7.1): ``IssueCode/conditionalComponentMissing``, at the required-component severity. Names the repetition. ``ValidationOptions/checkComponentGrammar``. TXA-22's authentication person and time stamp go together on every repetition: a person without a time stamp is reported at TXA-22.15, a time stamp without a person at TXA-22 (v2.3 to v2.9.1, each version in its own wording).
 - **The "as of v2.7" conditions.** A coding system whenever a code is valued, an assigning authority whenever an identifier is, and kin (``ComponentGrammar/conformanceCondition``): ``IssueCode/conformanceConditionMissing``, only when ``ValidationOptions/conformanceConditionSeverity`` is set. Names the repetition. Off by default because the specification's own v2.7+ examples violate it in 62 to 100 percent of values; nobody expects the Spanish Inquisition, and nobody expects the standard's examples to fail the standard. The opt-in tier also carries the coding-system version ID (v2.5.1 to v2.9.1): CNE, CWE, CF and CSU .7 and kin must be valued when the coding system is not an HL7 table (`HL7nnnn`) or, where the print says so, names a user-defined one.
@@ -199,6 +206,7 @@ Each line gives the reason. **Blocking** means the rule is decidable from the wi
 - **Trailing blanks** (by ruling): on v2.9 and v2.9.1 a comparison ignores them and a length counts them, so MSH-11 `P ` and an MSH-12 of `2.9.1 ` keep a length warning; the AU profile's own comparisons, from a v2.4 localisation, do not ignore them; and v2.3 to v2.8.2, whose ST says only "trailing blanks optional", compare them.
 - **Primitive formats**: ID and IS have no lexical rule beyond being populated; the character rules of ST, TX and FT are not checked; a second of `60` is admitted; SI accepts any NM form of a non-negative integer (`1.0`, `+5`).
 - **Composite width where no table exists**: CM on v2.3 to v2.4 without a field-local grammar, OBX-5 with no OBX-2, components printed with no datatype, and the open-ended NA and MA. A local Z extension cannot be declared per datatype; only ``ValidationOptions/extraComponentsSeverity`` governs it.
+- **Varying fields typed from outside their segment**: RDT-1 (its type is a column of the query's RCD), OMC-9 on v2.8.2 (no field of OMC names it; v2.9 prints it `ID`) and MFE-4 on v2.3 (no MFE-5) get no type-keyed check. So does a varying field whose governing value is empty, holds more than one value, or names no datatype of the version.
 - **Withdrawn fields**: a `W` field the print leaves untyped (most of them on v2.6 to v2.9.1) gets the deprecation warning and no type-keyed check.
 - **Undeclared local table extensions** (by design): a site's additions to a closed table are errors until declared through ``ValidationOptions/localTableExtensions``.
 - **Where the print is silent**: no component optionality before v2.5 and no component normative length before v2.7, so neither is checked there; no table prints a normative length on a composite-typed component, and no grammar reaches below the subcomponent.

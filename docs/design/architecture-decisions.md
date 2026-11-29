@@ -720,7 +720,10 @@ v2.5.1 and later print regular component tables; v2.3 to v2.4 define components 
 - Code tables on components: a populated `ID` component bound to exactly one closed table must
   carry one of its codes, reported as `valueNotInTable(table:)` at the component. ADR-016's
   guards all apply. One level of nested composite is checked (the HD in `CX.4`, at `CX.4.3`);
-  OBX-5 is checked under the datatype OBX-2 declares. A top-level `CE` component bound to a
+  OBX-5 is checked under the datatype OBX-2 declares. From 3.38.0 (#57, ruling of 29 Nov 2026)
+  every type-keyed check, required and conditional components included, reads a varying field
+  so: OBX-5 by OBX-2, and each repetition of MFE-4 and MFA-5 by the same repetition of MFE-5
+  and MFA-6, through `DataTypeGrammarTable.effectiveDataType`. A top-level `CE` component bound to a
   closed HL7 table is checked only when CE.3 (or CE.6, for the alternate) names that table as
   `HL7nnnn`. Table 0354 (MSG.3) is linked and never enforced.
 - Required components are exactly those the version's component table prints `R`; the old
