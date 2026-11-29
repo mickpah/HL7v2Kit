@@ -215,6 +215,11 @@ struct CarriedTextTests {
         let unterminated = String(Self.plain.dropLast())
         #expect(Self.messages(in: start + unterminated + start + Self.second + end + "\r", options: options)
                 == [unterminated, Self.second])
+        // So does an end byte: a capture whose start bytes were stripped keeps its two messages.
+        #expect(Self.messages(in: Self.plain + end + Self.second, options: options) == [Self.plain, Self.second])
+        #expect(Self.messages(in: unterminated + end + Self.second, options: options) == [unterminated, Self.second])
+        #expect(Self.messages(in: Self.plain + end + "  " + Self.second, options: [options, .indentedMessageStarts])
+                == [Self.plain, Self.second])
     }
 
     @Test("Under the option a start byte at the start of a line is stepped over")
@@ -237,6 +242,7 @@ struct CarriedTextTests {
             "FHS|^~\\&|SND\rBHS|^~\\&|SND\r" + Self.plain + Self.second + "BTS|2\rFTS|1\r",
             "2026-01-01 12:00 received:\n" + Self.lf + "-- end --\n" + Self.second,
             Self.plain + " MSH|^~\\&|X\r", Self.plain + "   \r", "", "PID|1||MRN12345\r",
+            Self.plain + end + Self.second, unterminated + end + Self.second,
         ]
         for input in inputs {
             let data = Data(input.utf8)

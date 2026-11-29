@@ -116,11 +116,21 @@ struct EffectiveDataTypeTests {
         #expect(both.map(\.location.repetitionIndex) == [1, 2])
     }
 
-    @Test("Agreement: across the fixtures, a value's component findings name the type the read gives")
+    /// Messages whose varying fields draw component findings: OBX-5 typed CX and ED, MFE-4
+    /// typed CE then CX, MFA-5 typed CX.
+    static let firing = [
+        "MSH|^~\\&|A|B|C|D|20260101||ORU^R01|1|P|2.5.1\rOBX|1|CX|X||^^^AUTH\r",
+        "MSH|^~\\&|A|B|C|D|20260101||ORU^R01|1|P|2.7.1\rOBX|1|ED|X||abc\r",
+        "MSH|^~\\&|A|B|C|D|20260101||MFN^M02|1|P|2.5.1\rMFE|MAD|1|20260101|^text~^^^AUTH|CE~CX\r",
+        "MSH|^~\\&|A|B|C|D|20260101||MFK^M01|1|P|2.5.1\rMFA|MAD|1|20260101|S^ok|^^^AUTH|CX\r",
+    ]
+
+    @Test("Agreement: a varying field's component findings name the type the read gives, repetition by repetition")
     func agreesWithTheValidator() throws {
+        let corpus = try FixtureCorpus.validFixtureURLs().map { try Data(contentsOf: $0) }
         var checked = 0
-        for url in try FixtureCorpus.validFixtureURLs() {
-            let message = try Parser().parse(Data(contentsOf: url))
+        for data in Self.firing.map({ Data($0.utf8) }) + corpus {
+            let message = try Parser().parse(data)
             let issues = Validator().validate(message).issues
             var occurrence: [String: Int] = [:]
             for segment in message.segments {
@@ -132,12 +142,12 @@ struct EffectiveDataTypeTests {
                     let type = DataTypeGrammarTable.effectiveDataType(in: segment, field: field,
                                                                       repetition: issue.location.repetitionIndex ?? 1,
                                                                       version: message.version)
-                    #expect(type.map { issue.message.contains("in \($0) field") } == true, "\(url.lastPathComponent) \(issue.message)")
+                    #expect(type.map { issue.message.contains("in \($0) field") } == true, "\(issue.message)")
                     checked += 1
                 }
             }
         }
-        _ = checked
+        #expect(checked >= 6)   // CX.1 at OBX-5; ED.2, .4 and .5; CX.1 at MFE-4~2; CX.1 at MFA-5; and any fixture's
     }
 
     @Test("A placeholder with no governing field in its segment resolves to nothing (RDT-1, OMC-9)")

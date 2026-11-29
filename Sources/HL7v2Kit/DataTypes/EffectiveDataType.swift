@@ -23,8 +23,9 @@ extension DataTypeGrammarTable {
     /// table allows is the code-table check's question, not this one's.
     ///
     /// `nil` for a field the segment's grammar does not print, and for a varying field whose
-    /// governing field is empty, holds more than one value, names no data type of the version,
-    /// or does not exist. The last covers RDT-1 (typed by a column of the query's RCD segment),
+    /// governing value is empty, has components or subcomponents, names no data type of the
+    /// version, or does not exist (OBX-2, which does not repeat, is read in its first
+    /// repetition; MFE-5 and MFA-6 have none past their own count). The last covers RDT-1 (typed by a column of the query's RCD segment),
     /// OMC-9 (v2.8.2, whose segment names no type for it) and MFE-4 on v2.3 (which prints no
     /// MFE-5). The validator checks nothing type-specific in such a field.
     ///

@@ -938,11 +938,14 @@ extension Profile {
                     ),
                 ],
                 specCitation: "HL7au:000032 / 000032.2 — OBR-24 (Diagnostic Serv Sect ID) must be valued on Senders Results/Referrals; AU ADRM-2021 Appendix 5 p. 444",
-                usageSource: .appendix5(
-                    .init(id: "HL7au:000032", page: 443, text:
+                // One statement per message: each names it ("In the ORU message", "In the REF message").
+                usageSource: .appendix5(scoped:
+                    .init(statement: .init(id: "HL7au:000032", page: 443, text:
                         "In the ORU message the field OBR-24 \"Diagnostic serv sect ID\" must be valued and must have values from HL7 table 0074 - diagnostic service section."),
-                    .init(id: "HL7au:000032.2", page: 444, text:
-                        "In the REF message the field OBR-24 \"Diagnostic serv sect ID\" must be valued and must have values from HL7 table 0074 - diagnostic service section appropriate for the content in the OBR/OBX group."))
+                          scope: "messageCode = ORU"),
+                    .init(statement: .init(id: "HL7au:000032.2", page: 444, text:
+                        "In the REF message the field OBR-24 \"Diagnostic serv sect ID\" must be valued and must have values from HL7 table 0074 - diagnostic service section appropriate for the content in the OBR/OBX group."),
+                          scope: "messageCode = REF"))
             ),
             // M6-B-8 — HL7au:000008.1.3: "the OBX-2 Value Type field
             // must match its corresponding display format specified in
@@ -1941,6 +1944,11 @@ extension Profile {
 private extension UsageSource {
     // A usage stated in Appendix 5 of the ADRM 2021.1, its normative conformance statements (#60).
     static func appendix5(_ statements: LocaleFieldUsage.Statement...) -> UsageSource {
+        UsageSource(section: "Appendix 5 Conformance Statements (Normative)", statements: statements)
+    }
+
+    // The same, where each statement speaks of its own messages.
+    static func appendix5(scoped statements: UsageSource.Scoped...) -> UsageSource {
         UsageSource(section: "Appendix 5 Conformance Statements (Normative)", statements: statements)
     }
 }

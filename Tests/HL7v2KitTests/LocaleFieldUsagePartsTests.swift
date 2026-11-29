@@ -39,12 +39,12 @@ struct LocaleFieldUsagePartsTests {
             "MSH-19 must be valued as \"en^English^ISO639\".")]),
         ("au_orm_o01", "PID-1", "PID attribute table", [statement(nil, 61,
             "PID-1 is mandatory in the Australian context. Variance to HL7 International.")]),
-        ("au_oru_r01_pathology", "OBR-24", appendix5, [
-            statement("HL7au:000032", 443,
-                "In the ORU message the field OBR-24 \"Diagnostic serv sect ID\" must be valued and must have values from HL7 table 0074 - diagnostic service section."),
-            statement("HL7au:000032.2", 444,
-                "In the REF message the field OBR-24 \"Diagnostic serv sect ID\" must be valued and must have values from HL7 table 0074 - diagnostic service section appropriate for the content in the OBR/OBX group."),
-        ]),
+        // OBR-24's usage draws on two statements, each for one message: a result reads the first,
+        // a referral the second.
+        ("au_oru_r01_pathology", "OBR-24", appendix5, [statement("HL7au:000032", 443,
+            "In the ORU message the field OBR-24 \"Diagnostic serv sect ID\" must be valued and must have values from HL7 table 0074 - diagnostic service section.")]),
+        ("au_ref_i12", "OBR-24", appendix5, [statement("HL7au:000032.2", 444,
+            "In the REF message the field OBR-24 \"Diagnostic serv sect ID\" must be valued and must have values from HL7 table 0074 - diagnostic service section appropriate for the content in the OBR/OBX group.")]),
     ]
 
     @Test("A statement gives its number, page and text, and the usage its section and first page")

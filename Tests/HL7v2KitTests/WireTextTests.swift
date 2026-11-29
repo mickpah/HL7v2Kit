@@ -119,7 +119,15 @@ struct WireTextTests {
         #expect(nte.wireText(field: 3, encoding: own) == "a$b%c")
         #expect(nte.wireText(field: 3, encoding: .default) == "a^b~c")
         #expect(nte.wireText(field: 4, encoding: .default) == "x\\S\\y")     // a delimiter there is escaped
-        #expect(message.segments[0].wireText(encoding: own) == "MSH#$%*@#APP#FAC")
+        let msh = message.segments[0]
+        #expect(msh.wireText(encoding: own) == "MSH#$%*@#APP#FAC")
+        // The header declares the delimiters the line is written in, not the ones it was read in.
+        #expect(msh.wireText(encoding: .default) == "MSH|^~\\&|APP|FAC")
+        #expect(msh.wireText(field: 1, encoding: .default) == "|")
+        #expect(msh.wireText(field: 2, encoding: .default) == "^~\\&")
+        // A truncation character after the four (v2.7) is kept under the delimiters it goes with.
+        let truncating = try Parser().parse("MSH|^~\\&#|APP|FAC|||||ORU^R01|1|P|2.7.1\r").segments[0]
+        #expect(truncating.wireText(field: 2, encoding: .default) == "^~\\&#")
     }
 
     @Test("Agreement: a segment's wire text is what the message gives for its paths and writes for its line")

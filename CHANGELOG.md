@@ -12,7 +12,7 @@ The entries are condensed; the git history carries the detail.
 
 - `Parser.messageRanges(inCarried:options:)` and `CarriedTextOptions`. With
   `.framingBytesInValues` an MLLP byte ends a message only where a frame can end: an end byte
-  (0x1C) before a line break, a start byte or the end of the input, and a start byte (0x0B)
+  (0x1C) before a line break, a start byte, a message start or the end of the input, and a start byte (0x0B)
   never, though it ends its line straight before a message start and is stepped over at the
   start of a line. A framing byte inside a value, such as a soft line break pasted into OBX-5,
   then stays in its message, as `parse` reads it. With no option the call gives the ranges
@@ -36,9 +36,9 @@ The entries are condensed; the git history carries the detail.
   `page`, `section` (the attribute table, such as `"MSH attribute table"`, or the ADRM's
   Appendix 5) and `statements`, each a `LocaleFieldUsage.Statement` with its published number,
   its page and its text as the ADRM prints it. The eight usage statements of the AU profile
-  carry them, read from the ADRM 2021.1: OBR-24 gives two, HL7au:000032 (p 443) and
-  000032.2 (p 444), and PID-1's has no number, since it is the package's reading of a
-  footnote (p 61). The documentation says what `(r2)`, `(r3)` and `000032 / 000032.2` mean.
+  carry them, read from the ADRM 2021.1: OBR-24 gives HL7au:000032 (p 443) in a result and
+  000032.2 (p 444) in a referral, each statement scoped to its message, and PID-1's has no
+  number, since it is the package's reading of a footnote (p 61). The documentation says what `(r2)`, `(r3)` and `000032 / 000032.2` mean.
   (#60)
 - `DataTypeGrammarTable.effectiveDataType(in:field:repetition:version:)`: the data type a field
   is read as, as the validator reads it. Its printed type, or for a field printed as varying

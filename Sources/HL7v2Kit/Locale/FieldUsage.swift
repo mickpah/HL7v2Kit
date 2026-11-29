@@ -71,16 +71,21 @@ public struct LocaleFieldUsage: Sendable, Equatable, Hashable {
     /// The part of the document that states it: the attribute table (`"MSH attribute table"`),
     /// or the section the statements are printed in. `nil` where the package records none.
     public let section: String?
-    /// The statements that give the usage, each with its number, page and text. Empty for a
-    /// usage read from an attribute table.
+    /// The statements that give the usage in the message asked about, each with its number,
+    /// page and text. Empty for a usage read from an attribute table. Where a field's usage
+    /// draws on a statement per message, only the one for this message is here: OBR-24 gives
+    /// HL7au:000032 (p 443) in a result and 000032.2 (p 444) in a referral.
     public let statements: [Statement]
 
-    // A usage a profile override states, with the parts the override records (#60).
-    init(statedBy override: FieldOverride, usage: FieldUsage, locale: HL7Locale) {
+    // A usage a profile override states, with the parts the override records (#60), keeping the
+    // statements whose own message scope `holds`.
+    init(statedBy override: FieldOverride, usage: FieldUsage, locale: HL7Locale,
+         holds: (String) -> Bool = { _ in true }) {
+        let statements = (override.usageSource?.statements ?? [])
+            .filter { $0.scope.map(holds) ?? true }.map(\.statement)
         self.init(usage: usage, source: .conformanceStatement,
                   citation: override.specCitation ?? "\(locale.rawValue):\(override.segmentID)-\(override.fieldIndex)",
-                  page: override.usageSource?.statements.first?.page, section: override.usageSource?.section,
-                  statements: override.usageSource?.statements ?? [])
+                  page: statements.first?.page, section: override.usageSource?.section, statements: statements)
     }
 
     init(usage: FieldUsage, source: Source, citation: String, page: Int?, section: String?, statements: [Statement]) {
@@ -95,8 +100,24 @@ public struct LocaleFieldUsage: Sendable, Equatable, Hashable {
 
 // Where a profile override's usage is stated: the document's section and its statements (#60).
 struct UsageSource: Sendable, Equatable, Hashable {
+    // A statement, and the messages it speaks of where that is narrower than the override's own
+    // condition, in the shared condition grammar (`"messageCode = ORU"`); nil for every message.
+    struct Scoped: Sendable, Equatable, Hashable {
+        let statement: LocaleFieldUsage.Statement
+        let scope: String?
+    }
+
     let section: String
-    let statements: [LocaleFieldUsage.Statement]
+    let statements: [Scoped]
+
+    init(section: String, statements: [Scoped]) {
+        self.section = section
+        self.statements = statements
+    }
+
+    init(section: String, statements: [LocaleFieldUsage.Statement]) {
+        self.init(section: section, statements: statements.map { Scoped(statement: $0, scope: nil) })
+    }
 }
 
 extension HL7Locale {
@@ -145,7 +166,13 @@ extension HL7Locale {
             let gate = override.condition ?? ""
             let applies = gate.isEmpty || Validator(locale: self).conditionTriggers(
                 gate, in: segment, segmentIndex: index, message: message, currentSegmentID: path.segmentID)
-            if applies { return LocaleFieldUsage(statedBy: override, usage: usage, locale: self) }
+            if applies {
+                let validator = Validator(locale: self)
+                return LocaleFieldUsage(statedBy: override, usage: usage, locale: self) {
+                    validator.conditionTriggers($0, in: segment, segmentIndex: index, message: message,
+                                                currentSegmentID: path.segmentID)
+                }
+            }
         }
         return fieldUsage(segment: path.segmentID, field: path.field)
     }

@@ -28,11 +28,13 @@ enum Serializer {
         return message.characterEncoding.encode(body) ?? Data(body.utf8)
     }
 
-    // Internal: `Segment.wireText(encoding:)` writes one line with it (#62).
+    // Internal: `Segment.wireText(encoding:)` writes one line with it (#62), passing `msh2` when
+    // the stored MSH-2 is not the literal of the encoding it writes under.
     static func serializeSegment(
         _ segment: Segment,
         encoding enc: EncodingCharacters,
-        isMSH: Bool
+        isMSH: Bool,
+        msh2: String? = nil
     ) -> String {
         let id = segment.segmentID
         let fields = segment.fields
@@ -48,7 +50,7 @@ enum Serializer {
             }
             if isMSH && i == 2 {
                 // MSH-2 is the encoding characters' literal (four, or five with the truncation character), emitted directly.
-                fieldStrings.append(field.stringValue ?? enc.msh2String)
+                fieldStrings.append(msh2 ?? field.stringValue ?? enc.msh2String)
                 continue
             }
             fieldStrings.append(serializeField(field, encoding: enc))

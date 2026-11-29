@@ -87,8 +87,8 @@ extension Parser {
     ///
     /// With ``CarriedTextOptions/framingBytesInValues`` an MLLP byte ends a message only where a
     /// frame can end, so a framing byte inside a value stays in its message, as `parse` reads
-    /// it. An end byte (0x1C) ends the message before it when a line break, a start byte or the
-    /// end of the input follows it; anywhere else it is data. A start byte (0x0B) ends nothing:
+    /// it. An end byte (0x1C) ends the message before it when a line break, a start byte, a
+    /// message start or the end of the input follows it; anywhere else it is data. A start byte (0x0B) ends nothing:
     /// straight before a message start it ends the line it stands in, so the start is found, at
     /// the start of a line it is stepped over, and anywhere else it is data. A framing byte that
     /// ends nothing lies inside the range of the message it stands in.
@@ -118,9 +118,11 @@ extension Parser {
             let k = pastIndent(j, before: data.endIndex)
             return k + 3 < data.endIndex && data[k...].starts(with: "MSH".utf8) && isSeparator(data[k + 3])
         }
-        // Where an end byte can close an MLLP frame: before a line break, a start byte or the end.
+        // Where an end byte can close an MLLP frame: before a line break, a start byte, the end,
+        // or a message start (a capture whose start bytes were stripped).
         func isFrameEnd(_ j: Int) -> Bool {
             j + 1 == data.endIndex || isLineBreak(data[j + 1]) || data[j + 1] == MLLP.startByte
+                || startsMessage(at: j + 1)
         }
         // Whether the byte at j ends the line it stands in.
         func endsLine(_ j: Int) -> Bool {
