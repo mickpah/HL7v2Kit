@@ -32,12 +32,26 @@ The entries are condensed; the git history carries the detail.
   Table 0141's three range rows keep their order. The table JSON gives each pattern row its
   `position`; `entries` and `patterns` are unchanged. A table's equality includes where its
   pattern rows stand. (#58)
+- The parts of a usage's source, beside `LocaleFieldUsage.citation`, which is unchanged:
+  `page`, `section` (the attribute table, such as `"MSH attribute table"`, or the ADRM's
+  Appendix 5) and `statements`, each a `LocaleFieldUsage.Statement` with its published number,
+  its page and its text as the ADRM prints it. The eight usage statements of the AU profile
+  carry them, read from the ADRM 2021.1: OBR-24 gives two, HL7au:000032 (p 443) and
+  000032.2 (p 444), and PID-1's has no number, since it is the package's reading of a
+  footnote (p 61). The documentation says what `(r2)`, `(r3)` and `000032 / 000032.2` mean.
+  (#60)
 
 ### Changed
 
 - CI builds and tests on macOS 27 alone (the `macos-current` runner, Xcode 27.1); the macOS 26
   runner is retired, and the performance budgets no longer need a guard to skip it. The
   declared macOS 12 minimum is unchanged. No API or behaviour changes. (#59)
+
+### Fixed
+
+- Under the AU locale, the finding for an ORU whose OBR-24 is outside Table 0074 cites
+  HL7au:000032 on Appendix 5 p. 443, where the ADRM prints it; it said p. 444, the page of
+  000032.2. (#60)
 
 ## [3.37.0]
 

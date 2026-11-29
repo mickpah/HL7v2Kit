@@ -175,7 +175,9 @@ extension Profile {
                         specCitation: "HL7au:00044.2.2 (r2) — when using SMD with NASH certificates the HD Universal ID component must contain the HPI-O formatted as \"1.2.36.1.2001.1003.0.\" concatenated with the HPI-O; the HPI-O is a 16-digit number (HL7au:000043.1). Applied on the caller's NASH-transport assertion."
                     ),
                 ],
-                specCitation: "HL7au:000001 — an order message must be addressed using MSH-6 Receiving facility; AU ADRM-2021 Appendix 5 p. 417. MSH-6 HD components: HL7au:00044.2 (caller-asserted NASH transport)"
+                specCitation: "HL7au:000001 — an order message must be addressed using MSH-6 Receiving facility; AU ADRM-2021 Appendix 5 p. 417. MSH-6 HD components: HL7au:00044.2 (caller-asserted NASH transport)",
+                usageSource: .appendix5(.init(id: "HL7au:000001", page: 417, text:
+                    "Order addressing - Senders and receivers must ensure an order message is addressed using MSH-6 Receiving facility, as per rules in sub points of HD Datatype conformance heading HL7au:00044.2."))
             ),
             FieldOverride(
                 segmentID: "MSH",
@@ -315,7 +317,9 @@ extension Profile {
                         specCitation: "HL7au:000041 (r2) — MSH-17 country must be \"AUS\""
                     )
                 ],
-                specCitation: "HL7au:000041 (r2) — MSH-17 country required + narrowed to AUS"
+                specCitation: "HL7au:000041 (r2) — MSH-17 country required + narrowed to AUS",
+                usageSource: .appendix5(.init(id: "HL7au:000041", page: 446, text:
+                    "The country of origin of the message must be specified in MSH-17 Country code. For Australian originators the value must be \"AUS\"."))
             ),
             // HL7au:000042 — MSH-19 must equal "en^English^ISO639"
             // per AU English-only messaging conformance. Same
@@ -346,7 +350,9 @@ extension Profile {
                         specCitation: "HL7au:000042 — MSH-19.3 (coding system) must be \"ISO639\""
                     ),
                 ],
-                specCitation: "HL7au:000042 — MSH-19 language required + narrowed to en/English/ISO639"
+                specCitation: "HL7au:000042 — MSH-19 language required + narrowed to en/English/ISO639",
+                usageSource: .appendix5(.init(id: "HL7au:000042", page: 447, text:
+                    "MSH-19 must be valued as \"en^English^ISO639\"."))
             ),
             // ---- M6-A stage 1: MSH envelope literals -------------
             // Eleven Appendix 5 conformance points, all fixed-value or
@@ -470,7 +476,9 @@ extension Profile {
                         specCitation: "HL7au:00047.1 — MSH-15 (Accept acknowledgement type) must be \"AL\""
                     )
                 ],
-                specCitation: "HL7au:00047.1 — MSH-15 required + narrowed to \"AL\""
+                specCitation: "HL7au:00047.1 — MSH-15 required + narrowed to \"AL\"",
+                usageSource: .appendix5(.init(id: "HL7au:00047.1", page: 463, text:
+                    "MSH-15 Accept acknowledgement type (ID) must be valued AL"))
             ),
             // HL7au:00047.2 — MSH-16 must be valued "AL". Same shape.
             FieldOverride(
@@ -486,7 +494,9 @@ extension Profile {
                         specCitation: "HL7au:00047.2 — MSH-16 (Application acknowledgement type) must be \"AL\""
                     )
                 ],
-                specCitation: "HL7au:00047.2 — MSH-16 required + narrowed to \"AL\""
+                specCitation: "HL7au:00047.2 — MSH-16 required + narrowed to \"AL\"",
+                usageSource: .appendix5(.init(id: "HL7au:00047.2", page: 463, text:
+                    "MSH-16 Application acknowledgement type (ID) must be valued AL"))
             ),
             // HL7au:00048.3.1 — MSH-18 may only carry "" (unvalued),
             // "ASCII", or by site agreement "UNICODE UTF-8" / "8859/1".
@@ -523,7 +533,10 @@ extension Profile {
                 fieldIndex: 1,
                 profileUsage: .required,
                 condition: "messageCode in (ORM, ORU, REF, RRI)",
-                specCitation: "ADRM-prose:P-1 — PID-1 (Set ID) is mandatory in the Australian context (variance to HL7 International); AU ADRM-2021 p. 61"
+                specCitation: "ADRM-prose:P-1 — PID-1 (Set ID) is mandatory in the Australian context (variance to HL7 International); AU ADRM-2021 p. 61",
+                // The footnote marked ††† under the PID attribute table: no statement number.
+                usageSource: UsageSource(section: "PID attribute table", statements: [.init(id: nil, page: 61, text:
+                    "PID-1 is mandatory in the Australian context. Variance to HL7 International.")])
             ),
             // P-5b — read acknowledgements: "Valid formats for the user
             // details in MSH-3 (Sending Application) are:
@@ -890,7 +903,9 @@ extension Profile {
                         specCitation: "HL7au:00104.7.1.4 — PRD-7 authority => qualifying-info pairs per Table 7.3.3.7.1 (AUSHICPR => UPIN, AUSHIC => NPIO/NOI) and, for a secure messaging vendor authority outside the printed Table 0363, VDI; AU ADRM-2021 pp. 310, 334, 473"
                     ),
                 ],
-                specCitation: "HL7au:00104.7.0 (r3) — PRD-7 must have at least 1 repeat on the Intended Recipient (PRD-1 = IR) PRD in the REF message; AU ADRM-2021 Appendix 5 p. 472"
+                specCitation: "HL7au:00104.7.0 (r3) — PRD-7 must have at least 1 repeat on the Intended Recipient (PRD-1 = IR) PRD in the REF message; AU ADRM-2021 Appendix 5 p. 472",
+                usageSource: .appendix5(.init(id: "HL7au:00104.7.0", page: 472, text:
+                    "PRD-7 must have at least 1 repeat (for providers receiving electronic communication specified by IR - Intended Recipient in PRD-1)."))
             ),
             // M6-B-4 — HL7au:000032 / 000032.2: "the field OBR-24
             // 'Diagnostic serv sect ID' must be valued and must have
@@ -911,7 +926,7 @@ extension Profile {
                         localTableExtension: "0074",
                         condition: "messageCode = ORU",
                         constrainsField: true,
-                        specCitation: "HL7au:000032 — OBR-24 must be valued from HL7 Table 0074 (Diagnostic Service Section) on Senders Results; AU ADRM-2021 Appendix 5 p. 444, table pp. 225-226"
+                        specCitation: "HL7au:000032 — OBR-24 must be valued from HL7 Table 0074 (Diagnostic Service Section) on Senders Results; AU ADRM-2021 Appendix 5 p. 443, table pp. 225-226"
                     ),
                     ComponentValueSet(
                         component: 1,
@@ -922,7 +937,12 @@ extension Profile {
                         specCitation: "HL7au:000032.2 — OBR-24 must be valued from HL7 Table 0074 on Senders Referrals (content-appropriateness half not machine-checkable); AU ADRM-2021 Appendix 5 p. 444"
                     ),
                 ],
-                specCitation: "HL7au:000032 / 000032.2 — OBR-24 (Diagnostic Serv Sect ID) must be valued on Senders Results/Referrals; AU ADRM-2021 Appendix 5 p. 444"
+                specCitation: "HL7au:000032 / 000032.2 — OBR-24 (Diagnostic Serv Sect ID) must be valued on Senders Results/Referrals; AU ADRM-2021 Appendix 5 p. 444",
+                usageSource: .appendix5(
+                    .init(id: "HL7au:000032", page: 443, text:
+                        "In the ORU message the field OBR-24 \"Diagnostic serv sect ID\" must be valued and must have values from HL7 table 0074 - diagnostic service section."),
+                    .init(id: "HL7au:000032.2", page: 444, text:
+                        "In the REF message the field OBR-24 \"Diagnostic serv sect ID\" must be valued and must have values from HL7 table 0074 - diagnostic service section appropriate for the content in the OBR/OBX group."))
             ),
             // M6-B-8 — HL7au:000008.1.3: "the OBX-2 Value Type field
             // must match its corresponding display format specified in
@@ -1915,5 +1935,12 @@ extension Profile {
                 specCitation: "\(altCite(1)) — alt identifier empty ⇒ alt coding system empty"
             ),
         ]
+    }
+}
+
+private extension UsageSource {
+    // A usage stated in Appendix 5 of the ADRM 2021.1, its normative conformance statements (#60).
+    static func appendix5(_ statements: LocaleFieldUsage.Statement...) -> UsageSource {
+        UsageSource(section: "Appendix 5 Conformance Statements (Normative)", statements: statements)
     }
 }

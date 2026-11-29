@@ -450,6 +450,11 @@ struct FieldOverride: Sendable, Equatable, Hashable {
     /// identifier.
     let specCitation: String?
 
+    /// Where `profileUsage` is stated: the document's section and each statement's number,
+    /// page and printed text, for ``LocaleFieldUsage``'s parts (#60). Every override that sets
+    /// `profileUsage` sets it.
+    let usageSource: UsageSource?
+
     /// The field's maximum length as the profile's own attribute table prints
     /// it, where that differs from the base grammar (P12 S3-2). Under this
     /// locale the field-length check reads it in place of the version
@@ -474,6 +479,7 @@ struct FieldOverride: Sendable, Equatable, Hashable {
         componentCorrespondences: [ComponentCorrespondence] = [],
         prohibitions: [ProfileFieldProhibition] = [],
         specCitation: String? = nil,
+        usageSource: UsageSource? = nil,
         length: String? = nil,
         lengthCitation: String? = nil
     ) {
@@ -487,6 +493,7 @@ struct FieldOverride: Sendable, Equatable, Hashable {
         self.componentCorrespondences = componentCorrespondences
         self.prohibitions = prohibitions
         self.specCitation = specCitation
+        self.usageSource = usageSource
         self.length = length
         self.lengthCitation = lengthCitation
     }

@@ -29,4 +29,16 @@ extension SignatureCompatibilityTests {
         let sendable: any Sendable = Set(cases)
         _ = (rows, sendable)
     }
+
+    @Test("#60: LocaleFieldUsage's parts and LocaleFieldUsage.Statement keep their signatures")
+    func usagePartsSignature() {
+        let page: KeyPath<LocaleFieldUsage, Int?> = \.page
+        let section: KeyPath<LocaleFieldUsage, String?> = \.section
+        let statements: KeyPath<LocaleFieldUsage, [LocaleFieldUsage.Statement]> = \.statements
+        let id: KeyPath<LocaleFieldUsage.Statement, String?> = \.id
+        let statementPage: KeyPath<LocaleFieldUsage.Statement, Int> = \.page
+        let text: KeyPath<LocaleFieldUsage.Statement, String> = \.text
+        let sendable: any Sendable = Set<LocaleFieldUsage.Statement>()
+        _ = (page, section, statements, id, statementPage, text, sendable)
+    }
 }

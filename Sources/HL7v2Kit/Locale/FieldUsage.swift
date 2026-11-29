@@ -40,12 +40,63 @@ public struct LocaleFieldUsage: Sendable, Equatable, Hashable {
         case conformanceStatement
     }
 
+    /// One statement of the localisation that gives a usage, as the document prints it.
+    public struct Statement: Sendable, Equatable, Hashable {
+        /// The statement's published number, such as `HL7au:000041`, without a revision mark.
+        /// `nil` where the statement is the package's own reading of the document's prose
+        /// (PID-1's, from a footnote to the PID attribute table).
+        public let id: String?
+        /// The page the statement is printed on.
+        public let page: Int
+        /// The statement's text as the document prints it, without the package's notes.
+        public let text: String
+    }
+
     /// The usage code.
     public let usage: FieldUsage
     /// Whether the attribute table or a conformance statement gives it.
     public let source: Source
-    /// Where the localisation states it: the document, table and page, or the statement.
+    /// Where the localisation states it: the document, table and page, or the statement, with
+    /// the package's notes. The parts are also given apart: ``page``, ``section`` and
+    /// ``statements``.
+    ///
+    /// A number such as `HL7au:000041 (r2)` carries its revision mark: Appendix 5 prints the
+    /// revision number of a revised statement in brackets after its identifier (ADRM 2021.1
+    /// p 416). `HL7au:000032 / 000032.2` names two statements that OBR-24's usage draws on,
+    /// 000032 for results and its point 000032.2 for referrals, and gives the second's page.
     public let citation: String
+    /// The page the usage is stated on: the attribute table's, or the first statement's.
+    /// `nil` where the package records none.
+    public let page: Int?
+    /// The part of the document that states it: the attribute table (`"MSH attribute table"`),
+    /// or the section the statements are printed in. `nil` where the package records none.
+    public let section: String?
+    /// The statements that give the usage, each with its number, page and text. Empty for a
+    /// usage read from an attribute table.
+    public let statements: [Statement]
+
+    // A usage a profile override states, with the parts the override records (#60).
+    init(statedBy override: FieldOverride, usage: FieldUsage, locale: HL7Locale) {
+        self.init(usage: usage, source: .conformanceStatement,
+                  citation: override.specCitation ?? "\(locale.rawValue):\(override.segmentID)-\(override.fieldIndex)",
+                  page: override.usageSource?.statements.first?.page, section: override.usageSource?.section,
+                  statements: override.usageSource?.statements ?? [])
+    }
+
+    init(usage: FieldUsage, source: Source, citation: String, page: Int?, section: String?, statements: [Statement]) {
+        self.usage = usage
+        self.source = source
+        self.citation = citation
+        self.page = page
+        self.section = section
+        self.statements = statements
+    }
+}
+
+// Where a profile override's usage is stated: the document's section and its statements (#60).
+struct UsageSource: Sendable, Equatable, Hashable {
+    let section: String
+    let statements: [LocaleFieldUsage.Statement]
 }
 
 extension HL7Locale {
@@ -64,7 +115,8 @@ extension HL7Locale {
               let row = AttributeUsageTable.row(segment: segment, field: field, in: AttributeUsageTable.au_adrm_2021),
               let usage = FieldUsage(rawValue: row.code) else { return nil }
         return LocaleFieldUsage(usage: usage, source: .attributeTable,
-                                citation: "HL7AUSD-STD-OO-ADRM-2021.1, \(segment) attribute table, p \(row.page)")
+                                citation: "HL7AUSD-STD-OO-ADRM-2021.1, \(segment) attribute table, p \(row.page)",
+                                page: row.page, section: "\(segment) attribute table", statements: [])
     }
 
     /// The usage of the field `path` names in `message`: the usage a conformance statement of
@@ -93,10 +145,7 @@ extension HL7Locale {
             let gate = override.condition ?? ""
             let applies = gate.isEmpty || Validator(locale: self).conditionTriggers(
                 gate, in: segment, segmentIndex: index, message: message, currentSegmentID: path.segmentID)
-            if applies {
-                return LocaleFieldUsage(usage: usage, source: .conformanceStatement,
-                                        citation: override.specCitation ?? "\(rawValue):\(path.segmentID)-\(path.field)")
-            }
+            if applies { return LocaleFieldUsage(statedBy: override, usage: usage, locale: self) }
         }
         return fieldUsage(segment: path.segmentID, field: path.field)
     }
