@@ -245,4 +245,57 @@ struct CarriedTextTests {
             #expect(Parser.messageRanges(inCarried: data, options: []) == Parser.messageRanges(inCarried: data))
         }
     }
+
+    // MARK: - An indented message start (#56)
+
+    @Test("Under the option an indented message start starts a message, at its M")
+    func indentedStarts() {
+        let options: CarriedTextOptions = .indentedMessageStarts
+        let data = Data(("  " + Self.plain).utf8)
+        #expect(Parser.messageRanges(inCarried: data, options: options) == [2..<data.count])
+        #expect(Self.messages(in: Self.plain + "\t" + Self.second, options: options) == [Self.plain, Self.second])
+        #expect(Self.messages(in: " \t" + Self.plain + "    " + Self.second + "\t \t" + Self.third, options: options)
+                == [Self.plain, Self.second, Self.third])
+        #expect(Self.messages(in: "  " + Self.lf + "  " + Self.second, options: options) == [Self.lf, Self.second])
+        // Only spaces and tabs indent a start; a line of spaces is still a line of its message.
+        #expect(Self.messages(in: Self.plain + "\u{0C}" + Self.second, options: options) == [Self.plain + "\u{0C}" + Self.second])
+        #expect(Self.messages(in: Self.plain + "   \r", options: options) == [Self.plain + "   \r"])
+        #expect(Self.messages(in: Self.plain + "  MSHX|1\r", options: options) == [Self.plain + "  MSHX|1\r"])
+        // Without the option an indented start is a line of the message before it, as in 3.37.0.
+        #expect(Self.messages(in: Self.plain + "  " + Self.second) == [Self.plain + "  " + Self.second])
+    }
+
+    @Test("Under the option indented batch envelope lines fall in no range")
+    func indentedEnvelope() {
+        let batch = "  FHS|^~\\&|SND\r\tBHS|^~\\&|SND\r  " + Self.plain + "  " + Self.second + "  BTS|2\r\tFTS|1\r"
+        #expect(Self.messages(in: batch, options: .indentedMessageStarts) == [Self.plain, Self.second])
+        #expect(Self.messages(in: Self.plain + "  BTS\rPID|2\r", options: .indentedMessageStarts) == [Self.plain])
+    }
+
+    @Test("The indentation option combines with the framing option")
+    func indentedAndFramed() {
+        let both: CarriedTextOptions = [.indentedMessageStarts, .framingBytesInValues]
+        #expect(Self.messages(in: "\u{0B}  " + Self.plain + "\u{1C}\r", options: both) == [Self.plain])
+        let unterminated = String(Self.plain.dropLast())
+        #expect(Self.messages(in: unterminated + "\u{0B}  " + Self.second, options: both) == [unterminated, Self.second])
+        // Under the framing option alone, a start byte before an indented header is data.
+        #expect(Self.messages(in: unterminated + "\u{0B}  " + Self.second, options: .framingBytesInValues)
+                == [unterminated + "\u{0B}  " + Self.second])
+        #expect(Self.messages(in: Self.softBreak, options: both) == [Self.softBreak])
+    }
+
+    @Test("With no indented line, the indentation option gives the ranges of 3.37.0")
+    func indentationAgreesWithoutIndent() {
+        let inputs = [
+            Self.plain, Self.lf, Self.crlf, Self.plain + Self.second + Self.third,
+            "\u{0B}" + Self.plain + "\u{1C}\r" + "\u{0B}" + Self.second + "\u{1C}\r",
+            "FHS|^~\\&|SND\rBHS|^~\\&|SND\r" + Self.plain + Self.second + "BTS|2\rFTS|1\r",
+            Self.plain + "MSHX|1|2\r", Self.plain + "MSH\r", "PID|1||MRN12345\r", "",
+        ]
+        for input in inputs {
+            let data = Data(input.utf8)
+            #expect(Parser.messageRanges(inCarried: data, options: .indentedMessageStarts)
+                    == Parser.messageRanges(inCarried: data), "\(input.debugDescription)")
+        }
+    }
 }

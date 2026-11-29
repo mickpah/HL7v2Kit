@@ -74,8 +74,10 @@ extension Parser {
     /// range.
     ///
     /// A framing byte inside a value (a soft line break pasted from a word processor) ends the
-    /// message here, though `parse` reads it as data. To keep it, call
-    /// ``messageRanges(inCarried:options:)`` with ``CarriedTextOptions/framingBytesInValues``.
+    /// message here, though `parse` reads it as data, and a message start indented by spaces or
+    /// a tab starts nothing: it is a line of the message before it. To read either, call
+    /// ``messageRanges(inCarried:options:)`` with ``CarriedTextOptions/framingBytesInValues`` or
+    /// ``CarriedTextOptions/indentedMessageStarts``.
     public static func messageRanges(inCarried data: Data) -> [Range<Int>] {
         messageRanges(inCarried: data, options: [])
     }
@@ -90,8 +92,15 @@ extension Parser {
     /// straight before a message start it ends the line it stands in, so the start is found, at
     /// the start of a line it is stepped over, and anywhere else it is data. A framing byte that
     /// ends nothing lies inside the range of the message it stands in.
+    ///
+    /// With ``CarriedTextOptions/indentedMessageStarts`` spaces and tabs may stand before a
+    /// message start or a batch envelope line, as in text copied from an email, a ticket or a
+    /// log. The indentation falls outside the range, which begins at the `M` of `MSH`, and an
+    /// indented envelope line ends the message before it and falls in no range. Any other
+    /// indented line is a line of the open message, as without the option.
     public static func messageRanges(inCarried data: Data, options: CarriedTextOptions) -> [Range<Int>] {
         let keepsFramingInValues = options.contains(.framingBytesInValues)
+        let readsIndentedStarts = options.contains(.indentedMessageStarts)
         func isLineBreak(_ byte: UInt8) -> Bool { byte == 0x0D || byte == 0x0A }
         // A separator is printable ASCII that is no letter, digit or space.
         func isSeparator(_ byte: UInt8) -> Bool {
@@ -99,8 +108,15 @@ extension Parser {
                 && !(UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte)
                 && !(UInt8(ascii: "a")...UInt8(ascii: "z")).contains(byte)
         }
+        // Past the spaces and tabs that may indent a line's segment ID, under the option.
+        func pastIndent(_ j: Int, before end: Int) -> Int {
+            var k = j
+            while readsIndentedStarts, k < end, data[k] == 0x20 || data[k] == 0x09 { k += 1 }
+            return k
+        }
         func startsMessage(at j: Int) -> Bool {
-            j + 3 < data.endIndex && data[j...].starts(with: "MSH".utf8) && isSeparator(data[j + 3])
+            let k = pastIndent(j, before: data.endIndex)
+            return k + 3 < data.endIndex && data[k...].starts(with: "MSH".utf8) && isSeparator(data[k + 3])
         }
         // Where an end byte can close an MLLP frame: before a line break, a start byte or the end.
         func isFrameEnd(_ j: Int) -> Bool {
@@ -135,7 +151,7 @@ extension Parser {
             if data[i...].starts(with: [0xEF, 0xBB, 0xBF]) { i += 3; continue }
             let start = i
             while i < data.endIndex, !endsLine(i) { i += 1 }
-            let line = data[start..<i]
+            let line = data[pastIndent(start, before: i)..<i]
             // The line's own terminator: CR, LF or CRLF. An MLLP byte is not one.
             if i < data.endIndex, isLineBreak(data[i]) {
                 i += data[i] == 0x0D && i + 1 < data.endIndex && data[i + 1] == 0x0A ? 2 : 1
@@ -144,7 +160,7 @@ extension Parser {
             let fourth = line.dropFirst(3).first
             if id.elementsEqual("MSH".utf8), let fourth, isSeparator(fourth) {
                 close()
-                open = start..<i
+                open = line.startIndex..<i
             } else if ["FHS", "BHS", "BTS", "FTS"].contains(where: { id.elementsEqual($0.utf8) }),
                       fourth.map(isSeparator) ?? true {
                 close()
@@ -169,4 +185,8 @@ public struct CarriedTextOptions: OptionSet, Sendable, Hashable {
     /// An MLLP byte ends a message only where a frame can end, so a framing byte inside a value
     /// stays in its message, as `parse` reads it.
     public static let framingBytesInValues = CarriedTextOptions(rawValue: 1 << 0)
+
+    /// Spaces and tabs may stand before a message start or a batch envelope line, and the
+    /// message's range begins at the `M` of `MSH`.
+    public static let indentedMessageStarts = CarriedTextOptions(rawValue: 1 << 1)
 }

@@ -17,6 +17,10 @@ The entries are condensed; the git history carries the detail.
   start of a line. A framing byte inside a value, such as a soft line break pasted into OBX-5,
   then stays in its message, as `parse` reads it. With no option the call gives the ranges
   `messageRanges(inCarried:)` gives, and that call is unchanged. (#61)
+- `CarriedTextOptions.indentedMessageStarts`: spaces and tabs may stand before a message start
+  or a batch envelope line, as in text copied from an email, a ticket or a log. The range
+  begins at the `M` of `MSH`, and an indented envelope line falls in no range. It combines with
+  `.framingBytesInValues`. (#56)
 
 ### Changed
 

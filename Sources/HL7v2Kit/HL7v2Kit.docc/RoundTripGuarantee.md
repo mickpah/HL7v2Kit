@@ -56,7 +56,8 @@ at the end are each dropped where present.
 Carried text may hold more than one message. ``Parser/messageRanges(inCarried:)`` gives the byte
 range of each without changing a byte, so each can be parsed, or normalised, on its own. It ends
 a message at an MLLP byte wherever it stands; with ``CarriedTextOptions/framingBytesInValues``
-a framing byte inside a value stays in its message, as `parse` reads it.
+a framing byte inside a value stays in its message, as `parse` reads it, and with
+``CarriedTextOptions/indentedMessageStarts`` a message start indented by spaces or tabs is found.
 
 ## How to debug a failed round trip
 

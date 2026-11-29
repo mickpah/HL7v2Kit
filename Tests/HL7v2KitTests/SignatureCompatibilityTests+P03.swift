@@ -6,10 +6,10 @@ import Testing
 import HL7v2Kit
 
 extension SignatureCompatibilityTests {
-    @Test("#61: Parser.messageRanges(inCarried:options:) and CarriedTextOptions keep their signatures")
+    @Test("#61, #56: Parser.messageRanges(inCarried:options:) and CarriedTextOptions keep their signatures")
     func messageRangesOptionsSignature() {
         let ranges: (Data, CarriedTextOptions) -> [Range<Int>] = Parser.messageRanges(inCarried:options:)
-        let options: CarriedTextOptions = [.framingBytesInValues]
+        let options: CarriedTextOptions = [.framingBytesInValues, .indentedMessageStarts]
         let sendable: any Sendable = Set([options, CarriedTextOptions(rawValue: 0)])
         _ = (ranges, sendable)
     }
