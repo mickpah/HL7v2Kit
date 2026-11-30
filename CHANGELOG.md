@@ -8,6 +8,12 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- `SegmentTerminator` and `Message.segmentTerminators`: the terminator that ended each segment
+  as the parser read it, one per segment (`\r`, `\n` or `\r\n` under `.lenient`, mixed ones
+  too). A message built in code has none, and the list takes no part in equality. (#63)
+
 ## [3.38.0]
 
 ### Added

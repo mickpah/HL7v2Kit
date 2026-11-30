@@ -155,6 +155,7 @@ public struct Anonymiser: Sendable {
                              segments: segments, characterEncoding: message.characterEncoding,
                              locale: message.locale)
         result.trailingSegmentTerminator = message.trailingSegmentTerminator
+        result.segmentTerminators = message.segmentTerminators
         return result
     }
 }

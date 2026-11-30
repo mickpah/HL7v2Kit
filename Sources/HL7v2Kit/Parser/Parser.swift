@@ -105,8 +105,9 @@ public struct Parser: Sendable {
 
         // The lines as the policy ends them, each copied whole through a `Substring`. Whether
         // the input ended with a terminator is recorded on the message so serialise() can put
-        // it back (P00 S1-1).
-        let segmentStrings = Parser.lineSlices(of: raw, policy: options.lineTerminator).map(String.init)
+        // it back (P00 S1-1), and so is the terminator after each segment (#63).
+        let read = Parser.lines(of: raw, policy: options.lineTerminator)
+        let segmentStrings = read.lines.map(String.init)
 
         // Under .strict only \r ends a segment, so a line starting with \n is a CRLF line
         // ending, not a segment (.lenient has already ended the line there).
@@ -165,6 +166,7 @@ public struct Parser: Sendable {
 
         // Parse all segments.
         var segments: [Segment] = []
+        var terminators: [SegmentTerminator] = []
         for (i, segLine) in segmentStrings.enumerated() {
             if segLine.isEmpty { continue }   // tolerate blank lines mid-message
             let separatorSegment = Parser.isSeparatorLine(segLine[...], at: i, fieldSeparator: fieldSep)
@@ -176,6 +178,8 @@ public struct Parser: Sendable {
                 throw ParseError.unknownSegment(id: unk.segmentID, position: i + 1)
             }
             segments.append(segment)
+            // A last line with no terminator repeats the one before it (see Message.segmentTerminators).
+            terminators.append(read.terminators[i] ?? terminators.last ?? .carriageReturn)
         }
 
         // Determine version from MSH-12 (or override). Read it off the
@@ -213,20 +217,23 @@ public struct Parser: Sendable {
             locale: locale
         )
         message.trailingSegmentTerminator = Parser.endsWithTerminator(raw, policy: options.lineTerminator)
+        message.segmentTerminators = terminators
         return message
     }
 
     // MARK: - Shared slices
 
-    /// The lines of `text` as slices of it. Under `.strict` a line ends at `\r`; under
-    /// `.lenient` at `\r\n` (one terminator), `\n` or `\r`. Empty lines are kept; the empty
-    /// entry after a final terminator is not. The walk is over scalars, not Characters:
-    /// `"\r\n"` is one Character in Swift, so a Character split would fold a CRLF line into
-    /// the segment before it (P00 S1-3).
-    static func lineSlices(of text: String, policy: LineTerminatorPolicy) -> [Substring] {
+    /// The lines of `text` as slices of it, with the terminator that ended each: nil only for a
+    /// final line with none. Under `.strict` a line ends at `\r`; under `.lenient` at `\r\n` (one
+    /// terminator), `\n` or `\r`. Empty lines are kept; the empty entry after a final terminator
+    /// is not. The walk is over scalars, not Characters: `"\r\n"` is one Character in Swift, so a
+    /// Character split would fold a CRLF line into the segment before it (P00 S1-3).
+    static func lines(of text: String, policy: LineTerminatorPolicy)
+        -> (lines: [Substring], terminators: [SegmentTerminator?]) {
         let scalars = text.unicodeScalars
         let lenient = policy == .lenient
         var lines: [Substring] = []
+        var terminators: [SegmentTerminator?] = []
         var start = scalars.startIndex
         var i = start
         while i < scalars.endIndex {
@@ -236,14 +243,25 @@ public struct Parser: Sendable {
                 i = scalars.index(after: i)
                 if lenient, scalar == "\r", i < scalars.endIndex, scalars[i] == "\n" {
                     i = scalars.index(after: i)
+                    terminators.append(.carriageReturnLineFeed)
+                } else {
+                    terminators.append(scalar == "\r" ? .carriageReturn : .lineFeed)
                 }
                 start = i
             } else {
                 i = scalars.index(after: i)
             }
         }
-        if start < scalars.endIndex { lines.append(text[start...]) }
-        return lines
+        if start < scalars.endIndex {
+            lines.append(text[start...])
+            terminators.append(nil)
+        }
+        return (lines, terminators)
+    }
+
+    /// The lines of `text` as slices of it: ``lines(of:policy:)`` without the terminators.
+    static func lineSlices(of text: String, policy: LineTerminatorPolicy) -> [Substring] {
+        lines(of: text, policy: policy).lines
     }
 
     /// Whether `text` ends with a line terminator: its last scalar is `\r`, or under

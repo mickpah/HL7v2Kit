@@ -8,7 +8,8 @@ import Foundation
 /// Lossless: round-trips to wire bytes byte-for-byte when the original was
 /// syntactically valid and accepted by the parser. See `serialize()`.
 ///
-/// Equality compares decoded values and ignores ``trailingSegmentTerminator``, so two equal
+/// Equality compares decoded values and ignores ``trailingSegmentTerminator`` and
+/// ``segmentTerminators``, so two equal
 /// messages can serialise differently, and draw different length or escape findings, when
 /// their escapes were written differently (see ``Subcomponent``).
 public struct Message: Sendable, Equatable, Hashable {
@@ -40,6 +41,17 @@ public struct Message: Sendable, Equatable, Hashable {
     /// their messages report `true`.
     public var trailingSegmentTerminator: Bool = true
 
+    /// The terminator that ended each segment as ``Parser`` read it: one per segment, in order.
+    /// When the input ended with none, the last entry repeats the one before it (a carriage
+    /// return for a message of one segment); ``trailingSegmentTerminator`` says whether one
+    /// follows the last segment. A blank line between segments is skipped, so the entry is the
+    /// terminator straight after the segment. Under ``LineTerminatorPolicy/strict`` every entry
+    /// is a carriage return, and `BatchParser` and `StreamingBatchParser` frame each message
+    /// with carriage returns, so theirs are too. Empty for a message built in code.
+    /// ``serialize()`` writes a carriage return after every segment. Like the final terminator,
+    /// they take no part in equality or hashing.
+    public internal(set) var segmentTerminators: [SegmentTerminator] = []
+
     /// How group-dependent predicates find a segment's group (P8b-17). The
     /// Validator sets it on its own copy; it takes no part in equality.
     var groupScoping: GroupScoping = .walk
@@ -58,7 +70,7 @@ public struct Message: Sendable, Equatable, Hashable {
         self.locale = locale
     }
 
-    // groupScoping and trailingSegmentTerminator take no part (see their docs).
+    // groupScoping, trailingSegmentTerminator and segmentTerminators take no part (see their docs).
     public static func == (lhs: Message, rhs: Message) -> Bool {
         lhs.version == rhs.version && lhs.encodingCharacters == rhs.encodingCharacters
             && lhs.segments == rhs.segments && lhs.characterEncoding == rhs.characterEncoding
