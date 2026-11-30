@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.40.0]
+
 ### Added
 
 - `LocaleFieldUsage.Statement.revision`: the revision Appendix 5 prints after a revised
