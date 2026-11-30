@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.43.0]
+
 ### Changed
 
 - **Validation output changes where a message has no group spans.** The ORC walk, which reads

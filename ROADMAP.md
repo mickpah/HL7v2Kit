@@ -50,6 +50,7 @@ not the boundary of the work.
 | 3.40 | The revision mark of a localisation's usage statement, as Appendix 5 prints it |
 | 3.41 | The ADRM attribute-table cells the AU profile did not enforce: required, conditional and not-used cells checked with their pages, OBX-5's 16 MB, a caller assertion for PV1-9 |
 | 3.42 | Anonymiser coverage that follows the field's data type in every segment; the character-set conversions public |
+| 3.43 | An order group's own ORC and OBR in the ORC walk, where the structure gives each ORC one OBR |
 
 ## What remains
 
