@@ -11,19 +11,21 @@ The entries are condensed; the git history carries the detail.
 ### Added
 
 - `CharacterEncoding.decode(_:)`, `encode(_:)` and `encodes(_:)` are public, their behaviour
-  unchanged: message bytes as text in MSH-18's character set and back, as the parser reads and
-  the serialiser writes them (ISO 8859-1 byte for byte), and whether a character can be written,
-  the rule `Message.set(_:at:)` and the validator apply. An editor can convert and refuse a
+  unchanged: message bytes as text in MSH-18's character set and back (ISO 8859-1 byte for
+  byte), and whether a character can be written, the rule `Message.set(_:at:)`, the parser
+  and the validator apply. An editor can convert and refuse a
   typed character as the package does. (#66)
 
 ### Changed
 
 - **Output changes of `Anonymiser` and `HL7v2KitAnonymise`.** Coverage follows the field's data
   type: every field the message's version types as CX, DLN, CK, XPN, XAD, XTN, XCN, PPN, CNN,
-  EI, EIP, PLN or AUI is replaced by that type's rule, in every segment the version defines, not
-  only in the 27 segments listed before. On v2.9.1 that is 288 more fields in 90 segments (ACC,
-  CTD, FT1, IN3, RXA, SCH, STF and others), among them the diagnosis, procedure, document and
-  referral identifiers (DG1-20, PR1-19, TXA-12, RF1-6 and their parents) that were kept. The
+  EI, EIP, PLN, AUI or NDL is replaced by that type's rule, in every segment the version
+  defines, not only in the 27 segments listed before, and the fields a type reaches on some
+  versions only (CTD-7, PRA-6, RXA-10, RXO-14, FT1-2, CER-12) on every version. On v2.9.1 that is
+  250 more fields replaced in 78 segments (ACC, CTD, FT1, IN3, RXA, SCH, STF and others), among
+  them the diagnosis, procedure, document and referral identifiers (DG1-20, PR1-19, TXA-12,
+  RF1-6 and their parents) that were kept. The
   hand-listed fields stay covered and write what they wrote. A short list of fields whose type
   identifies but which name something other than a person or a person's records is kept, each
   with its reason (MSH-21, the message profile; equipment, inventory, vendors, a sponsor's
@@ -31,16 +33,20 @@ The entries are condensed; the git history carries the detail.
   event dates and codes pass as before. Under a key, values stay linked: a newly covered field
   maps as the same value does elsewhere. (#67)
 - OBX-5 is anonymised by the type its OBX-2 names: a name, identifier, address, phone or
-  provider (XPN, CX, XAD, XTN, XCN and the rest above) takes that type's rule, where only text
-  and encapsulated data were replaced before. (#67)
+  provider (XPN, CX, XAD, XTN, XCN and the rest above, and the older PN, CN, AD and TN) takes
+  that type's rule, and a family name (FN) or street address (SAD) becomes `[REDACTED]`, where
+  only text and encapsulated data were replaced before. An OBX-2 in lower case is read too. (#67)
+- The HL7 null `""` in a covered field stays the null; it was replaced by a synthetic value
+  everywhere but in dates. (#67)
 
 ### Fixed
 
 - `Anonymiser` and `HL7v2KitAnonymise` wrote OBR-32 to OBR-35's replacement provider as
   `id^family^given`, across the NDL's start and end date/time (v2.5.1 to v2.8.2) and the v2.3
-  and v2.4 CM's dates. The provider is now written into component 1's subcomponents, as the
-  type holds it, and the dates and point of care are kept. Under a key it maps as the same
-  provider in OBR-16 does. (#67)
+  and v2.4 CM's dates. Where the provider is held in component 1 with dates after it, it is now
+  written there and the dates and point of care are kept; a value written as an XCN is still
+  replaced as one, on every version. Under a key it maps as the same provider in OBR-16 does.
+  (#67)
 
 ## [3.41.0]
 

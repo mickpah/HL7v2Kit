@@ -25,21 +25,26 @@ import Foundation
 /// Covered, each field by the rule its type takes:
 ///
 /// - Every field the message's version types as identifying, in every segment the version defines:
-///   CX, DLN and CK as identifiers (the ID replaced); XPN as names; XAD as addresses; XTN as phone
-///   numbers; XCN, PPN and CNN as providers; EI, PLN and AUI as an entity identifier (the ID
-///   replaced, its other components kept); and EIP as two. An NDL, and the v2.3 and v2.4 CM whose
-///   component 1 is a CN (OBR-32 to OBR-35), holds the provider in component 1's subcomponents; its
-///   dates and point of care are kept. OBX-5 takes the rule of the type its OBX-2 names when that
-///   type identifies. Under a key the same value maps alike in
-///   every field that holds it, so MRG-1 still matches PID-3, and a staff identifier the patient's
-///   identifier when they are the same; under the tool's rule, only at the same repetition. A parent
+///   CX and CK as identifiers (the ID replaced, the check digit emptied); XPN as names; XAD as
+///   addresses; XTN as phone numbers; XCN, PPN, CNN and NDL as providers; EI, PLN, AUI and DLN as an
+///   entity identifier (the ID or licence number replaced, its other components kept); and EIP as
+///   two. A provider held in component 1's subcomponents with dates in components 2 and 3 (an NDL,
+///   or the v2.3 and v2.4 CM whose component 1 is a CN: OBR-32 to OBR-35) is replaced there, its
+///   dates and point of care kept; written as an XCN, it is replaced as one. OBX-5 takes the rule of
+///   the type its OBX-2 names when that type identifies, the older PN, CN, AD and TN included, and a
+///   family name (FN) or street address (SAD) becomes `[REDACTED]`. The HL7 null `""` stays the
+///   null. Under a key the same value of the same kind (identifiers, names, providers, addresses,
+///   phones) maps alike in every field that holds it, so MRG-1 still matches PID-3, and a staff
+///   identifier the patient's identifier when they are the same; under the tool's rule, only at the
+///   same repetition. A parent
 ///   or specimen reference names what the same number becomes elsewhere, at every repetition and
 ///   under both rules, so OBR-29 still matches its parent's OBR-2, and each repetition of OBX-33 the
 ///   SPM-2 it names.
 /// - Fields a type cannot tell, listed by hand and covered on every version: MSH-3 to MSH-6 and the
 ///   network addresses MSH-24 and MSH-25, as facilities; identifiers held as text (a social security,
 ///   Medicare, Medicaid or military number: PID-19, IN2-2, and the like); the dates of birth and
-///   death; birth places, the patient's county and place of worship, an employer (XON), a military
+///   death; fields a type rule reaches on some versions only (CTD-7, PRA-6, RXA-10, RXO-14, FT1-2,
+///   CER-12); birth places, the patient's county and place of worship, an employer (XON), a military
 ///   unit and station and IN1's pre-admission certification, which become `[REDACTED]` whole; PID's
 ///   last update facility; free-text OBX-5 and NTE-3; and every field of GSP, GSR and GSC (gender and
 ///   sex) but the set ID, the action code, GSR-8 (the acquisition date) and GSC's context and
@@ -55,10 +60,12 @@ import Foundation
 ///
 /// Kept, though their type identifies, because they name something other than a person or a person's
 /// records: MSH-21, the message profile; equipment and devices (EQU-1, TCC-2, IPC-7, SCP-4, SDD-1,
-/// SDD-2, SLT-1, SLT-3, SLT-4); inventory items, locations and vendors (ITM, IVT, PKG-11, VND); the
+/// SDD-2, SLT-1, SLT-3, SLT-4); inventory items, locations and vendors (ITM-1, ITM-7, ITM-25,
+/// ITM-32, IVT-2, IVT-4, IVT-7, IVT-10, IVT-19, IVT-20, PKG-11, VND-2, VND-4, VND-6, VND-9); the
 /// facility master (FAC-1); master-file keys (LCH-3, LRL-3, OMC-3); a sponsor's study (CM0-2, CM0-3,
 /// CSR-1, CSR-2, CTI-1); contracts (CTR-1, CTR-21); a commercial product's lot (BPX-10, BTX-7); and
-/// a laboratory's containers, carriers and trays (SAC-5, SAC-10, SAC-13).
+/// a laboratory's carriers and trays (SAC-10, SAC-13). The specimen container itself (SAC-3, SAC-5)
+/// is replaced.
 ///
 /// Passed through unchanged:
 ///
@@ -75,7 +82,10 @@ import Foundation
 /// - Codes (CE, CWE, CNE) but in GSP, GSR and GSC, a device type (PRT-22, DEV-3) included, whose UDI
 ///   can hold a lot number.
 /// - Segments the message's version does not define, Z-segments included, and an identifying type
-///   nested in another (an EI in PL.10) or in a field-local CM of v2.3 and v2.4.
+///   nested in another (an EI in PL.10) or in a field-local CM of v2.3 and v2.4 other than those
+///   listed above.
+/// - Values whose type the grammar does not state: query parameters (QPD-3 on, QIP), and the
+///   varying RDT-1, MFE-4 and MFA-5; and staff and practitioner keys typed as codes (STF-1, PRA-1).
 ///
 /// A covered date, of birth or death, moves by one to four whole weeks, or as many whole months
 /// when given only to the month; one given only to the year is kept, and so is the HL7 null `""`.
@@ -115,9 +125,9 @@ public struct Anonymiser: Sendable {
     ///   - replacingIdentifier: Returns the replacement for one identifier. Without it, an
     ///     identifier is replaced by one of the same form: digits by as many digits, anything
     ///     else by `SYN-` and four digits. Supply it when identifiers must pass a check that
-    ///     form cannot, such as an IHI's check digit. It is asked for each CX and each identifier
-    ///     held as text (PID-19, IN2-2). An EI, such as an order number or GSP-3, an EIP, a PLN
-    ///     and an AUI are replaced without asking it, as providers are.
+    ///     form cannot, such as an IHI's check digit. It is asked for each CX and CK and each
+    ///     identifier held as text (PID-19, IN2-2, FT1-2). An EI, such as an order number or GSP-3,
+    ///     an EIP, a PLN, an AUI and a DLN are replaced without asking it, as providers are.
     public init(key: UInt64, replacingIdentifier: (@Sendable (Identifier) -> String)? = nil) {
         source = .keyed(key)
         self.replacingIdentifier = replacingIdentifier
@@ -142,10 +152,12 @@ public struct Anonymiser: Sendable {
             case "NTE": redactComment(&fields)
             case "OBX":
                 redactObservationValue(&fields, valueType: segment.field(2)?.stringValue)
-                // An identifying value takes its type's rule, the type OBX-2 names (#67).
-                if let type = DataTypeGrammarTable.effectiveDataType(in: segment, field: 5, version: message.version),
+                // An identifying value takes its type's rule, the type OBX-2 names (#67), read as the version
+                // reads it or, failing that, upper-cased and trimmed, so a lower-case code does not pass.
+                let named = segment.field(2)?.stringValue?.trimmingCharacters(in: .whitespaces).uppercased()
+                if let type = DataTypeGrammarTable.effectiveDataType(in: segment, field: 5, version: message.version) ?? named,
                    let rule = Self.typeRules[type] {
-                    apply(rule, to: &fields, at: 5, ts: false)
+                    apply(rule, to: &fields, at: 5, ts: false, inComponent: type == "NDL")
                 }
             default: break
             }
@@ -155,9 +167,8 @@ public struct Anonymiser: Sendable {
                 // component 1 is a CN (OBR-32 to OBR-35 on v2.3 and v2.4), holds the provider in component 1.
                 let inComponent = type == "NDL" || type == "CM" && DataTypeGrammarTable.grammar(
                     segment: id, field: index, version: message.version)?.components.first?.dataType == "CN"
-                let applied: Rule = rule == .entityIdentifier && type == "EIP" ? .entityIdentifierPair
-                    : rule == .provider && inComponent ? .providerInComponent : rule
-                apply(applied, to: &fields, at: index, ts: type == "TS")
+                apply(rule == .entityIdentifier && type == "EIP" ? .entityIdentifierPair : rule,
+                      to: &fields, at: index, ts: type == "TS", inComponent: inComponent)
             }
             // Re-hydrated as the path editor does, so a typed segment stays typed (#12).
             return SegmentRegistry.hydrate(UnknownSegment(segmentID: id, fields: fields))

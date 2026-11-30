@@ -30,10 +30,12 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         }
     }
 
-    /// Message bytes as text in this character set, as the parser reads them, or `nil` when they
-    /// do not decode in it (bytes that are not UTF-8, or a byte above 0x7F under ASCII). ISO
-    /// 8859-1 reads each byte as the character of its value, so `0xE9` is `é`; it is read by hand,
-    /// the same on every platform, rather than through `stringEncoding`. Use it with
+    /// Message bytes as text in this character set, or `nil` when Foundation cannot read them in
+    /// it (bytes that are not UTF-8, for one). ISO 8859-1 reads each byte as the character of its
+    /// value, so `0xE9` is `é`; it is read by hand, the same on every platform, rather than through
+    /// `stringEncoding`. The parser also strips a leading byte-order mark, refuses a NUL byte, and
+    /// checks the text with ``encodes(_:)``, so an ASCII message with a byte above 0x7F is refused
+    /// whatever this returns: do the same to read bytes as the parser does. Use it with
     /// ``encode(_:)`` to show a message's bytes as text and write the text back (#66).
     public func decode(_ data: Data) -> String? {
         guard self == .iso8859_1 else { return String(data: data, encoding: stringEncoding) }

@@ -19,27 +19,45 @@ struct AnonymiserTypeCoverageTests {
         return keyed ? Anonymiser(key: 7).anonymise(message) : Anonymiser(legacySalt: 7).anonymise(message)
     }
 
-    @Test("Every field a version types as identifying is replaced, in every segment, but the kept ones",
+    // The identifying types and the kept fields, written here apart from the code under test, so a type
+    // missing from its map or a field wrongly kept fails the test.
+    static let identifyingTypes: Set<String> = ["CX", "DLN", "CK", "XPN", "XAD", "XTN", "XCN", "PPN", "CNN",
+                                                "EI", "EIP", "PLN", "AUI", "NDL"]
+    static let keptFields: Set<String> = [
+        "MSH-21", "EQU-1", "TCC-2", "IPC-7", "SCP-4", "SDD-1", "SDD-2", "SLT-1", "SLT-3", "SLT-4",
+        "ITM-1", "ITM-7", "ITM-25", "ITM-32", "IVT-2", "IVT-4", "IVT-7", "IVT-10", "IVT-19", "IVT-20",
+        "PKG-11", "VND-2", "VND-4", "VND-6", "VND-9", "FAC-1", "LCH-3", "LRL-3", "OMC-3",
+        "CM0-2", "CM0-3", "CSR-1", "CSR-2", "CTI-1", "CTR-1", "CTR-21", "BPX-10", "BTX-7", "SAC-10", "SAC-13",
+    ]
+
+    @Test("Every field a version types as identifying is replaced, in every segment, but the kept ones; every other field is kept",
           arguments: [true, false])
     func everyIdentifyingField(keyed: Bool) throws {
         var checked = 0
         for version in Self.versions {
             for (id, grammar) in SegmentGrammarTable.table(for: version).sorted(by: { $0.key < $1.key })
             where !Parser.isSeparatorSegment(id) {
-                // A marker in component 1 of every identifying field: each type's rule replaces it.
-                let identifying = grammar.fields.filter { Anonymiser.typeRules[$0.dataType] != nil }
-                guard let last = identifying.map(\.index).max() else { continue }
+                // A marker in component 1 of every identifying field, a plain value in every field no rule
+                // reaches (the hand-listed fields and NTE-3 aside, which have rules of their own).
+                guard let last = grammar.fields.map(\.index).max() else { continue }
+                let listed = Set((Anonymiser.coverage[id] ?? []).map(\.field)).union(id == "NTE" ? [3] : [])
                 var fields = Array(repeating: "", count: last + 1)
-                for field in identifying { fields[field.index] = "MKR\(id)\(field.index)" }
+                for field in grammar.fields {
+                    fields[field.index] = Self.identifyingTypes.contains(field.dataType) ? "MKR\(field.index)"
+                        : listed.contains(field.index) ? "" : "KEEP\(field.index)"
+                }
                 fields[0] = id
                 let out = try Self.anonymised(Self.header(version) + "\r" + fields.joined(separator: "|"), keyed: keyed)
-                for field in identifying {
+                for field in grammar.fields where !fields[field.index].isEmpty {
                     let text = (out.segments[1].field(field.index)?.repetitions ?? [])
                         .map { (repetition: Repetition) in Anonymiser.text(repetition) }.joined(separator: "~")
-                    let kept = Anonymiser.kept[id]?[field.index] != nil
-                    #expect(text.contains("MKR") == kept,
-                            "\(version.rawValue) \(id)-\(field.index) \(field.dataType) keyed \(keyed): \(text)")
-                    checked += 1
+                    let place = "\(version.rawValue) \(id)-\(field.index) \(field.dataType) keyed \(keyed): \(text)"
+                    if fields[field.index].hasPrefix("KEEP") {
+                        #expect(text == fields[field.index], "\(place)")
+                    } else {
+                        #expect(text.contains("MKR") == Self.keptFields.contains("\(id)-\(field.index)"), "\(place)")
+                        checked += 1
+                    }
                 }
             }
         }
@@ -91,6 +109,50 @@ struct AnonymiserTypeCoverageTests {
             #expect(!name.contains("MKR") && name.contains("&"), "\(version.rawValue) keyed \(keyed): \(name)")
             #expect(out["OBR-32.2"] == "20240101" && out["OBR-32.3"] == "20240102", "\(version.rawValue) keyed \(keyed)")
         }
+    }
+
+    @Test("OBR-32 written as an XCN, or withdrawn on v2.9.1, is still replaced whole where it holds names", arguments: [true, false])
+    func intervalProviderByShape(keyed: Bool) throws {
+        let pad = String(repeating: "|", count: 30)
+        let asXCN = try Self.anonymised(Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1" + pad + "12345^SMITH^JOHN\r", keyed: keyed)
+        let text = asXCN.wireText(at: try Path("OBR-32")) ?? ""
+        #expect(!text.contains("SMITH") && !text.contains("JOHN") && !text.contains("12345"), "keyed \(keyed): \(text)")
+        let withdrawn = try Self.anonymised(Self.header(.v2_9_1) + "\rPID|1\rOBR|1|P1" + pad + "ID1&SMITH&JOHN^20240101^20240102\r",
+                                            keyed: keyed)
+        #expect(withdrawn.wireText(at: try Path("OBR-32.1")).map { !$0.contains("SMITH") && $0.contains("&") } == true)
+        #expect(withdrawn["OBR-32.2"] == "20240101" && withdrawn["OBR-32.3"] == "20240102")
+    }
+
+    @Test("OBX-5 typed PN, CN, AD, TN, FN or SAD, or OBX-2 written in lower case, is replaced", arguments: [true, false])
+    func observationValueOlderTypes(keyed: Bool) throws {
+        for (type, value) in [("PN", "MKRFAMILY^MKRGIVEN"), ("CN", "MKRID^MKRFAMILY^MKRGIVEN"), ("AD", "MKRSTREET^^SYDNEY"),
+                              ("TN", "MKRPHONE"), ("FN", "MKRFAMILY"), ("SAD", "MKRSTREET"), ("xpn", "MKRFAMILY^MKRGIVEN")] {
+            let wire = Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1\rOBX|1|\(type)|C^Code^L||\(value)\r"
+            let text = try Self.anonymised(wire, keyed: keyed).wireText(at: try Path("OBX-5")) ?? ""
+            #expect(!text.contains("MKR") && !text.isEmpty, "\(type) keyed \(keyed): \(text)")
+        }
+    }
+
+    @Test("Fields identifying on some versions and not others are replaced on every version", arguments: [true, false])
+    func acrossVersions(keyed: Bool) throws {
+        for (version, segment, field) in [(Version.v2_4, "CTD", 7), (.v2_4, "PRA", 6), (.v2_9_1, "RXA", 10), (.v2_9_1, "RXO", 14),
+                                          (.v2_5_1, "FT1", 2), (.v2_6, "CER", 12)] {
+            var fields = Array(repeating: "", count: field + 1)
+            fields[0] = segment
+            fields[field] = "MKR1^MKR2^MKR3"
+            let out = try Self.anonymised(Self.header(version) + "\r" + fields.joined(separator: "|"), keyed: keyed)
+            let text = out.wireText(at: try Path("\(segment)-\(field)")) ?? ""
+            #expect(!text.contains("MKR1"), "\(version.rawValue) \(segment)-\(field) keyed \(keyed): \(text)")
+        }
+    }
+
+    @Test("The HL7 null stays the null; a licence keeps its issuing state", arguments: [true, false])
+    func nullAndLicence(keyed: Bool) throws {
+        let out = try Self.anonymised(Self.header(.v2_5_1) + "\rPID|1||\"\"\rSTF|1" + String(repeating: "|", count: 21)
+                                      + "MKRLICENCE^NSW^20301231\r", keyed: keyed)
+        #expect(out.wireText(at: try Path("PID-3")) == "\"\"", "keyed \(keyed)")
+        #expect(out["STF-22.2"] == "NSW" && out["STF-22.3"] == "20301231", "keyed \(keyed)")
+        #expect(out["STF-22.1"]?.contains("MKR") == false, "keyed \(keyed)")
     }
 
     @Test("Under a key, OBR-32's provider maps as the same provider in OBR-16 does")

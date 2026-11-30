@@ -74,11 +74,11 @@ extension Anonymiser {
 
     /// Field `index` replaced under `rule`, when populated; an empty or absent field is kept. `ts` is
     /// true when the message's version types the field TS, so a date may carry TS.2.
-    func apply(_ rule: Rule, to fields: inout [Field], at index: Int, ts: Bool) {
+    func apply(_ rule: Rule, to fields: inout [Field], at index: Int, ts: Bool, inComponent: Bool = false) {
         guard fields.indices.contains(index), isPopulated(fields[index]) else { return }
         let original = fields[index]
         fields[index] = Field(repetitions: original.repetitions.enumerated().map { i, repetition in
-            replaced(repetition, under: rule, repetition: i, ts: ts)
+            replaced(repetition, under: rule, repetition: i, ts: ts, inComponent: inComponent)
         })
     }
 
@@ -93,8 +93,11 @@ extension Anonymiser {
         raw.isEmpty || raw == "\"\"" || datePrecision(raw) != nil
     }
 
-    /// One repetition of a covered field; `i` is its index in the field.
-    func replaced(_ repetition: Repetition, under rule: Rule, repetition i: Int, ts: Bool) -> Repetition {
+    /// One repetition of a covered field; `i` is its index in the field. `inComponent` is true when the
+    /// version types the field NDL or a CM whose component 1 is a CN. The HL7 null `""` stays the null.
+    func replaced(_ repetition: Repetition, under rule: Rule, repetition i: Int, ts: Bool,
+                  inComponent: Bool = false) -> Repetition {
+        if Self.text(repetition) == "\"\"" { return repetition }
         switch rule {
         case .identifier:
             guard case .keyed(let key) = source else {
@@ -130,6 +133,8 @@ extension Anonymiser {
                 ? setting(repetition, [0: phone, 3: "anonymised@example.invalid", 5: "2", 6: local,
                                        7: "", 8: "", 9: "", 10: "", 11: "02" + local, 17: ""])
                 : .scalar(phone)
+        case .provider where Self.holdsProviderInComponent(repetition, typed: inComponent):
+            return providerInComponent(repetition, i)
         case .provider:
             let pick = source.pick("provider", Self.text(repetition), slot: i)
             let id = syntheticProviderID(salt: pick.salt, slot: pick.slot)
@@ -137,18 +142,6 @@ extension Anonymiser {
             return keyed
                 ? setting(repetition, [0: id, 1: name.family, 2: name.given, 3: "", 10: ""])
                 : .components([id, name.family, name.given])
-        case .providerInComponent:
-            // Seeded from the subcomponents as an XCN's components, so under a key the provider maps as the
-            // same provider in an XCN does (OBR-32 as OBR-16).
-            guard let first = repetition.components.first,
-                  !keyed || first.subcomponents.contains(where: { !$0.value.isEmpty }) else { return repetition }
-            let pick = source.pick("provider", first.subcomponents.map(\.value).joined(separator: "^"), slot: i)
-            let name = syntheticName(salt: pick.salt &+ 100, slot: pick.slot)
-            let values = [syntheticProviderID(salt: pick.salt, slot: pick.slot), name.family, name.given, ""]
-            let subcomponents = keyed
-                ? first.subcomponents.enumerated().map { k, sub in k < 4 && !sub.value.isEmpty ? Subcomponent(values[k]) : sub }
-                : values.prefix(3).map { Subcomponent($0) }
-            return Repetition(components: [Component(subcomponents: subcomponents)] + repetition.components.dropFirst())
         case .date:
             // Components as text, so a subcomponent makes component 1 no DTM and TS.2 no code.
             let parts = repetition.components.map(Self.text), raw = parts.first ?? ""
@@ -185,6 +178,29 @@ extension Anonymiser {
         case .redact:
             return .scalar("[REDACTED]")
         }
+    }
+
+    /// True when `repetition` holds a provider in component 1's subcomponents, as an NDL does: components
+    /// 2 and 3 are dates (or the null, or empty), and the field is typed so or component 1 has subcomponents.
+    /// A value written as an XCN (`ID^FAMILY^GIVEN`) is not, so its names are replaced as an XCN's.
+    static func holdsProviderInComponent(_ repetition: Repetition, typed: Bool) -> Bool {
+        let parts = repetition.components.map(Self.text)
+        guard parts.dropFirst().prefix(2).allSatisfy(Self.isDate), let first = repetition.components.first else { return false }
+        return typed || first.subcomponents.count > 1
+    }
+
+    /// The provider in component 1's subcomponents replaced, seeded from them as an XCN's components so
+    /// under a key it maps as the same provider in an XCN does (OBR-32 as OBR-16); the other components kept.
+    func providerInComponent(_ repetition: Repetition, _ i: Int) -> Repetition {
+        guard let first = repetition.components.first,
+              !keyed || first.subcomponents.contains(where: { !$0.value.isEmpty }) else { return repetition }
+        let pick = source.pick("provider", first.subcomponents.map(\.value).joined(separator: "^"), slot: i)
+        let name = syntheticName(salt: pick.salt &+ 100, slot: pick.slot)
+        let values = [syntheticProviderID(salt: pick.salt, slot: pick.slot), name.family, name.given, ""]
+        let subcomponents = keyed
+            ? first.subcomponents.enumerated().map { k, sub in k < 4 && !sub.value.isEmpty ? Subcomponent(values[k]) : sub }
+            : values.prefix(3).map { Subcomponent($0) }
+        return Repetition(components: [Component(subcomponents: subcomponents)] + repetition.components.dropFirst())
     }
 
     /// `repetition` with each component in `values` replaced where the repetition has it.

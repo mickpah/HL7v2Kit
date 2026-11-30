@@ -35,12 +35,10 @@ extension Anonymiser {
         case address
         /// XTN.
         case phone
-        /// XCN: ID, family and given names.
+        /// XCN: ID, family and given names. Where the provider is held in component 1's subcomponents and
+        /// components 2 and 3 are dates (an NDL, or the v2.3 and v2.4 CM whose component 1 is a CN:
+        /// OBR-32 to OBR-35), it is replaced there and the dates and point of care are kept (#67).
         case provider
-        /// NDL, and the v2.3 and v2.4 CM whose component 1 is a CN (OBR-32 to OBR-35): the provider's ID,
-        /// family and given names replaced in component 1's subcomponents, as `provider` replaces an XCN's
-        /// components; the start and end date/time and the point of care kept (#67).
-        case providerInComponent
         /// Free text that identifies (a birth place, a device's lot or serial number, its brand, model,
         /// catalogue or software version, a certification code, a county, a military unit), a coded value
         /// about the person (GSP-5), a participating organisation (XON) or location (PL), or an employer or
@@ -131,17 +129,25 @@ extension Anonymiser {
         // maps alike, so the two still match. DEV-3, kept as PRT-22 is, can hold a UDI's lot number.
         "DEV": [(2, .entityIdentifier), (5, .redact), (6, .redact), (7, .redact), (8, .redact),
                 (9, .entityIdentifier), (10, .redact), (11, .redact), (15, .entityIdentifier), (16, .redact)],
+        // #67: fields a type rule reaches on some versions only, covered on every version: CTD-7 and PRA-6 are
+        // a CM laid out as a PLN on v2.3 to v2.4; RXA-10 and RXO-14 are withdrawn on v2.9 and v2.9.1; FT1-2 is
+        // text until v2.9 makes it a CX; CER-12 is an ID on v2.5.1 and v2.6.
+        "CTD": [(7, .entityIdentifier)], "PRA": [(6, .entityIdentifier)], "RXA": [(10, .provider)],
+        "RXO": [(14, .provider)], "FT1": [(2, .identifier)], "CER": [(12, .entityIdentifier)],
     ]
 
     /// The rule each identifying data type takes wherever the message's version types a field with it, in
     /// every segment the version defines (#67). Organisations and locations (XON, PL, HD), free text (ST, TX,
     /// FT), dates and codes take none: they are covered only where `coverage` lists them.
+    /// PN, CN, AD, TN, FN and SAD type no field, but OBX-2 can name them for OBX-5: a name, a provider, an
+    /// address, a phone, and a family name or street address, which become `[REDACTED]` whole. A DLN's
+    /// licence number is replaced as an EI's identifier, its issuing state and expiry kept.
     static let typeRules: [String: Rule] = [
-        "CX": .identifier, "DLN": .identifier, "CK": .identifier,
-        "XPN": .name, "XAD": .address, "XTN": .phone,
-        "XCN": .provider, "PPN": .provider, "CNN": .provider,
-        "EI": .entityIdentifier, "PLN": .entityIdentifier, "AUI": .entityIdentifier,
-        "EIP": .entityIdentifierPair, "NDL": .providerInComponent,
+        "CX": .identifier, "CK": .identifier,
+        "XPN": .name, "PN": .name, "XAD": .address, "AD": .address, "XTN": .phone, "TN": .phone,
+        "XCN": .provider, "PPN": .provider, "CNN": .provider, "CN": .provider, "NDL": .provider,
+        "EI": .entityIdentifier, "PLN": .entityIdentifier, "AUI": .entityIdentifier, "DLN": .entityIdentifier,
+        "EIP": .entityIdentifierPair, "FN": .redact, "SAD": .redact,
     ]
 
     /// Fields of an identifying type that stay as read, each with its reason: they identify something
@@ -167,7 +173,7 @@ extension Anonymiser {
         "CTI": [1: "a sponsor's study"],
         "CTR": [1: "a contract", 21: "an associated contract"],
         "BPX": [10: "a commercial product's lot"], "BTX": [7: "a commercial product's lot"],
-        "SAC": [5: "a laboratory instrument's container", 10: "a carrier", 13: "a tray"],
+        "SAC": [10: "a carrier", 13: "a tray"],
     ]
 
     /// The rules of segment `segmentID` whose grammar under the message's version is `grammar`: the rows of
