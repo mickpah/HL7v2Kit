@@ -241,6 +241,12 @@ public struct Message: Sendable, Equatable, Hashable {
             range = index.context(around: fromIndex, of: segments[fromIndex].segmentID, for: id)
         } else {
             range = Array(orcGroupRange(around: fromIndex))
+            // An ORC belongs to its own order group (#68): a second OBR after it, with no ORC between, opens an
+            // order group without one, as `{[ORC] OBR ...}` defines. The spans read it so already.
+            if id == "ORC", let head = range.first, segments[head].segmentID == "ORC", fromIndex > head,
+               segments[head...fromIndex].lazy.filter({ $0.segmentID == "OBR" }).count > 1 {
+                return nil
+            }
         }
         return range.first { $0 != fromIndex && segments[$0].segmentID == id }
     }

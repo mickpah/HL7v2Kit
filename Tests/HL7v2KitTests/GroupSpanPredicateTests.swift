@@ -198,9 +198,9 @@ struct GroupSpanPredicateTests {
 
     // MARK: - Fallbacks: no spans
 
-    /// ORU_R01: the first order has an ORC, the second none. The ORC walk
-    /// pairs the second OBR with the first order's ORC, so the second OBR's
-    /// `ORC absent` leg is missed; the ORDER_OBSERVATION group has no ORC.
+    /// ORU_R01: the first order has an ORC, the second none: the second
+    /// ORDER_OBSERVATION group has no ORC, in the spans and, since #68, in the
+    /// ORC walk too, so the second OBR's `ORC absent` leg holds in both.
     static func oruSecondOrderWithoutORC(_ version: String, extra: [String] = []) -> String {
         TestWires.msh("ORU^R01^ORU_R01", version) + (["PID|1", "ORC|RE|PON1|FON1", "OBR|1|PON1|FON1", "OBR|2"] + extra).map { $0 + "\r" }.joined()
     }
@@ -213,12 +213,12 @@ struct GroupSpanPredicateTests {
         #expect(Self.groupFindings(try Self.issues(wire)) == ["OBR[2]-2 missing", "OBR[2]-3 missing"], "v\(version)")
     }
 
-    @Test("The same ORU_R01 with a structure deviation uses the ORC walk: identical to BASE",
+    @Test("The same ORU_R01 with a structure deviation uses the ORC walk, which reads the second order as the spans do",
           arguments: ["2.5.1", "2.6", "2.7.1"])
     func oruSecondOrderDeviating(version: String) throws {
         let wire = Self.oruSecondOrderWithoutORC(version, extra: ["EVN|A01"])
         #expect(!Self.structureFindings(try Self.issues(wire, structure: .warning)).isEmpty)
-        #expect(Self.groupFindings(try Self.issues(wire)).isEmpty, "v\(version)")
+        #expect(Self.groupFindings(try Self.issues(wire)) == ["OBR[2]-2 missing", "OBR[2]-3 missing"], "v\(version)")
     }
 
     /// OUL_R24 prints `ORDER { OBR [ORC] ... }`; the ORC walk never sees the

@@ -53,4 +53,59 @@ struct AUOrderGroupTests {
         #expect(Self.mismatches(repeating).isEmpty)
         #expect(Self.mismatches(different, Validator(locale: .international)).isEmpty)
     }
+
+    // MARK: - An OBR's own ORC (P08-2)
+
+    // 0 MSH, 1 PID, 2 PV1, 3 ORC, 4 OBR, 5 OBX, 6 OBR, 7 OBX: the second order group has no ORC.
+    static func twoGroups(_ type: String = "ORU^R01", version: String = "2.4", head: String = "PID|1\rPV1|1|O") throws -> Message {
+        try message(type, [head, "ORC|RE|P1||||||||||D1^SMITH^JANE", "OBR|1|P1", "OBX|1|ST|C^Code^L||x",
+                           "OBR|2|P2", "OBX|1|ST|C^Code^L||y"], version: version)
+    }
+
+    @Test("Without spans, the second OBR and its OBX have no ORC; the first group keeps its own")
+    func walkOwnGroup() throws {
+        let message = try Self.twoGroups()
+        guard case .walk = Self.au.groupScoping(for: message) else {
+            Issue.record("expected the walk: ORU_R01's optional PATIENT makes the parses disagree")
+            return
+        }
+        #expect(message.associatedIndex("ORC", fromIndex: 6) == nil)
+        #expect(message.associatedIndex("ORC", fromIndex: 7) == nil)
+        #expect(!message.segmentExists("ORC", inGroupOf: 6))
+        #expect(message.associatedIndex("ORC", fromIndex: 4) == 3 && message.associatedIndex("ORC", fromIndex: 5) == 3)
+        #expect(message.associatedIndex("OBR", fromIndex: 3) == 4)
+    }
+
+    @Test("The second OBR without an ORC carries its own ordering provider (AU, p 223) and filler number (base)")
+    func ownGroupFindings() throws {
+        let message = try Self.twoGroups()
+        let provider = Self.au.validate(message).issues.filter { $0.message.contains("ADRM-prose:P-21") }
+        #expect(provider.map(\.location.segmentID) == ["OBR"] && provider.map(\.location.segmentIndex) == [2])
+        let filler = Validator(locale: .international).validate(message).issues
+            .filter { $0.location.segmentID == "OBR" && $0.location.fieldIndex == 3 }
+        #expect(filler.map(\.location.segmentIndex) == [2], "\(filler.map(\.message))")
+    }
+
+    @Test("An ORC before each OBR, and an order with one OBR, read as before")
+    func ownGroupUnchanged() throws {
+        let each = try Self.message("ORU^R01", ["PID|1", "ORC|RE|P1", "OBR|1|P1", "OBX|1|ST|C^Code^L||x",
+                                                "ORC|RE|P2", "OBR|2|P2", "OBX|1|ST|C^Code^L||y"])
+        #expect(each.associatedIndex("ORC", fromIndex: 6) == 5 && each.associatedIndex("ORC", fromIndex: 7) == 5)
+        #expect(each.associatedIndex("ORC", fromIndex: 3) == 2 && each.associatedIndex("ORC", fromIndex: 4) == 2)
+        let order = try Self.message("ORM^O01", ["PID|1"] + Self.order("D1^SMITH^JANE", "D1^SMITH^JANE") + ["NTE|1||n"])
+        #expect(order.associatedIndex("ORC", fromIndex: 3) == 2 && order.associatedIndex("ORC", fromIndex: 4) == 2)
+    }
+
+    @Test("With spans, the second OBR's order group has no ORC either")
+    func spansOwnGroup() throws {
+        let message = try Self.twoGroups("OUL^R21^OUL_R21", version: "2.5.1", head: "PID|1\rPV1|1|O")
+        let scoping = Validator().groupScoping(for: message)
+        guard case .spans = scoping else {
+            Issue.record("expected a clean OUL_R21 match: \(Validator().groupSpanOutcome(for: message).cause ?? "")")
+            return
+        }
+        let scoped = message.scoped(scoping)
+        #expect(scoped.associatedIndex("ORC", fromIndex: 6) == nil && scoped.associatedIndex("ORC", fromIndex: 7) == nil)
+        #expect(scoped.associatedIndex("ORC", fromIndex: 4) == 3)
+    }
 }
