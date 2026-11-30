@@ -42,10 +42,11 @@ The entries are condensed; the git history carries the detail.
   - OBX-5 may hold up to 16 MB (p 235), read as 16,777,216 characters (HL7au:000019, p 439);
     a longer value draws `fieldLengthOutOfRange` at `fieldLengthSeverity`.
   - Where the ADRM varies a field's code from v2.4's, the message version's "deprecated (B)" or
-    "not supported (X)" warning gives way: a valued PV1-9 (printed C, p 76) draws none, OBR-5
-    and OBR-6 draw the profile's warning alone, and a v2.8.2 OBR-16 (deprecated there, required
-    by the ADRM in a result with no ORC) draws no deprecation warning. Where the ADRM repeats
-    v2.4's code, the version's warning stands.
+    "not supported (X)" warning gives way in the ADRM's messages: a valued PV1-9 (printed C,
+    p 76) draws none, OBR-5 and OBR-6 draw the profile's warning alone, and OBR-16 and ORC-12
+    on v2.7.1 and later (deprecated there; the ADRM requires one of them, p 223) draw no
+    deprecation warning. Where the ADRM repeats v2.4's code, and in messages it does not cover,
+    the version's warning stands.
   - The usage read reads groups as the validator does. PV1-9 reads C in the read, which
     evaluates with the default options and cannot see `auMessagingService`.
   - ORC-8 and PV2-39 are ruled out against the print (the ADRM's own ORC-8 definition keeps

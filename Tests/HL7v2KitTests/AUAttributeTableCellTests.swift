@@ -271,10 +271,14 @@ struct AUAttributeTableCellTests {
         #expect(Self.deprecated(Validator(locale: .international).validate(urgent).issues, "OBR", 5) == 1)
         let au = Self.au.validate(urgent).issues.filter { $0.location.segmentID == "OBR" && $0.location.fieldIndex == 5 }
         #expect(au.count == 1 && au.first?.message.contains("ADRM-prose:P-17") == true)
-        // Where the ADRM repeats v2.4's code, a later version's own B stands: OBR-14 is O in the
-        // ADRM and in v2.4, and deprecated from v2.7.
-        let received = try Self.message("ORU^R01", version: "2.7", ["PID|1", "OBR|1|P1" + String(repeating: "|", count: 12) + "20261130"])
+        // Where the ADRM repeats v2.4's code, a later version's own B stands: OBR-14 is C in the
+        // ADRM and in v2.4, and B on v2.5.1 and v2.6.
+        let received = try Self.message("ORU^R01", version: "2.5.1", ["PID|1", "OBR|1|P1" + String(repeating: "|", count: 12) + "20261130"])
         #expect(Self.deprecated(Self.au.validate(received).issues, "OBR", 14) == 1)
+        // Outside the ADRM's messages its table does not speak, so the version's B stands there:
+        // an OML on v2.5.1 (the ADRM uses no OML, p 278) still warns on a valued OBR-5.
+        let lab = try Self.message("OML^O21", version: "2.5.1", ["PID|1", "ORC|NW|P1", "OBR|1|P1|||S"])
+        #expect(Self.deprecated(Self.au.validate(lab).issues, "OBR", 5) == 1)
     }
 
     @Test("The read and the validator agree on OBR-16 and ORC-12, occurrence by occurrence")

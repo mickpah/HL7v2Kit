@@ -197,10 +197,11 @@ The read and the validator are not the same thing, in two ways.
   which the ADRM states for a child order: "Whenever a child order is transmitted in a message
   the ORC segment's ORC-8-parent is valued" (pp 286-287). Where the ADRM varies a field's code
   from v2.4's, the message version's "deprecated (B)" or "not supported (X)" warning gives way
-  to the ADRM: a valued PV1-9 (printed C, "Changed to conditional", p 76) draws none, OBR-5 and
-  OBR-6 draw the profile's warning alone, and OBR-16, which v2.8.2 deprecates, is not reported
-  deprecated where the ADRM requires it. Where the ADRM repeats v2.4's code (OBR-14 O, deprecated
-  from v2.7), the version's warning stands.
+  to the ADRM in the messages it covers: a valued PV1-9 (printed C, "Changed to conditional",
+  p 76) draws none, OBR-5 and OBR-6 draw the profile's warning alone, and OBR-16 and ORC-12,
+  which v2.7.1 on deprecates, are not reported deprecated where the ADRM requires one of them.
+  Where the ADRM repeats v2.4's code (OBR-14, C in both and B on v2.5.1 and v2.6), and in a
+  message the ADRM does not cover (an OML, an ADT), the version's warning stands.
   Those are not usage codes, so the read keeps the table's code for them (OBR-26 reads O) while
   the validator warns when one is valued.
 - **The table read is what the document prints, which is more than the validator checks.** Of the
