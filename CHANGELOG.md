@@ -8,6 +8,15 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Changed
+
+- **Validation output changes under `HL7Locale.auLocalisation`.** Where OBR-16 and ORC-12 both
+  carry an ordering provider in an ORM or ORU, they must hold the same one: "If both, ORC-12
+  Ordering provider and OBR-16 Ordering Provider are valued, then both must contain the same
+  value" (ADRM 2021.1 p 223). A difference in a component both value is reported at OBR-16 as
+  `correlatedValueMismatch`, at `correlationSeverity` (a warning by default), citing
+  `ADRM-prose:P-23`, as the base correlations are. (#68)
+
 ## [3.42.0]
 
 ### Added

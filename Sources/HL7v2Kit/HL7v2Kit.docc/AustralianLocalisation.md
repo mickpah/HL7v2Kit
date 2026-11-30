@@ -218,7 +218,10 @@ The read and the validator are not the same thing, in two ways.
   PV1-10 for trigger events A01, A02, A05, A14 and A15 (p 80); OBR-1 when more than one OBR is
   sent (p 210); OBR-16 when the associated ORC-12 does not carry the ordering provider, or an
   ORU has no ORC for the OBR, and ORC-12 when the associated OBR-16 does not, in orders and
-  results (p 223); PRD-2 on the PRD that addresses a referral (p 331). Elsewhere they read C.
+  results (p 223), and where both carry a provider they must hold the same one ("If both ... are
+  valued, then both must contain the same value", p 223), reported as
+  ``IssueCode/correlatedValueMismatch`` at ``ValidationOptions/correlationSeverity``, a warning by
+  default; PRD-2 on the PRD that addresses a referral (p 331). Elsewhere they read C.
   The read evaluates with the default options, so it cannot see a caller's assertion: PV1-9
   reads C there even when you validate with ``ValidationOptions/auMessagingService`` set.
   Only the required half of the C code is read: Table 1-1 also says a sender "must NOT send
@@ -253,10 +256,6 @@ for 263 points, reconciled with the shipped state) classes every point:
 - **Terminology halves.** HL7au:000034.1/.2 skip a public system outside the printed Table 0396
   and a local system spelt other than `L` or `99zzz`. The presence halves of 00044.1.1, 00044.3.1
   and 00044.7.1 ship; whether the identifier is valid for its scheme does not.
-- **The ordering provider in both places.** OBR-16 and ORC-12 are checked for presence (one of
-  them must carry the provider, p 223); "If both ... are valued, then both must contain the
-  same value" is not checked yet: the base grammar can compare a field with a field of an
-  associated segment, but a profile cannot yet declare such a comparison.
 - **Other halves.** OBR-24 "appropriate for the content" (000032.2), RTF "same content" as its
   sibling (000008.3.2), the Z message code leg of 000020, and uniqueness across messages
   (00044.3.1) are judgements or state no single message carries.

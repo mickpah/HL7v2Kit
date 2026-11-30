@@ -702,7 +702,7 @@ public struct Validator: Sendable {
         // 3.23.0: a cited cross-segment correlation (ROL-4 against STF-2 and STF-3).
         if let severity = options.correlationSeverity, !fieldGrammar.correlations.isEmpty,
            let field, isPopulated {
-            checkCorrelations(fieldGrammar, field: field, segmentIndex: segmentIndex, message: message,
+            checkCorrelations(fieldGrammar.correlations, field: field, segmentIndex: segmentIndex, message: message,
                               location: location, severity: severity, issues: &issues)
         }
 
@@ -819,6 +819,19 @@ public struct Validator: Sendable {
                 location: location,
                 issues: &issues
             )
+            // P08: a profile's cited comparisons with an associated segment's field (OBR-16 against ORC-12).
+            if let severity = options.correlationSeverity {
+                for override in profile.fieldOverrides
+                where override.segmentID == location.segmentID && override.fieldIndex == fieldGrammar.index {
+                    for rule in override.correlations where conditionTriggers(
+                        rule.condition, in: segment, segmentIndex: segmentIndex, message: message,
+                        currentSegmentID: location.segmentID) {
+                        checkCorrelations([rule.correlation], citation: rule.specCitation, field: field,
+                                          segmentIndex: segmentIndex, message: message, location: location,
+                                          severity: severity, issues: &issues)
+                    }
+                }
+            }
             // P4-31: C fields whose condition is the full predicate.
             checkFullPredicateConditional(
                 profile: profile,
