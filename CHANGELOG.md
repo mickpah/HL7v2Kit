@@ -8,6 +8,21 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Changed
+
+- **Output changes of `Anonymiser` and `HL7v2KitAnonymise`.** Coverage follows the field's data
+  type: every field the message's version types as CX, DLN, CK, XPN, XAD, XTN, XCN, PPN, CNN,
+  EI, EIP, PLN or AUI is replaced by that type's rule, in every segment the version defines, not
+  only in the 27 segments listed before. On v2.9.1 that is 288 more fields in 90 segments (ACC,
+  CTD, FT1, IN3, RXA, SCH, STF and others), among them the diagnosis, procedure, document and
+  referral identifiers (DG1-20, PR1-19, TXA-12, RF1-6 and their parents) that were kept. The
+  hand-listed fields stay covered and write what they wrote. A short list of fields whose type
+  identifies but which name something other than a person or a person's records is kept, each
+  with its reason (MSH-21, the message profile; equipment, inventory, vendors, a sponsor's
+  study, contracts, a product's lot). Organisations and locations (XON, PL, HD), free text,
+  event dates and codes pass as before. Under a key, values stay linked: a newly covered field
+  maps as the same value does elsewhere. (#67)
+
 ## [3.41.0]
 
 ### Added

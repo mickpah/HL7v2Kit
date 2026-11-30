@@ -91,17 +91,14 @@ struct AnonymiserCoverageTests {
         "SPM": [14: ("Synthetic description", "a description of the specimen"),
                 17: ("20240301^20240302", "an event range: the collection")],
         "IN2": [69: ("SYNINSURED^L", "XON, the insured as an organisation (CH06 6.5.7.69 p 120)")],
-        // EVN, DG1, PR1, PV2, TXA, RF1 and PRD are covered for their providers and the values linked to a
-        // covered field (TXA-14 and TXA-15, the order numbers); an unlinked identifier there is kept.
-        "EVN": [7: ("SYNFACB", "an unlinked facility (HD)")],
-        "DG1": [20: ("SYN-DG^TESTFAC", "an unlinked diagnosis identifier"), 22: ("SYN-DG^TESTFAC", "its parent")],
-        "PR1": [19: ("SYN-PR^TESTFAC", "an unlinked procedure identifier"), 25: ("SYN-PR^TESTFAC", "its parent")],
+        // Since #67 every EI follows its type, so the diagnosis, procedure, document and referral identifiers
+        // and their parents (DG1-20, DG1-22, PR1-19, PR1-25, TXA-12, TXA-13, TXA-31, RF1-6, RF1-11) are covered
+        // (AnonymiserTypeCoverageTests); a facility (HD) and free text stay.
+        "EVN": [7: ("SYNFACB", "a facility (HD): kept outside PRT, ROL and DEV")],
         "PV2": [23: ("SYNCLINIC^L", "XON, a clinic")],
-        "TXA": [12: ("SYN-DOC^TESTFAC", "an unlinked document number"), 13: ("SYN-DOC^TESTFAC", "its parent"),
-                16: ("SYN-DOC.PDF", "an unlinked document file name"), 27: ("SYNFACC", "an unlinked facility (HD)"),
-                31: ("SYN-FOLDER^TESTFAC", "an unlinked folder instance")],
-        "RF1": [6: ("SYN-REF^TESTFAC", "an unlinked referral identifier"), 11: ("SYN-REF^TESTFAC", "an unlinked one"),
-                19: ("SYNPROVIDERORG^L", "XON, the authorised provider organisation (CH11 11.8.1.19 p 58)")],
+        "TXA": [16: ("SYN-DOC.PDF", "a document file name, free text (ST)"),
+                27: ("SYNFACC", "a facility (HD)")],
+        "RF1": [19: ("SYNPROVIDERORG^L", "XON, the authorised provider organisation (CH11 11.8.1.19 p 58)")],
         "PRD": [4: ("SYNWARD^1^A^TESTFAC", "PL, the provider's location"),
                 8: ("20240101", "an event date: the provider role's start"),
                 10: ("SYNPROVIDERORG^L", "XON, the provider as an organisation (CH11 11.8.3.10 p 73)"),

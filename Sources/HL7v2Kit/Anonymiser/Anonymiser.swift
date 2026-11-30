@@ -1,8 +1,8 @@
 // Anonymiser.swift
-// De-identifies a parsed message (spec section 10): the identifying fields of the patient,
-// next of kin, insured, guarantor and providers, their gender and sex segments, the visit,
-// order and specimen numbers, and the participations, roles and devices of an order or result,
-// become synthetic values. The HL7v2KitAnonymise tool calls it with its per-file salt.
+// De-identifies a parsed message (spec section 10): every field whose type identifies a person
+// or a person's records, in every segment the message's version defines (#67), and the fields a
+// type cannot tell, listed by hand, become synthetic values. The HL7v2KitAnonymise tool calls it
+// with its per-file salt.
 
 import Foundation
 
@@ -24,31 +24,23 @@ import Foundation
 ///
 /// Covered, each field by the rule its type takes:
 ///
-/// - MSH-3 to MSH-6, and the network addresses MSH-24 and MSH-25, as facilities.
-/// - The patient, next of kin, insured and guarantor (PID, PD1, NK1, IN1, IN2, GT1) and a merge's
-///   prior patient (MRG): their identifiers, held as CX or as text (a social security, Medicare,
-///   Medicaid or military number), names, dates of birth and death, addresses, phone numbers,
-///   birth places and employers, and PID's last update facility. The patient's county and place of
-///   worship, an employer that is an organisation (XON), a military unit and station, and IN1's
-///   pre-admission certification become `[REDACTED]` whole. Under a key the same value maps alike
-///   in every field that holds it, so MRG-1 still matches PID-3; under the tool's rule, only at the
-///   same repetition.
-/// - The visit's pre-admit, visit, alternate visit and service episode numbers (PV1), and the
-///   insurer's ID, address, contact and phone and the authorisation number (IN1).
-/// - The order numbers and order group numbers (ORC, OBR, and TXA-14 and TXA-15, which hold ORC-2
-///   and ORC-3), their parents (ORC-8, OBR-29, OBR-54), the observation group and instance
-///   identifiers (OBR, OBX), the equipment (OBX-18), the specimen identifiers (OBX-33, SPM), and
-///   the call-back, ordering and performing phones and addresses (ORC-14, ORC-22 to ORC-24,
-///   OBR-17, OBX-24). A parent or specimen reference names what the same number becomes elsewhere,
-///   at every repetition and under both rules, so OBR-29 still matches its parent's OBR-2, and each
-///   repetition of OBX-33 the SPM-2 it names.
-/// - The providers and other staff in PD1, PV1, PV2, IN1, ORC, OBR, OBX, NTE, EVN, DG1, PR1, TXA
-///   and RF1; RF1's source name and phone; and PRD's provider, with its addresses, phones and
-///   identifiers.
-/// - Free-text OBX-5 and NTE-3.
-/// - Every field of GSP, GSR and GSC (gender and sex) but the set ID, the action code, GSR-8 (the
-///   acquisition date) and GSC's context and evidence, which point into the message; a coded value
-///   there becomes `[REDACTED]` whole, its coding system included.
+/// - Every field the message's version types as identifying, in every segment the version defines:
+///   CX, DLN and CK as identifiers (the ID replaced); XPN as names; XAD as addresses; XTN as phone
+///   numbers; XCN, PPN and CNN as providers; EI, PLN and AUI as an entity identifier (the ID
+///   replaced, its other components kept); and EIP as two. Under a key the same value maps alike in
+///   every field that holds it, so MRG-1 still matches PID-3, and a staff identifier the patient's
+///   identifier when they are the same; under the tool's rule, only at the same repetition. A parent
+///   or specimen reference names what the same number becomes elsewhere, at every repetition and
+///   under both rules, so OBR-29 still matches its parent's OBR-2, and each repetition of OBX-33 the
+///   SPM-2 it names.
+/// - Fields a type cannot tell, listed by hand and covered on every version: MSH-3 to MSH-6 and the
+///   network addresses MSH-24 and MSH-25, as facilities; identifiers held as text (a social security,
+///   Medicare, Medicaid or military number: PID-19, IN2-2, and the like); the dates of birth and
+///   death; birth places, the patient's county and place of worship, an employer (XON), a military
+///   unit and station and IN1's pre-admission certification, which become `[REDACTED]` whole; PID's
+///   last update facility; free-text OBX-5 and NTE-3; and every field of GSP, GSR and GSC (gender and
+///   sex) but the set ID, the action code, GSR-8 (the acquisition date) and GSC's context and
+///   evidence, a coded value there becoming `[REDACTED]` whole, its coding system included.
 ///
 /// PRT, ROL and DEV, the participations, roles and devices (on v2.9 and v2.9.1, where ORC-12 and
 /// OBR-16 are withdrawn, the ordering provider travels only in PRT), have every field replaced but
@@ -58,24 +50,29 @@ import Foundation
 /// location, and a device's lot and serial number, brand, model, catalogue and software version,
 /// become `[REDACTED]` whole. Every repetition of a covered field is replaced.
 ///
+/// Kept, though their type identifies, because they name something other than a person or a person's
+/// records: MSH-21, the message profile; equipment and devices (EQU-1, TCC-2, IPC-7, SCP-4, SDD-1,
+/// SDD-2, SLT-1, SLT-3, SLT-4); inventory items, locations and vendors (ITM, IVT, PKG-11, VND); the
+/// facility master (FAC-1); master-file keys (LCH-3, LRL-3, OMC-3); a sponsor's study (CM0-2, CM0-3,
+/// CSR-1, CSR-2, CTI-1); contracts (CTR-1, CTR-21); a commercial product's lot (BPX-10, BTX-7); and
+/// a laboratory's containers, carriers and trays (SAC-5, SAC-10, SAC-13).
+///
 /// Passed through unchanged:
 ///
-/// - Every other segment, Z-segments included. Some carry identifiers, among them ACC, CTD, FT1,
-///   IN3, RXA, RXO, SCH and STF.
-/// - Every field of EVN, DG1, PR1, PV2, TXA, RF1 and PRD but those above. Among them are the
-///   facilities EVN-7 and TXA-27; identifiers no covered field holds: the diagnosis, procedure,
-///   document and referral identifiers and their parents (DG1-20, DG1-22, PR1-19, PR1-25, TXA-12,
-///   TXA-13, TXA-31, RF1-6, RF1-11) and the document's file name (TXA-16); and RF1-24, a comment.
-/// - Every other field of a covered segment. Among them are the event dates (MSH-7, EVN-2, ORC-9,
-///   OBR-7, OBX-14, SPM-17, GSR-8, PRT-11, PRT-12, ROL-5 and ROL-6, and the device dates PRT-17,
-///   PRT-18, DEV-12 and DEV-13): the tool moves every date of a file by one shift, so a moved
-///   event date beside the same instant in clear would give that shift away, and with it every
-///   date of birth. Others are MSH-21, the message profile; OBR-18 to OBR-21, which the placer and
-///   filler define; and a device type (PRT-22, DEV-3), whose UDI can hold a lot number.
-/// - Organisations and locations outside PRT, ROL and DEV, but for the employers and place of
-///   worship above: XON in MSH-22, PD1-3, IN1-4, IN1-9, GT1-21, IN2-69, ORC-21 and OBX-23, for
-///   example, and PL in PV1-3, PV1-6, PV1-11, PV1-42, PV1-43 and ORC-13, its facility (PL-4)
-///   included.
+/// - Organisations and locations (XON, PL, HD) outside PRT, ROL and DEV, but for the employers and
+///   place of worship above: XON in MSH-22, PD1-3, IN1-4, IN1-9, GT1-21, IN2-69, ORC-21 and OBX-23,
+///   for example; PL in PV1-3, PV1-6, PV1-11, PV1-42, PV1-43 and ORC-13, its facility (PL-4)
+///   included; and the facilities EVN-7 and TXA-27.
+/// - Free text (ST, TX, FT) but the fields above: a document's file name (TXA-16), a comment
+///   (RF1-24), the placer and filler fields OBR-18 to OBR-21, for example.
+/// - Dates but those of birth, death and validity: the event dates (MSH-7, EVN-2, ORC-9, OBR-7,
+///   OBX-14, SPM-17, GSR-8, PRT-11, PRT-12, ROL-5 and ROL-6, and the device dates PRT-17, PRT-18,
+///   DEV-12 and DEV-13): the tool moves every date of a file by one shift, so a moved event date
+///   beside the same instant in clear would give that shift away, and with it every date of birth.
+/// - Codes (CE, CWE, CNE) but in GSP, GSR and GSC, a device type (PRT-22, DEV-3) included, whose UDI
+///   can hold a lot number.
+/// - Segments the message's version does not define, Z-segments included, and an identifying type
+///   nested in another (an EI in PL.10) or in a field-local CM of v2.3 and v2.4.
 ///
 /// A covered date, of birth or death, moves by one to four whole weeks, or as many whole months
 /// when given only to the month; one given only to the year is kept, and so is the HL7 null `""`.
@@ -134,7 +131,8 @@ public struct Anonymiser: Sendable {
         let grammar = Validator.grammarTable(for: message.version)
         let segments = message.segments.map { segment -> Segment in
             let id = segment.segmentID
-            guard id == "MSH" || id == "NTE" || Self.coverage[id] != nil else { return segment }
+            let rules = Self.rules(for: id, grammar: grammar[id])
+            guard id == "MSH" || id == "NTE" || !rules.isEmpty else { return segment }
             var fields = segment.fields
             switch id {
             case "MSH": replaceFacilities(&fields)
@@ -142,7 +140,7 @@ public struct Anonymiser: Sendable {
             case "OBX": redactObservationValue(&fields, valueType: segment.field(2)?.stringValue)
             default: break
             }
-            for (index, rule) in Self.coverage[id] ?? [] {
+            for (index, rule) in rules {
                 let type = grammar[id]?.field(index)?.dataType
                 // A field the version types EIP (ORC-4 on v2.8.2) holds two EIs.
                 apply(rule == .entityIdentifier && type == "EIP" ? .entityIdentifierPair : rule,
