@@ -83,7 +83,7 @@ public struct LocaleFieldUsage: Sendable, Equatable, Hashable {
     /// or the section the statements are printed in. `nil` where the package records none.
     public let section: String?
     /// The statements that give the usage in the message asked about, each with its number,
-    /// page and text. Empty for a usage read from an attribute table. Where a field's usage
+    /// revision, page and text. Empty for a usage read from an attribute table. Where a field's usage
     /// draws on a statement per message, only the one for this message is here: OBR-24 gives
     /// HL7au:000032 (p 443) in a result and 000032.2 (p 444) in a referral.
     public let statements: [Statement]

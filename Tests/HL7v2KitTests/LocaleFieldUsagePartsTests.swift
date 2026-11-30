@@ -84,12 +84,17 @@ struct LocaleFieldUsagePartsTests {
         }
     }
 
-    // The revision mark `citation` prints after `id`, such as 2 in "HL7au:000041 (r2) — ...".
+    // The revision mark `citation` prints after `id`, such as 2 in "HL7au:000041 (r2) — ...". A
+    // second number may be written without its prefix, as in "HL7au:000032 / 000032.2".
     static func mark(after id: String, in citation: String) -> Int? {
-        guard let range = citation.range(of: id + " (r") else { return nil }
-        let digits = citation[range.upperBound...].prefix { $0.isNumber }
-        guard !digits.isEmpty, citation[range.upperBound...].dropFirst(digits.count).first == ")" else { return nil }
-        return Int(digits)
+        let forms = id.hasPrefix("HL7au:") ? [id, String(id.dropFirst("HL7au:".count))] : [id]
+        for form in forms {
+            guard let range = citation.range(of: form + " (r") else { continue }
+            let rest = citation[range.upperBound...]
+            let digits = rest.prefix { $0.isNumber }
+            if !digits.isEmpty, rest.dropFirst(digits.count).first == ")" { return Int(digits) }
+        }
+        return nil
     }
 
     @Test("Each statement's revision is the mark its citation prints after its number, and nil where none is (#64)")
@@ -109,8 +114,11 @@ struct LocaleFieldUsagePartsTests {
                 if let revision = statement.revision { revised[id] = revision }
             }
         }
-        // Appendix 5 prints a mark on two of the statements the profile records (pp 446, 472).
+        // Appendix 5 prints a mark on two of the nine statements the profile records (pp 446, 472).
         #expect(revised == ["HL7au:000041": 2, "HL7au:00104.7.0": 3])
+        // The reader of the citation sees an unprefixed second number, and no mark on a longer one.
+        #expect(Self.mark(after: "HL7au:000032.2", in: "HL7au:000032 / 000032.2 (r2) — x") == 2)
+        #expect(Self.mark(after: "HL7au:000032", in: "HL7au:000032.2 (r2) — x") == nil)
     }
 
     @Test("A statement with no recorded parts gives none, and its key as the citation")
