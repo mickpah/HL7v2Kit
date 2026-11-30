@@ -612,10 +612,12 @@ extension Profile {
                 condition: "messageCode in (ORM, ORU) AND associatedSegment(ORC).ORC-12 empty OR messageCode in (ORM, ORU) AND ORC absent",
                 specCitation: "ADRM-prose:P-21 — OBR-16 (Ordering Provider) is required when the associated ORC-12 does not carry the ordering provider, or the message has no ORC for the OBR; AU ADRM-2021 §4.4.1.16 p. 223",
                 usageSource: UsageSource(section: "4.4.1.16 OBR-16 Ordering provider", statements: [
-                    .init(id: nil, page: 223, text:
+                    UsageSource.Scoped(statement: .init(id: nil, page: 223, text:
                         "If ORC-12 does not contain the ordering provider then it must be present in the associated OBR and vice versa."),
-                    .init(id: nil, page: 223, text:
+                        scope: nil),
+                    UsageSource.Scoped(statement: .init(id: nil, page: 223, text:
                         "When results are sent in an ORU message, an ORC is not required, so the identifying ordering provider must be present in the OBR segment."),
+                        scope: "messageCode = ORU"),
                 ])
             ),
             FieldOverride(
@@ -629,8 +631,9 @@ extension Profile {
             ),
             // P-22 — PRD-2 C†: "Provider details are required in the PRD segment that is
             // addressing a message (i.e. when PRD-1 includes an "Intended Recipient" - IR)."
-            // (p. 331). As PRD-7, which carries the same mark: only a REF has an intended
-            // recipient (Appendix 10, p. 528).
+            // (p. 331). As PRD-7, which carries the same mark: ORU and REF are addressed to an
+            // individual recipient (Appendix 10, p. 528), but only a REF carries a PRD that
+            // addresses one; an RRI's PRDs echo the referral's.
             FieldOverride(
                 segmentID: "PRD",
                 fieldIndex: 2,
@@ -1200,8 +1203,12 @@ extension Profile {
             // #65, P-19 — PV1-10 C‡ ("The 'O' optionality code in HL7 V2.4 is a typographical
             // error and the optionality should be 'C'", p. 76): "In the Australian context this
             // field is required for trigger events A01, A02, A05, A14 and A15." (§2.2.2.10, p. 80).
-            // Not gated by message type: the ADRM names ADT trigger events, and its PV1 table is
-            // common to all messages (p. 8). The required half only, as v2.4's own trigger rule.
+            // Not gated by message type: the sentence names ADT trigger events, which no ADRM
+            // message carries, so a message-type gate would leave it nothing to apply to; the
+            // trigger events are the gate. PV1-1's footnote names no message, so it keeps the
+            // ADRM messages' gate, as PID-1's does. The required half only (Table 1-1's C also
+            // says not to send the element when the predicate is false; that half is not read,
+            // as for every C cell: the ADRM's own examples value OBR-1 with one OBR, pp 16-19).
             FieldOverride(
                 segmentID: "PV1",
                 fieldIndex: 10,

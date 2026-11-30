@@ -129,16 +129,16 @@ struct AUIdentifierComponentTests {
             }
             return "\(rule)@\(issue.location.componentIndex ?? 0).\(issue.location.subcomponentIndex ?? 0)"
         })
-        // The fifth issue is unrelated to the XCN: OBR-16 is B (deprecated) on v2.8.2, so a
-        // populated OBR-16 also carries the fieldNotSupported warning.
+        // OBR-16 is B (deprecated) on v2.8.2, but the ADRM varies it from v2.4 to C and requires
+        // it in a result with no ORC (p 223), so under the AU locale the B gives way (#65) and
+        // no fieldNotSupported warning joins the four.
         #expect(found == [
             "HL7au:00044.7.1@1.0",
             "conditionalComponentMissing@1.0",
             "conditionalComponentMissing@2.0",
             "HL7au:00044.7.5@2.0",
-            "fieldNotSupported@0.0",
         ])
-        #expect(atXCN.count == 5)
+        #expect(atXCN.count == 4)
     }
 
     // MARK: - Scope gate

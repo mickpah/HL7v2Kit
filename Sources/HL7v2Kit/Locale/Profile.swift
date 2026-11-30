@@ -452,7 +452,8 @@ struct FieldOverride: Sendable, Equatable, Hashable {
 
     /// Where `profileUsage` is stated: the document's section and each statement's number,
     /// page and printed text, for ``LocaleFieldUsage``'s parts (#60). Every override that sets
-    /// `profileUsage` sets it.
+    /// `profileUsage` sets it, except one that enforces its attribute table's own code, which
+    /// the usage read gives as the table (#65).
     let usageSource: UsageSource?
 
     /// The field's maximum length as the profile's own attribute table prints

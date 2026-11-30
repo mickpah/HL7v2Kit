@@ -80,14 +80,20 @@ enum FieldLengthRule: Equatable, Sendable {
     /// permanent-limitations register), and every v2.7+ cell in
     /// neither normative form. Those are conformance lengths (`32`, `40=`, `250#`),
     /// a storage minimum for receivers, not a limit on the message (v2.8.2 §2.5.5.3).
-    static func parse(_ printed: String, version: Version) -> FieldLengthRule? {
-        // A localisation's maximum in megabytes, as the ADRM 2021.1 prints OBX-5's "16 MB"
-        // (p 235); HL7au:000019 reads 16 MB as 16,777,216 (p 439). No base grammar prints one.
+    /// A localisation's attribute-table LEN as its profile carries it (the ADRM 2021.1 prints
+    /// v2.4 maxima): a plain number, or `n MB`, n x 1,048,576 characters, as the ADRM prints
+    /// OBX-5's "16 MB" (p 235) and HL7au:000019 reads 16 MB as 16,777,216 (p 439). `nil` for
+    /// anything else, and for a figure too large to hold. A grammar's LEN, a caller's Z grammar
+    /// included, goes through ``parse(_:version:)`` and reads no megabytes (#65).
+    static func localised(_ printed: String) -> FieldLengthRule? {
         let words = printed.split(separator: " ")
-        if version.grammarVersion.printsMaximumLength, words.count == 2, words[1] == "MB",
-           let n = Int(words[0]), n > 0 {
-            return .maximum(n * 1_048_576)
-        }
+        guard words.count == 2, words[1] == "MB" else { return parse(printed, version: .v2_4) }
+        guard let n = Int(words[0]), n > 0 else { return nil }
+        let (characters, overflow) = n.multipliedReportingOverflow(by: 1_048_576)
+        return overflow ? nil : .maximum(characters)
+    }
+
+    static func parse(_ printed: String, version: Version) -> FieldLengthRule? {
         guard let cell = PrintedLength(printed.trimmingCharacters(in: .whitespaces)) else { return nil }
         switch (version.grammarVersion.printsMaximumLength, cell) {
         case (true, .number(let n)):

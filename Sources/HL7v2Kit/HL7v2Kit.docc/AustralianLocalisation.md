@@ -194,7 +194,13 @@ The read and the validator are not the same thing, in two ways.
   (pp 207, 213), in every ADRM message that carries OBR. Because OBR-29 is "Not used in
   Australian messages" (p 229), the base v2.4 requirement on it for a child order (ORC-1 `CH`
   with ORC-8 empty) is lifted in orders, results and referrals; ORC-8 keeps its requirement,
-  which the ADRM repeats (§5.4.1.8, p 295).
+  which the ADRM states for a child order: "Whenever a child order is transmitted in a message
+  the ORC segment's ORC-8-parent is valued" (pp 286-287). Where the ADRM varies a field's code
+  from v2.4's, the message version's "deprecated (B)" or "not supported (X)" warning gives way
+  to the ADRM: a valued PV1-9 (printed C, "Changed to conditional", p 76) draws none, OBR-5 and
+  OBR-6 draw the profile's warning alone, and OBR-16, which v2.8.2 deprecates, is not reported
+  deprecated where the ADRM requires it. Where the ADRM repeats v2.4's code (OBR-14 O, deprecated
+  from v2.7), the version's warning stands.
   Those are not usage codes, so the read keeps the table's code for them (OBR-26 reads O) while
   the validator warns when one is valued.
 - **The table read is what the document prints, which is more than the validator checks.** Of the
@@ -212,8 +218,13 @@ The read and the validator are not the same thing, in two ways.
   sent (p 210); OBR-16 when the associated ORC-12 does not carry the ordering provider, or an
   ORU has no ORC for the OBR, and ORC-12 when the associated OBR-16 does not, in orders and
   results (p 223); PRD-2 on the PRD that addresses a referral (p 331). Elsewhere they read C.
+  The read evaluates with the default options, so it cannot see a caller's assertion: PV1-9
+  reads C there even when you validate with ``ValidationOptions/auMessagingService`` set.
+  Only the required half of the C code is read: Table 1-1 also says a sender "must NOT send
+  the element" when the predicate is false, which would report OBR-1 on every message with one
+  OBR, as the ADRM's own examples send (pp 16-19).
   Two cells carry no rule, by reading the print: ORC-8, printed O, keeps the base child-order
-  requirement the ADRM's own definition states (p 295); and PV2-39 has no code printed, which
+  requirement the ADRM states (pp 286-287); and PV2-39 has no code printed, which
   the ADRM does not define (Table 1-1, pp 11-12), so the base O stands and the read gives `nil`.
 
 ## Coverage
@@ -243,8 +254,8 @@ for 263 points, reconciled with the shipped state) classes every point:
   and 00044.7.1 ship; whether the identifier is valid for its scheme does not.
 - **The ordering provider in both places.** OBR-16 and ORC-12 are checked for presence (one of
   them must carry the provider, p 223); "If both ... are valued, then both must contain the
-  same value" is not checked yet: the condition language compares a field with a value, not
-  with another field.
+  same value" is not checked yet: the base grammar can compare a field with a field of an
+  associated segment, but a profile cannot yet declare such a comparison.
 - **Other halves.** OBR-24 "appropriate for the content" (000032.2), RTF "same content" as its
   sibling (000008.3.2), the Z message code leg of 000020, and uniqueness across messages
   (00044.3.1) are judgements or state no single message carries.

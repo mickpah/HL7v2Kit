@@ -156,9 +156,14 @@ extension HL7Locale {
     /// otherwise the attribute table's (``fieldUsage(segment:field:)``).
     ///
     /// Only a statement of usage is applied, read with the ``Validator``'s own condition
-    /// evaluator: a field the validator reports as profile-required reads as
-    /// ``FieldUsage/required`` here with ``LocaleFieldUsage/Source/conformanceStatement``. In
-    /// the ADRM, MSH-6 is `O` in the attribute table and required in an ORM. A statement that
+    /// evaluator and its reading of groups: a field the validator reports as profile-required
+    /// reads as ``FieldUsage/required`` here, from the statement that gives it
+    /// (``LocaleFieldUsage/Source/conformanceStatement``), or from the table where the profile
+    /// enforces a cell as the table prints it (PV1-1, RF1-1, RF1-7). In the ADRM, MSH-6 is `O`
+    /// in the attribute table and required in an ORM. A statement that turns on a caller's
+    /// assertion cannot be read from the message: the read evaluates with the default options,
+    /// so PV1-9, required in an ORU on ``ValidationOptions/auMessagingService``, reads as the
+    /// table's `C`. A statement that
     /// a field should not be valued is not a usage, so such a field keeps its table code
     /// though the validator may warn about it; and a table code is returned whether or not
     /// the validator checks it in this message.
@@ -176,13 +181,16 @@ extension HL7Locale {
            let usage = override.profileUsage,
            // An override that enforces the table's own code, with no source of its own, reads as the table (#65).
            override.usageSource != nil || fieldUsage(segment: path.segmentID, field: path.field)?.usage != usage {
+            let validator = Validator(locale: self)
+            // The validator's own reading of groups (P8b-17), so the read and the validator agree (#65).
+            let declared = message.declaring(message.version.grammarVersion)
+            let scoped = declared.scoped(validator.groupScoping(for: declared))
             let gate = override.condition ?? ""
-            let applies = gate.isEmpty || Validator(locale: self).conditionTriggers(
-                gate, in: segment, segmentIndex: index, message: message, currentSegmentID: path.segmentID)
+            let applies = gate.isEmpty || validator.conditionTriggers(
+                gate, in: segment, segmentIndex: index, message: scoped, currentSegmentID: path.segmentID)
             if applies {
-                let validator = Validator(locale: self)
                 return LocaleFieldUsage(statedBy: override, usage: usage, locale: self) {
-                    validator.conditionTriggers($0, in: segment, segmentIndex: index, message: message,
+                    validator.conditionTriggers($0, in: segment, segmentIndex: index, message: scoped,
                                                 currentSegmentID: path.segmentID)
                 }
             }

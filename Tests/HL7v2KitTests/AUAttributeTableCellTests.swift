@@ -40,9 +40,14 @@ struct AUAttributeTableCellTests {
 
     @Test("A length printed in megabytes is that many times 1,048,576 characters")
     func megabytes() throws {
-        #expect(FieldLengthRule.parse("16 MB", version: .v2_4) == .maximum(16_777_216))
-        #expect(FieldLengthRule.parse("1 MB", version: .v2_4) == .maximum(1_048_576))
-        #expect(FieldLengthRule.parse("MB", version: .v2_4) == nil)
+        #expect(FieldLengthRule.localised("16 MB") == .maximum(16_777_216))
+        #expect(FieldLengthRule.localised("1 MB") == .maximum(1_048_576))
+        #expect(FieldLengthRule.localised("250") == .maximum(250))
+        #expect(FieldLengthRule.localised("MB") == nil)
+        // Only a localisation's table reads megabytes: a grammar's LEN, a caller's Z grammar's
+        // included, reads as before, and a figure too large to hold gives no rule, not a trap.
+        #expect(FieldLengthRule.parse("16 MB", version: .v2_4) == nil)
+        #expect(FieldLengthRule.localised("9999999999999 MB") == nil)
         let rule = FieldOverride(segmentID: "NTE", fieldIndex: 3, length: "1 MB", lengthCitation: "TEST-MB")
         let at = try Self.message("ORU^R01", ["PID|1", "NTE|1||" + String(repeating: "a", count: 1_048_576)])
         let past = try Self.message("ORU^R01", ["PID|1", "NTE|1||" + String(repeating: "a", count: 1_048_577)])
@@ -246,5 +251,67 @@ struct AUAttributeTableCellTests {
         let found = overLength(try result(16_777_217))
         #expect(found.count == 1 && found.first?.message.contains("16 MB") == true)
         #expect(found.first?.severity == ValidationOptions.default.fieldLengthSeverity)
+    }
+
+    // MARK: - Review fixes (P06-5)
+
+    static func deprecated(_ issues: [ValidationIssue], _ segment: String, _ field: Int) -> Int {
+        issues.filter { $0.code == .fieldNotSupported && $0.location.segmentID == segment && $0.location.fieldIndex == field }.count
+    }
+
+    @Test("Where the localisation's table prints a field another code than v2.4's B, B gives way (PV1-9 C, p 76)")
+    func tableCodeOverDeprecation() throws {
+        let routed = try Self.message("ORU^R01", ["PID|1", "PV1|1|O|||||||D1", "OBR|1|P1"])
+        #expect(Self.deprecated(Validator(locale: .international).validate(routed).issues, "PV1", 9) == 1)
+        let service = Validator(options: Self.asserted(), locale: .auLocalisation).validate(routed).issues
+        #expect(Self.deprecated(service, "PV1", 9) == 0)
+        #expect(Self.cited(service, "ADRM-prose:P-18").isEmpty)
+        // OBR-5, printed X, warns once under the profile: its own rule, not also v2.4's B.
+        let urgent = try Self.message("ORU^R01", ["PID|1", "OBR|1|P1|||S"])
+        #expect(Self.deprecated(Validator(locale: .international).validate(urgent).issues, "OBR", 5) == 1)
+        let au = Self.au.validate(urgent).issues.filter { $0.location.segmentID == "OBR" && $0.location.fieldIndex == 5 }
+        #expect(au.count == 1 && au.first?.message.contains("ADRM-prose:P-17") == true)
+        // Where the ADRM repeats v2.4's code, a later version's own B stands: OBR-14 is O in the
+        // ADRM and in v2.4, and deprecated from v2.7.
+        let received = try Self.message("ORU^R01", version: "2.7", ["PID|1", "OBR|1|P1" + String(repeating: "|", count: 12) + "20261130"])
+        #expect(Self.deprecated(Self.au.validate(received).issues, "OBR", 14) == 1)
+    }
+
+    @Test("The read and the validator agree on OBR-16 and ORC-12, occurrence by occurrence")
+    func readAgreesWithValidator() throws {
+        let messages = [
+            try Self.message("ORU^R01", ["PID|1", "OBR|1|P1"]),
+            try Self.message("ORM^O01", ["PID|1", "ORC|NW|P1", "OBR|1|P1"]),
+            try Self.message("ORU^R01", ["PID|1", "ORC|RE|P1||||||||||D1", "OBR|1|P1"]),
+            try Self.message("ORU^R01", ["PID|1", "PV1|1|O", "ORC|RE|P1||||||||||D1", "OBR|1|P1",
+                                         "OBX|1|ST|C^Code^L||x", "OBR|2|P2", "OBX|1|ST|C^Code^L||y"]),
+            try Self.message("ORU^R01", ["PID|1", "ORC|RE|P1", "OBR|1|P1", "ORC|RE|P2||||||||||D1", "OBR|2|P2"]),
+        ]
+        var fired = 0
+        for (n, message) in messages.enumerated() {
+            let reported = Self.cited(Self.au.validate(message).issues, "ADRM-prose:P-21")
+            for (segment, field) in [("OBR", 16), ("ORC", 12)] {
+                let count = message.segments.filter { $0.segmentID == segment }.count
+                for occurrence in stride(from: 1, through: count, by: 1) {
+                    let flagged = reported.contains { $0.location.segmentID == segment && $0.location.segmentIndex == occurrence }
+                    let read = HL7Locale.auLocalisation.fieldUsage(
+                        at: Path(segmentID: segment, segmentIndex: occurrence, field: field), in: message)
+                    // Required and empty is exactly what the validator reports missing.
+                    let empty = message.segment(at: Path(segmentID: segment, segmentIndex: occurrence))?
+                        .field(field)?.stringValue?.isEmpty ?? true
+                    #expect((read?.usage == .required && empty) == flagged, "message \(n) \(segment)[\(occurrence)]")
+                    if flagged { fired += 1 }
+                }
+            }
+        }
+        #expect(fired >= 4)
+    }
+
+    @Test("OBR-16's read lists the ORU statement only in an ORU")
+    func orderingProviderStatements() throws {
+        let order = try Self.message("ORM^O01", ["PID|1", "ORC|NW|P1", "OBR|1|P1"])
+        let result = try Self.message("ORU^R01", ["PID|1", "OBR|1|P1"])
+        #expect(HL7Locale.auLocalisation.fieldUsage(at: try Path("OBR-16"), in: order)?.statements.count == 1)
+        #expect(HL7Locale.auLocalisation.fieldUsage(at: try Path("OBR-16"), in: result)?.statements.count == 2)
     }
 }

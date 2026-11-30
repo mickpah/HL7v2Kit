@@ -1824,6 +1824,23 @@ public struct Validator: Sendable {
         location: IssueLocation,
         issues: inout [ValidationIssue]
     ) {
+        // A localisation that varies a field's code from the version it localises states the
+        // field's usage, so the version's B or X gives way (#65): the ADRM, a "Localisation of HL7
+        // Version 2.4", prints PV1-9 C where v2.4 prints B ("Changed to conditional", p 76), OBR-5
+        // and OBR-6 X, which its profile reports itself, and OBR-16 C, which it requires in a
+        // result with no ORC (p 223) though v2.8.2 deprecates it. Where its table only repeats
+        // v2.4's code (OBR-14 O, deprecated from v2.7), the message's own version stands.
+        let base: FieldUsage? = switch grammar.optionality {
+        case .backwardCompat: .backwardCompatible
+        case .notSupported: .notUsed
+        default: nil
+        }
+        if let base, let printed = locale.fieldUsage(segment: location.segmentID, field: grammar.index)?.usage,
+           printed != base,
+           printed.rawValue != SegmentGrammarTable.grammar(location.segmentID, version: .v2_4)?
+               .fields.first(where: { $0.index == grammar.index })?.optionality.rawValue {
+            return
+        }
         switch grammar.optionality {
         case .backwardCompat:
             issues.append(ValidationIssue(
@@ -2945,9 +2962,10 @@ public struct Validator: Sendable {
     }
 }
 
-private extension Message {
+extension Message {
     /// A copy of this message declaring `version`. Used to validate under
-    /// ``Version/grammarVersion`` (ADR-018); segments are shared, not copied.
+    /// ``Version/grammarVersion`` (ADR-018), and by the usage read so it reads groups as the
+    /// validator does (#65); segments are shared, not copied.
     func declaring(_ version: Version) -> Message {
         guard version != self.version else { return self }
         return Message(

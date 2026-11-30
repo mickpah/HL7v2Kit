@@ -47,7 +47,7 @@ extension Validator {
         let rule: FieldLengthRule
         let source: String
         if let profileLength, let length = profileLength.length,
-           let parsed = FieldLengthRule.parse(length, version: .v2_4) {
+           let parsed = FieldLengthRule.localised(length) {
             printed = length
             rule = parsed
             source = "the AU ADRM-2021 attribute table prints LEN \(length)"
