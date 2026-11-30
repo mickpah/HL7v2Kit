@@ -76,7 +76,7 @@ public struct Message: Sendable, Equatable, Hashable {
         self.locale = locale
     }
 
-    // groupScoping, trailingSegmentTerminator and segmentTerminators take no part (see their docs).
+    // groupScoping, walkReadsOwnOrders, trailingSegmentTerminator and segmentTerminators take no part (see their docs).
     public static func == (lhs: Message, rhs: Message) -> Bool {
         lhs.version == rhs.version && lhs.encodingCharacters == rhs.encodingCharacters
             && lhs.segments == rhs.segments && lhs.characterEncoding == rhs.characterEncoding

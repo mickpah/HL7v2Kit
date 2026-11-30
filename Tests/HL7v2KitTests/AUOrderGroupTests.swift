@@ -116,6 +116,15 @@ struct AUOrderGroupTests {
         for version in [Version.v2_3, .v2_3_1, .v2_4, .v2_5_1, .v2_6, .v2_7_1, .v2_8_2, .v2_9, .v2_9_1] {
             #expect(try !governs("ORU_R01", version), "ORU_R01 v\(version.rawValue)")
         }
+        // The open order-detail slot ("OBR, etc.") of v2.3 and v2.3.1, and patient care.
+        for version in [Version.v2_3, .v2_3_1] {
+            for id in ["ORM_O01", "ORR_O02", "OSR_Q06"] {
+                #expect(try governs(id, version), "\(id) v\(version.rawValue)")
+            }
+        }
+        for version in [Version.v2_3, .v2_4, .v2_9_1] {
+            #expect(try governs("PPR_PC1", version), "PPR_PC1 v\(version.rawValue)")
+        }
         #expect(try !governs("ORM_O01", .v2_4) && !governs("ORM_O01", .v2_5_1) && !governs("OML_O21", .v2_5_1))
     }
 

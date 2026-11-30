@@ -374,8 +374,8 @@ public struct FieldProhibition: Sendable, Equatable, Hashable {
 /// consumers see the resolved `ValidationIssue` only.
 enum GroupScope: String, Sendable, Equatable, Hashable {
     /// ORC-headed group: back-walk to nearest ORC, forward-walk to next
-    /// ORC, or to a second OBR where the structure gives each ORC one OBR
-    /// (#68). Matches the ADR-008 `Message.associatedSegment` semantic
+    /// ORC; where the structure gives each ORC one OBR (#68), a second OBR
+    /// also ends one group and opens the next. Matches the ADR-008 `Message.associatedSegment` semantic
     /// (`Message.orcGroupRange(around:)`).
     case orcObxGroup
     /// OBR-headed group: back-walk to nearest OBR, forward-walk to next
