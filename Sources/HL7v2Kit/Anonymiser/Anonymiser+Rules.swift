@@ -137,6 +137,18 @@ extension Anonymiser {
             return keyed
                 ? setting(repetition, [0: id, 1: name.family, 2: name.given, 3: "", 10: ""])
                 : .components([id, name.family, name.given])
+        case .providerInComponent:
+            // Seeded from the subcomponents as an XCN's components, so under a key the provider maps as the
+            // same provider in an XCN does (OBR-32 as OBR-16).
+            guard let first = repetition.components.first,
+                  !keyed || first.subcomponents.contains(where: { !$0.value.isEmpty }) else { return repetition }
+            let pick = source.pick("provider", first.subcomponents.map(\.value).joined(separator: "^"), slot: i)
+            let name = syntheticName(salt: pick.salt &+ 100, slot: pick.slot)
+            let values = [syntheticProviderID(salt: pick.salt, slot: pick.slot), name.family, name.given, ""]
+            let subcomponents = keyed
+                ? first.subcomponents.enumerated().map { k, sub in k < 4 && !sub.value.isEmpty ? Subcomponent(values[k]) : sub }
+                : values.prefix(3).map { Subcomponent($0) }
+            return Repetition(components: [Component(subcomponents: subcomponents)] + repetition.components.dropFirst())
         case .date:
             // Components as text, so a subcomponent makes component 1 no DTM and TS.2 no code.
             let parts = repetition.components.map(Self.text), raw = parts.first ?? ""

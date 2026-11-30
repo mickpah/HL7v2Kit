@@ -22,6 +22,17 @@ The entries are condensed; the git history carries the detail.
   study, contracts, a product's lot). Organisations and locations (XON, PL, HD), free text,
   event dates and codes pass as before. Under a key, values stay linked: a newly covered field
   maps as the same value does elsewhere. (#67)
+- OBX-5 is anonymised by the type its OBX-2 names: a name, identifier, address, phone or
+  provider (XPN, CX, XAD, XTN, XCN and the rest above) takes that type's rule, where only text
+  and encapsulated data were replaced before. (#67)
+
+### Fixed
+
+- `Anonymiser` and `HL7v2KitAnonymise` wrote OBR-32 to OBR-35's replacement provider as
+  `id^family^given`, across the NDL's start and end date/time (v2.5.1 to v2.8.2) and the v2.3
+  and v2.4 CM's dates. The provider is now written into component 1's subcomponents, as the
+  type holds it, and the dates and point of care are kept. Under a key it maps as the same
+  provider in OBR-16 does. (#67)
 
 ## [3.41.0]
 

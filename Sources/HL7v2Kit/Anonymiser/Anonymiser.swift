@@ -27,7 +27,10 @@ import Foundation
 /// - Every field the message's version types as identifying, in every segment the version defines:
 ///   CX, DLN and CK as identifiers (the ID replaced); XPN as names; XAD as addresses; XTN as phone
 ///   numbers; XCN, PPN and CNN as providers; EI, PLN and AUI as an entity identifier (the ID
-///   replaced, its other components kept); and EIP as two. Under a key the same value maps alike in
+///   replaced, its other components kept); and EIP as two. An NDL, and the v2.3 and v2.4 CM whose
+///   component 1 is a CN (OBR-32 to OBR-35), holds the provider in component 1's subcomponents; its
+///   dates and point of care are kept. OBX-5 takes the rule of the type its OBX-2 names when that
+///   type identifies. Under a key the same value maps alike in
 ///   every field that holds it, so MRG-1 still matches PID-3, and a staff identifier the patient's
 ///   identifier when they are the same; under the tool's rule, only at the same repetition. A parent
 ///   or specimen reference names what the same number becomes elsewhere, at every repetition and
@@ -137,14 +140,24 @@ public struct Anonymiser: Sendable {
             switch id {
             case "MSH": replaceFacilities(&fields)
             case "NTE": redactComment(&fields)
-            case "OBX": redactObservationValue(&fields, valueType: segment.field(2)?.stringValue)
+            case "OBX":
+                redactObservationValue(&fields, valueType: segment.field(2)?.stringValue)
+                // An identifying value takes its type's rule, the type OBX-2 names (#67).
+                if let type = DataTypeGrammarTable.effectiveDataType(in: segment, field: 5, version: message.version),
+                   let rule = Self.typeRules[type] {
+                    apply(rule, to: &fields, at: 5, ts: false)
+                }
             default: break
             }
             for (index, rule) in rules {
                 let type = grammar[id]?.field(index)?.dataType
-                // A field the version types EIP (ORC-4 on v2.8.2) holds two EIs.
-                apply(rule == .entityIdentifier && type == "EIP" ? .entityIdentifierPair : rule,
-                      to: &fields, at: index, ts: type == "TS")
+                // A field the version types EIP (ORC-4 on v2.8.2) holds two EIs; one it types NDL, or a CM whose
+                // component 1 is a CN (OBR-32 to OBR-35 on v2.3 and v2.4), holds the provider in component 1.
+                let inComponent = type == "NDL" || type == "CM" && DataTypeGrammarTable.grammar(
+                    segment: id, field: index, version: message.version)?.components.first?.dataType == "CN"
+                let applied: Rule = rule == .entityIdentifier && type == "EIP" ? .entityIdentifierPair
+                    : rule == .provider && inComponent ? .providerInComponent : rule
+                apply(applied, to: &fields, at: index, ts: type == "TS")
             }
             // Re-hydrated as the path editor does, so a typed segment stays typed (#12).
             return SegmentRegistry.hydrate(UnknownSegment(segmentID: id, fields: fields))

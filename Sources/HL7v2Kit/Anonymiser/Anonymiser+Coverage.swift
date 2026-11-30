@@ -37,6 +37,10 @@ extension Anonymiser {
         case phone
         /// XCN: ID, family and given names.
         case provider
+        /// NDL, and the v2.3 and v2.4 CM whose component 1 is a CN (OBR-32 to OBR-35): the provider's ID,
+        /// family and given names replaced in component 1's subcomponents, as `provider` replaces an XCN's
+        /// components; the start and end date/time and the point of care kept (#67).
+        case providerInComponent
         /// Free text that identifies (a birth place, a device's lot or serial number, its brand, model,
         /// catalogue or software version, a certification code, a county, a military unit), a coded value
         /// about the person (GSP-5), a participating organisation (XON) or location (PL), or an employer or
@@ -137,7 +141,7 @@ extension Anonymiser {
         "XPN": .name, "XAD": .address, "XTN": .phone,
         "XCN": .provider, "PPN": .provider, "CNN": .provider,
         "EI": .entityIdentifier, "PLN": .entityIdentifier, "AUI": .entityIdentifier,
-        "EIP": .entityIdentifierPair,
+        "EIP": .entityIdentifierPair, "NDL": .providerInComponent,
     ]
 
     /// Fields of an identifying type that stay as read, each with its reason: they identify something
