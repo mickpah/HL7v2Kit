@@ -125,9 +125,11 @@ AU rules (the per-message acknowledgement of HL7au:000022.1), and reports a REF 
 other message (HL7au:000022.3). Example: `HL7au:000024.1`.
 
 **Field lengths the ADRM varies.** The ADRM's attribute tables print a LEN other than v2.4's for
-16 fields: MSH-10, MSH-12, MSH-27, PV1-10, PV1-21, AL1-1, AL1-5, OBR-2, OBR-3, OBR-9, OBX-18, ORC-2,
-ORC-3, ORC-4, RF1-6 and RF1-11. Under the profile the length check reads the ADRM's figure, so a
-250-character order number is clean and a five-digit AL1-1 is not. A breach is
+16 fields: MSH-10, MSH-12, PV1-10, PV1-21, AL1-1, AL1-5, OBR-2, OBR-3, OBR-9, OBX-5, OBX-18, ORC-2,
+ORC-3, ORC-4, RF1-6 and RF1-11, and one for MSH-27, which v2.4 does not have. Under the profile the
+length check reads the ADRM's figure, so a 250-character order number is clean and a five-digit
+AL1-1 is not. OBX-5's is "16 MB" (p 235), read as 16,777,216 characters, the figure HL7au:000019
+gives for 16 MB (p 439). A breach is
 ``IssueCode/fieldLengthOutOfRange(length:actual:)`` naming the ADRM length, at
 ``ValidationOptions/fieldLengthSeverity``. MSH-27 Security Handling Instructions, which the ADRM
 pre-adopts from v2.9, is validated under the AU locale as CWE, optional and repeating; the v2.4
@@ -189,7 +191,10 @@ The read and the validator are not the same thing, in two ways.
 - **A usage statement is the only kind the read applies.** The profile also enforces statements
   that a field should not be valued (OBR-26 and OBR-29 in orders, results and referrals; ORC-24
   in referrals), and the table's X on OBR-5 and OBR-6, both struck through and deprecated
-  (pp 207, 213), in every ADRM message that carries OBR.
+  (pp 207, 213), in every ADRM message that carries OBR. Because OBR-29 is "Not used in
+  Australian messages" (p 229), the base v2.4 requirement on it for a child order (ORC-1 `CH`
+  with ORC-8 empty) is lifted in orders, results and referrals; ORC-8 keeps its requirement,
+  which the ADRM repeats (§5.4.1.8, p 295).
   Those are not usage codes, so the read keeps the table's code for them (OBR-26 reads O) while
   the validator warns when one is valued.
 - **The table read is what the document prints, which is more than the validator checks.** Of the
@@ -207,7 +212,9 @@ The read and the validator are not the same thing, in two ways.
   sent (p 210); OBR-16 when the associated ORC-12 does not carry the ordering provider, or an
   ORU has no ORC for the OBR, and ORC-12 when the associated OBR-16 does not, in orders and
   results (p 223); PRD-2 on the PRD that addresses a referral (p 331). Elsewhere they read C.
-  The other cells are read and not checked.
+  Two cells carry no rule, by reading the print: ORC-8, printed O, keeps the base child-order
+  requirement the ADRM's own definition states (p 295); and PV2-39 has no code printed, which
+  the ADRM does not define (Table 1-1, pp 11-12), so the base O stands and the read gives `nil`.
 
 ## Coverage
 
@@ -234,6 +241,10 @@ for 263 points, reconciled with the shipped state) classes every point:
 - **Terminology halves.** HL7au:000034.1/.2 skip a public system outside the printed Table 0396
   and a local system spelt other than `L` or `99zzz`. The presence halves of 00044.1.1, 00044.3.1
   and 00044.7.1 ship; whether the identifier is valid for its scheme does not.
+- **The ordering provider in both places.** OBR-16 and ORC-12 are checked for presence (one of
+  them must carry the provider, p 223); "If both ... are valued, then both must contain the
+  same value" is not checked yet: the condition language compares a field with a value, not
+  with another field.
 - **Other halves.** OBR-24 "appropriate for the content" (000032.2), RTF "same content" as its
   sibling (000008.3.2), the Z message code leg of 000020, and uniqueness across messages
   (00044.3.1) are judgements or state no single message carries.

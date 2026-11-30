@@ -214,4 +214,37 @@ struct AUAttributeTableCellTests {
         #expect(Self.cited(Self.au.validate(author).issues, "ADRM-prose:P-22").isEmpty)
         #expect(Self.cited(Self.au.validate(response).issues, "ADRM-prose:P-22").isEmpty)
     }
+
+    // MARK: - OBR-29, OBX-5 (P06-4)
+
+    @Test("Under AU a child order does not need OBR-29, which the ADRM does not use (p 229); ORC-8 keeps its rule")
+    func parentNotUsed() throws {
+        let child = try Self.message("ORM^O01", ["PID|1", "ORC|CH|P1||||||||||D1", "OBR||P1" + String(repeating: "|", count: 14) + "D1"])
+        func missing(_ validator: Validator, _ segment: String, _ field: Int) -> Int {
+            validator.validate(child).issues.filter { $0.code == .conditionalFieldMissing
+                && $0.location.segmentID == segment && $0.location.fieldIndex == field }.count
+        }
+        let base = Validator(locale: .international)
+        #expect(missing(base, "OBR", 29) == 1 && missing(base, "ORC", 8) == 1)
+        #expect(missing(Self.au, "OBR", 29) == 0)
+        #expect(missing(Self.au, "ORC", 8) == 1)
+    }
+
+    @Test("OBX-5 may hold up to 16 MB, 16,777,216 characters, under AU (p 235)")
+    func observationValueLength() throws {
+        func result(_ count: Int) throws -> Message {
+            try Self.message("ORU^R01", ["PID|1", "OBR|1|P1", "OBX|1|ST|C^Code^L||" + String(repeating: "a", count: count)])
+        }
+        func overLength(_ message: Message) -> [ValidationIssue] {
+            Self.au.validate(message).issues.filter {
+                if case .fieldLengthOutOfRange = $0.code { return $0.location.segmentID == "OBX" && $0.location.fieldIndex == 5 }
+                return false
+            }
+        }
+        // The boundary itself is pinned by `megabytes()` on a smaller field.
+        #expect(Profile.auADRM2021.fieldOverrides.first { $0.segmentID == "OBX" && $0.fieldIndex == 5 }?.length == "16 MB")
+        let found = overLength(try result(16_777_217))
+        #expect(found.count == 1 && found.first?.message.contains("16 MB") == true)
+        #expect(found.first?.severity == ValidationOptions.default.fieldLengthSeverity)
+    }
 }

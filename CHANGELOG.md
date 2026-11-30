@@ -35,6 +35,15 @@ The entries are condensed; the git history carries the detail.
     which run every fixture under it), PV1-10 is reported on the international ADT A01
     messages that leave it empty, and OBR-16 and ORC-12 on the international ORU messages that
     carry neither. The Getting Started sample draws one more error (OBR-16, an ORU with no ORC).
+  - The base v2.4 requirement on OBR-29 for a child order (ORC-1 `CH`, ORC-8 empty) is lifted
+    in ORM, ORU and REF, since the ADRM does not use the field (p 229); a valued OBR-29 still
+    draws its warning, and ORC-8 keeps its requirement (p 295). A child order without either
+    parent field now draws one finding (ORC-8), not two.
+  - OBX-5 may hold up to 16 MB (p 235), read as 16,777,216 characters (HL7au:000019, p 439);
+    a longer value draws `fieldLengthOutOfRange` at `fieldLengthSeverity`.
+  - ORC-8 and PV2-39 are ruled out against the print (the ADRM's own ORC-8 definition keeps
+    the base rule; PV2-39 prints no code), and OBR-16 / ORC-12 "both must contain the same
+    value" (p 223) is documented as not yet checked.
   - The read of PV1-1, RF1-1 and RF1-7 is unchanged: the table's cell and page.
   - The three referral fixtures now carry an RF1-7 Effective Date.
 

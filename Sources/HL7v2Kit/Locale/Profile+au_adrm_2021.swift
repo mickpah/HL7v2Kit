@@ -757,11 +757,14 @@ extension Profile {
             // OBR-26's mechanism and scope exactly (unconditional on the
             // base requiredness — never negating a base "required when"
             // condition, per this file's general rule — so on a
-            // v2.3-v2.6 child order sent without ORC-8 this AU warning
-            // and the base conditionally-required check now both fire on
-            // the same field at once; that double-bind is accepted, not
-            // re-engineered away, per G7). See task-P4-32-report.md for
-            // the full weighing. Not double-reported against
+            // v2.3-v2.6 child order sent without ORC-8 the AU warning (on
+            // a valued OBR-29) and the base requirement (on an empty one)
+            // left it no conformant value). #65 resolves that double bind
+            // (owner ruling, 30 Nov 2026): the base requirement is lifted
+            // under the profile in the same messages, as the ADRM does not
+            // use the field, and ORC-8 keeps its base rule, which the ADRM
+            // repeats (§5.4.1.8, p. 295; the PA/CH note, pp. 286-287). See
+            // task-P4-32-report.md for the G7 weighing. Not double-reported against
             // HL7au:00060.4 (P4-31): `FullPredicateConditions.generated`
             // marks only `2.4|OBX-2`; OBR-29 carries no full-predicate
             // marking, so `checkFullPredicateConditional` never visits
@@ -770,6 +773,7 @@ extension Profile {
             FieldOverride(
                 segmentID: "OBR",
                 fieldIndex: 29,
+                condition: "messageCode in (ORM, ORU, REF)",
                 prohibitions: [
                     ProfileFieldProhibition(
                         condition: "messageCode in (ORM, ORU, REF)",
@@ -777,7 +781,8 @@ extension Profile {
                         specCitation: "ADRM-prose:P-13 — OBR-29 (Parent) should not be valued in Australian messages; use the OBX-4 Sub-ID to link results instead; AU ADRM-2021 §4.4.1.29 p. 229"
                     ),
                 ],
-                specCitation: "ADRM-prose:P-13 — OBR-29 not used in Australia (decision G7; conflicts with the base child-order requirement, accepted)"
+                specCitation: "ADRM-prose:P-13 — OBR-29 not used in Australia (decision G7)",
+                liftsBaseCondition: "ADRM-prose:P-13 — OBR-29 (Parent) is not used in Australian messages, so the base child-order requirement does not apply; AU ADRM-2021 §4.4.1.29 p. 229"
             ),
             FieldOverride(
                 segmentID: "ORC",
@@ -961,7 +966,14 @@ extension Profile {
                 // other than with the HL7 null while OBX-11 = O. The rule is
                 // base text (HL7 v2.4 §7.4.2.11), so since P4-26 the base
                 // OBX-5 grammar enforces it on every locale; no AU duplicate.
-                specCitation: "HL7au:000034.1 — public-before-local coding-system precedence on coded OBX-5 values"
+                specCitation: "HL7au:000034.1 — public-before-local coding-system precedence on coded OBX-5 values",
+                // #65: "The field length of OBX-5 is a variable number of characters to a maximum of
+                // up to 16 MB, though specific trading partner agreements may agree to other maximum
+                // sizes." (footnote †, p. 236). 16 MB is 16,777,216 (HL7au:000019, p. 439). The v2.4
+                // cell `*` asserts none. Lengths are recommendations (p. 10), so the finding takes
+                // ``ValidationOptions/fieldLengthSeverity``, a warning by default.
+                length: "16 MB",
+                lengthCitation: "AU ADRM-2021 OBX attribute table p. 235, LEN 16 MB†; p. 236: \"The field length of OBX-5 is a variable number of characters to a maximum of up to 16 MB\"; 16 MB = 16,777,216 (HL7au:000019, p. 439)"
             ),
             // M6-B-1 — HL7au:00104.7.0 (r3): "PRD-7 must have at least
             // 1 repeat (for providers receiving electronic
@@ -1170,9 +1182,8 @@ extension Profile {
             // no other AU rule (MSH-12, OBR-2/3 and ORC-2/3/4 carry theirs on
             // the overrides above). Swept over every attribute table the ADRM
             // prints; the full list is in the permanent-limitations register,
-            // section B. OBX-5 ("16 MB", p. 235) is not listed: the v2.4 cell
-            // `*` asserts no maximum, and the ADRM lets trading partners agree
-            // other sizes. MSH-27 (LEN 250, p. 38) follows, with the grammar extension that
+            // section B. OBX-5 ("16 MB", p. 235) carries its maximum on its own
+            // override above (#65). MSH-27 (LEN 250, p. 38) follows, with the grammar extension that
             // pre-adopts the field (P00 S4-2).
             FieldOverride(
                 segmentID: "MSH",

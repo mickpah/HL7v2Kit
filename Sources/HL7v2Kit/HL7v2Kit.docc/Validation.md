@@ -298,7 +298,8 @@ The condition on ``FieldGrammar/condition`` is a short string. In outline:
              | "anyRepeat(" <fieldref> ")" <predicate> | "noRepeat(" <fieldref> ")" <predicate>
 <referent>  := <segmentID>-<field>[.<component>[.<subcomponent>]]
              | "previousSegment(" <ID> ")." <fieldref> | "associatedSegment(" <ID> ")." <fieldref>
-             | "nextSegmentID(" <ID>|... ")" | "messageCode" | "messageStructure" | "triggerEvent"
+             | "nextSegmentID(" <ID>|... ")" | "count(" <segmentID> ")"
+             | "messageCode" | "messageStructure" | "triggerEvent"
 <predicate> := "populated" | "empty" | "= v" | "!= v" | "> n" | "startsWith v" | "not startsWith v"
              | "in (...)" | "not in (...)"
 ```
@@ -308,6 +309,7 @@ For example, `PID-37 populated` on PID-36 (v2.4 to v2.7.1): breed is required wh
 - **Cross-segment references** resolve against the message, scoped to the matched group occurrence where the structure check supplies one (<doc:#Message-structures>). A referent that does not resolve makes the atom unknown.
 - **`populated` and `empty`** use the required-field rule (any subcomponent non-empty).
 - **`=` and `!=`** compare the first subcomponent of the first component of the first repetition.
+- **`count(<segmentID>)`** is the number of segments of that ID in the message, compared with `> n` or `= v` (the AU profile's OBR-1: `count(OBR) > 1`).
 - **`anyRepeat` and `noRepeat`** apply the predicate to each repetition. `anyRepeat(X) != v` judges populated repetitions only, as `not in` does, so an empty repetition (`""~`) changes nothing.
 - **Three-state evaluation.** True, false or unknown, with Kleene AND and OR; a rule fires only on a definite true, so a malformed or unresolvable atom never makes an accepted message non-conformant.
 
