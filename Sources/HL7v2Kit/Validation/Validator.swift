@@ -63,7 +63,7 @@ public struct Validator: Sendable {
         let declared = message.declaring(message.version.grammarVersion)
         // P8b-17 (ADR-019): group spans, or the fallback, for the
         // group-dependent predicates, whatever messageStructureSeverity is.
-        let message = declared.scoped(groupScoping(for: declared))
+        let message = scoped(declared)
         var segmentOccurrence: [String: Int] = [:]
         // v0.11-S3 (ADR-010 Extension 2): dedupe fired cardinality
         // violations by (scope, groupHeadIndex, rule identity) so a

@@ -5,7 +5,8 @@
 /// The group a group-dependent predicate reads: the matched structure's group
 /// spans, the ORC walk, or the ORC walk with the former message-code gate.
 enum GroupScoping: Sendable {
-    /// `Message.orcGroupRange(around:)`: from the most recent ORC to the next.
+    /// `Message.orcGroupRange(around:)`: from the most recent ORC to the next,
+    /// or to a second OBR where the structure gives each ORC one OBR (#68).
     case walk
     /// The group instances of a clean structure match.
     case spans(GroupSpanIndex)
@@ -299,6 +300,41 @@ struct ScopeLookup {
             case .segment(let id, _, _): result.insert(id)
             case .choice(.none, _, _, let alternatives): result.formUnion(inside(alternatives))
             default: if !pairing(child) { result.formUnion(inside(child.children)) }
+            }
+        }
+    }
+}
+
+extension MessageStructure {
+    /// True when one ORC can govern several OBRs (#68): a group whose own level holds ORC also
+    /// holds OBR below a repeat, outside any nested group with an ORC of its own, as v2.7.1 CCR_I16
+    /// prints `CLINICAL_ORDER { ORC ... {CLINICAL_ORDER_DETAIL { <OBR|RXO|ODS|PR1> ... }} }`.
+    /// Where it is false, an OBR with no ORC before it in its own order group has none.
+    var orcGovernsSeveralOBRs: Bool { Self.governsSeveral(elements) }
+
+    private static func governsSeveral(_ elements: [StructureElement]) -> Bool {
+        if holdsORC(elements), repeatsOBR(elements, repeated: false) { return true }
+        return elements.contains { governsSeveral($0.children) }
+    }
+
+    // ORC at this level: directly, or in a group or choice that cannot repeat.
+    private static func holdsORC(_ elements: [StructureElement]) -> Bool {
+        elements.contains { element in
+            if case .segment(let id, _, _) = element { return id == "ORC" }
+            return element.max == 1 && holdsORC(element.children)
+        }
+    }
+
+    // OBR below a repeat, outside any nested group with an ORC of its own. An open slot, printed
+    // "OBR, etc.", may hold it.
+    private static func repeatsOBR(_ elements: [StructureElement], repeated: Bool) -> Bool {
+        elements.contains { element in
+            let below = repeated || element.max != 1
+            switch element {
+            case .segment(let id, _, _): return id == "OBR" && below
+            case .slot: return below
+            case .group(_, _, _, let nested): return !holdsORC(nested) && repeatsOBR(nested, repeated: below)
+            default: return repeatsOBR(element.children, repeated: below)
             }
         }
     }

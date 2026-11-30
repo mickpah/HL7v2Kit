@@ -58,6 +58,10 @@ public struct Message: Sendable, Equatable, Hashable {
     /// Validator sets it on its own copy; it takes no part in equality.
     var groupScoping: GroupScoping = .walk
 
+    /// Without spans, whether the walk ends an order group at a second OBR: set by the Validator
+    /// when the message's structure gives each ORC one OBR (#68). Takes no part in equality.
+    var walkReadsOwnOrders = false
+
     public init(
         version: Version,
         encodingCharacters: EncodingCharacters,
@@ -219,10 +223,10 @@ public struct Message: Sendable, Equatable, Hashable {
     /// scope (`GroupSpanIndex.context(around:of:for:)`): the extended own
     /// level of an enclosing group, or inside the anchor's own group, never
     /// a repeating sibling group or a nested pairing group. Otherwise it is
-    /// the order group `orcGroupRange(around:)` walks: opened by an ORC, or by
-    /// a second OBR with no ORC between (#68), and ended by the next of
-    /// either. The first segment of `id` within that range, excluding
-    /// `fromIndex` itself, is the associated peer.
+    /// the group `orcGroupRange(around:)` walks: from the most recent ORC to the
+    /// next, or, where the structure gives each ORC one OBR, to a second OBR,
+    /// which opens a group of its own (#68). The first segment of `id` within
+    /// that range, excluding `fromIndex` itself, is the associated peer.
     ///
     /// Returns `nil` when no match is found in the group — fail-safe
     /// for the predicate evaluator per ADR-008's invariant ("a malformed
@@ -244,10 +248,10 @@ public struct Message: Sendable, Equatable, Hashable {
         return range.first { $0 != fromIndex && segments[$0].segmentID == id }
     }
 
-    /// The order group range around `index`: a group opens at an ORC, or at
-    /// an OBR when its group already holds one, as `{[ORC] OBR ...}` defines
-    /// (#68); before the first, the degenerate prefix group from the start of
-    /// the message. Shared by `associatedSegment(_:fromIndex:)` and the
+    /// The order group range around `index`: a group opens at an ORC and, when
+    /// `walkReadsOwnOrders` is set, at an OBR when its group already holds one,
+    /// as `{[ORC] OBR ...}` defines (#68); before the first, the degenerate
+    /// prefix group from the start of the message. Shared by `associatedSegment(_:fromIndex:)` and the
     /// Validator's group-scope cardinality resolution so the two group
     /// definitions cannot drift. Callers guarantee `index` is in bounds.
     func orcGroupRange(around index: Int) -> Range<Int> {
@@ -260,7 +264,7 @@ public struct Message: Sendable, Equatable, Hashable {
         for i in start..<segments.count {
             let id = segments[i].segmentID
             if i > start && id == "ORC" { return groupHead..<i }
-            guard id == "OBR" else { continue }
+            guard id == "OBR", walkReadsOwnOrders else { continue }
             if holdsOBR {
                 if i > index { return groupHead..<i }
                 groupHead = i

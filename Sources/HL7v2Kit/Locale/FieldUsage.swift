@@ -184,7 +184,7 @@ extension HL7Locale {
             let validator = Validator(locale: self)
             // The validator's own reading of groups (P8b-17), so the read and the validator agree (#65).
             let declared = message.declaring(message.version.grammarVersion)
-            let scoped = declared.scoped(validator.groupScoping(for: declared))
+            let scoped = validator.scoped(declared)
             let gate = override.condition ?? ""
             let applies = gate.isEmpty || validator.conditionTriggers(
                 gate, in: segment, segmentIndex: index, message: scoped, currentSegmentID: path.segmentID)

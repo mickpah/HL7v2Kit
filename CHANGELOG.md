@@ -13,12 +13,15 @@ The entries are condensed; the git history carries the detail.
 - **Validation output changes where a message has no group spans.** The ORC walk, which reads
   a message's groups when its structure does not match cleanly or its parses disagree (as
   ORU_R01's optional PATIENT group makes them for `ORC OBR OBX OBR OBX`), read an ORC as the
-  ORC of every OBR up to the next ORC. An ORC now belongs to its own order group only, as
-  `{[ORC] OBR ...}` defines and as the group spans already read it: an OBR that follows another
-  OBR with no ORC between has none, and the OBX, NTE and other segments after it take it, not
-  the first, as their OBR. In such an ORU the second OBR's `ORC absent` legs hold, so
-  its OBR-2 and OBR-3 are required, and under `HL7Locale.auLocalisation` its OBR-16 must carry
-  the ordering provider (p 223). (#68)
+  ORC of every OBR up to the next ORC. Where the message's structure gives each ORC one OBR
+  (`{[ORC] OBR ...}`: ORU, ORM from v2.4, OML and the like), an OBR that follows another OBR
+  with no ORC between now has none, and the OBX, NTE and other segments after it take it, not
+  the first, as their OBR, as the group spans read them. Where one ORC governs several OBRs (the
+  open order-detail slot of v2.3 and v2.3.1 ORM, ORR and OSR; the patient-care messages; CCR,
+  CCI, CCM, CCU and CQU from v2.7.1), or no structure resolves, the walk reads as before. In
+  such an ORU the second OBR's `ORC absent` conditions hold, so its order numbers (OBR-2,
+  OBR-3) are checked as the version's conditions say, and under `HL7Locale.auLocalisation` its
+  OBR-16 must carry the ordering provider (p 223). (#68)
 
 ### Fixed
 

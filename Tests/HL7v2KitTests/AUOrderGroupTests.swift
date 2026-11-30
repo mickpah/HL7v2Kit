@@ -56,8 +56,8 @@ struct AUOrderGroupTests {
 
     @Test("Without spans, the second OBR and its OBX have no ORC; the first group keeps its own")
     func walkOwnGroup() throws {
-        let message = try Self.twoGroups()
-        guard case .walk = Self.au.groupScoping(for: message) else {
+        let message = Self.au.scoped(try Self.twoGroups())
+        guard case .walk = message.groupScoping else {
             Issue.record("expected the walk: ORU_R01's optional PATIENT makes the parses disagree")
             return
         }
@@ -80,27 +80,68 @@ struct AUOrderGroupTests {
 
     @Test("An ORC before each OBR, and an order with one OBR, read as before")
     func ownGroupUnchanged() throws {
-        let each = try Self.message("ORU^R01", ["PID|1", "ORC|RE|P1", "OBR|1|P1", "OBX|1|ST|C^Code^L||x",
-                                                "ORC|RE|P2", "OBR|2|P2", "OBX|1|ST|C^Code^L||y"])
+        let each = Self.au.scoped(try Self.message("ORU^R01", ["PID|1", "ORC|RE|P1", "OBR|1|P1", "OBX|1|ST|C^Code^L||x",
+                                                "ORC|RE|P2", "OBR|2|P2", "OBX|1|ST|C^Code^L||y"]))
         #expect(each.associatedIndex("ORC", fromIndex: 6) == 5 && each.associatedIndex("ORC", fromIndex: 7) == 5)
         #expect(each.associatedIndex("ORC", fromIndex: 3) == 2 && each.associatedIndex("ORC", fromIndex: 4) == 2)
-        let order = try Self.message("ORM^O01", ["PID|1"] + Self.order("D1^SMITH^JANE", "D1^SMITH^JANE") + ["NTE|1||n"])
+        let order = Self.au.scoped(try Self.message("ORM^O01", ["PID|1"] + Self.order("D1^SMITH^JANE", "D1^SMITH^JANE") + ["NTE|1||n"]))
         #expect(order.associatedIndex("ORC", fromIndex: 3) == 2 && order.associatedIndex("ORC", fromIndex: 4) == 2)
     }
 
     @Test("Without spans, an OBX's OBR is its own order group's, with or without an ORC")
     func walkOwnOBR() throws {
-        let message = try Self.twoGroups()
-        guard case .walk = Self.au.groupScoping(for: message) else { Issue.record("expected the walk"); return }
+        let message = Self.au.scoped(try Self.twoGroups())
+        guard case .walk = message.groupScoping else { Issue.record("expected the walk"); return }
         #expect(message.associatedIndex("OBR", fromIndex: 7) == 6)
         #expect(message.associatedIndex("OBR", fromIndex: 5) == 4)
         // 0 MSH, 1 PID, 2 PV1, 3 OBR, 4 OBX, 5 OBR, 6 OBX: no ORC at all.
-        let bare = try Self.message("ORU^R01", ["PID|1", "PV1|1|O", "OBR|1|P1", "OBX|1|ST|C^Code^L||x",
-                                                "OBR|2|P2", "OBX|1|ST|C^Code^L||y"])
-        guard case .walk = Self.au.groupScoping(for: bare) else { Issue.record("expected the walk"); return }
+        let bare = Self.au.scoped(try Self.message("ORU^R01", ["PID|1", "PV1|1|O", "OBR|1|P1", "OBX|1|ST|C^Code^L||x",
+                                                               "OBR|2|P2", "OBX|1|ST|C^Code^L||y"]))
+        guard case .walk = bare.groupScoping else { Issue.record("expected the walk"); return }
         #expect(bare.associatedIndex("OBR", fromIndex: 6) == 5 && bare.associatedIndex("OBR", fromIndex: 4) == 3)
         #expect(bare.associatedIndex("OBR", fromIndex: 1) == 3)
         #expect(bare.associatedIndex("ORC", fromIndex: 5) == nil)
+    }
+
+    @Test("An ORC governs several OBRs where a repeat below it holds OBR without an ORC of its own")
+    func governingStructures() throws {
+        func governs(_ id: String, _ version: Version) throws -> Bool {
+            try #require(MessageStructureTable.structure(id, version: version)).orcGovernsSeveralOBRs
+        }
+        for version in [Version.v2_7_1, .v2_8_2, .v2_9, .v2_9_1] {
+            for id in ["CCR_I16", "CCI_I22", "CCM_I21", "CCU_I20", "CQU_I19"] {
+                #expect(try governs(id, version), "\(id) v\(version.rawValue)")
+            }
+        }
+        for version in [Version.v2_3, .v2_3_1, .v2_4, .v2_5_1, .v2_6, .v2_7_1, .v2_8_2, .v2_9, .v2_9_1] {
+            #expect(try !governs("ORU_R01", version), "ORU_R01 v\(version.rawValue)")
+        }
+        #expect(try !governs("ORM_O01", .v2_4) && !governs("ORM_O01", .v2_5_1) && !governs("OML_O21", .v2_5_1))
+    }
+
+    @Test("Without spans, a CCR's ORC governs each OBR of its order, as the structure prints and the spans read")
+    func walkGoverningORC() throws {
+        // 0 MSH, 1 RF1, 2 PRD, 3 ORC, 4 OBR, 5 OBR, 6 PID, 7 PV1, 8 EVN: the EVN deviates, so the walk applies.
+        let lines = ["RF1|A", "PRD|RP", "ORC|NW", "OBR|1|PON1", "OBR|2", "PID|1", "PV1|1|O"]
+        let deviating = Validator().scoped(try Self.message("CCR^I16^CCR_I16", lines + ["EVN|A01"], version: "2.7.1"))
+        guard case .walk = deviating.groupScoping else { Issue.record("expected the walk"); return }
+        #expect(deviating.associatedIndex("ORC", fromIndex: 5) == 3 && deviating.associatedIndex("ORC", fromIndex: 4) == 3)
+        let clean = try Self.message("CCR^I16^CCR_I16", lines, version: "2.7.1")
+        func numbers(_ message: Message) -> [String] {
+            Validator().validate(message).issues
+                .filter { $0.code == .conditionalFieldMissing && $0.location.segmentID == "OBR" && [2, 3].contains($0.location.fieldIndex ?? 0) }
+                .map(\.location.pathDescription)
+        }
+        #expect(numbers(clean) == ["OBR[2]-2", "OBR[2]-3"])
+        #expect(numbers(try Self.message("CCR^I16^CCR_I16", lines + ["EVN|A01"], version: "2.7.1")) == numbers(clean))
+    }
+
+    @Test("Without a structure to read, the walk keeps an ORC over every OBR up to the next ORC")
+    func walkWithoutStructure() throws {
+        let unknown = Self.au.scoped(try Self.message("ZZZ^Z99", ["PID|1", "ORC|RE|P1", "OBR|1|P1", "OBX|1|ST|C^Code^L||x",
+                                                                  "OBR|2|P2", "OBX|1|ST|C^Code^L||y"]))
+        guard case .walk = unknown.groupScoping else { Issue.record("expected the walk"); return }
+        #expect(unknown.associatedIndex("ORC", fromIndex: 5) == 2 && unknown.associatedIndex("OBR", fromIndex: 6) == 3)
     }
 
     @Test("With spans, the second OBR's order group has no ORC either")

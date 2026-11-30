@@ -1107,11 +1107,12 @@ and the Appendix 8 simplified REF variant completed the AU profile structures (S
 ORC, as printed, so RXO, ODS or ODT there is a 00060.1 finding as RQD and RQ1 are; ORM_O01 keeps
 the p 280 replacement, and HL7au:00060.1 has no residual left.
 
-**Amended (P08, #68):** the ORC walk's order group opens at an ORC, or at an OBR when its group
-already holds one, as `{[ORC] OBR ...}` defines; it ran from one ORC to the next. So without spans
-an OBR with no ORC of its own has none, and the segments after it take it as their OBR, as the
-spans read them. ORU_R01's optional PATIENT group makes the parses of `ORC OBR OBX OBR OBX`
-disagree, so that shape takes the walk.
+**Amended (P08, #68):** where the message's structure gives each ORC one OBR (`{[ORC] OBR ...}`),
+the ORC walk's order group also opens at a second OBR, so without spans an OBR with no ORC of its
+own has none, and the segments after it take it as their OBR, as the spans read them. Where one ORC
+governs several OBRs (a repeat below it holds OBR, or an open order-detail slot), or no structure
+resolves, the walk runs from one ORC to the next, as before. ORU_R01's optional PATIENT group makes
+the parses of `ORC OBR OBX OBR OBX` disagree, so that shape takes the walk.
 
 ## ADR-020 Composite views and version-union accessors
 

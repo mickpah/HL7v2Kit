@@ -47,6 +47,16 @@ extension Validator {
         return Self.fallbackScoping(version: message.version.grammarVersion, messageCode: message.messageCode)
     }
 
+    /// `message` as group-dependent predicates read it: its scoping and, without spans, whether
+    /// the walk ends an order group at a second OBR, which it does when the message's structure
+    /// gives each ORC one OBR and not when it gives one ORC several or no structure resolves (#68).
+    func scoped(_ message: Message) -> Message {
+        var copy = message.scoped(groupScoping(for: message))
+        if case .spans = copy.groupScoping { return copy }
+        copy.walkReadsOwnOrders = resolveStructure(message, severity: .info).structure.map { !$0.orcGovernsSeveralOBRs } ?? false
+        return copy
+    }
+
     /// Without spans: the former gate for a formerly gated message code, the
     /// ORC walk for every other. The gate leg `messageCode not in (...)` held
     /// only for a populated code outside the list, so an empty MSH-9.1 keeps
