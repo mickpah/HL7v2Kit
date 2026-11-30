@@ -35,7 +35,8 @@ The entries are condensed; the git history carries the detail.
 - OBX-5 is anonymised by the type its OBX-2 names: a name, identifier, address, phone or
   provider (XPN, CX, XAD, XTN, XCN and the rest above, and the older PN, CN, AD and TN) takes
   that type's rule, and a family name (FN) or street address (SAD) becomes `[REDACTED]`, where
-  only text and encapsulated data were replaced before. An OBX-2 in lower case is read too. (#67)
+  only text and encapsulated data were replaced before. An OBX-2 in lower case or padded with
+  blanks is read too, for free text as well: a padded `TX ` let OBX-5 pass before. (#67)
 - The HL7 null `""` in a covered field stays the null; it was replaced by a synthetic value
   everywhere but in dates. (#67)
 

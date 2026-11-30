@@ -114,12 +114,16 @@ struct AnonymiserTypeCoverageTests {
     @Test("OBR-32 written as an XCN, or withdrawn on v2.9.1, is still replaced whole where it holds names", arguments: [true, false])
     func intervalProviderByShape(keyed: Bool) throws {
         let pad = String(repeating: "|", count: 30)
-        let asXCN = try Self.anonymised(Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1" + pad + "12345^SMITH^JOHN\r", keyed: keyed)
-        let text = asXCN.wireText(at: try Path("OBR-32")) ?? ""
-        #expect(!text.contains("SMITH") && !text.contains("JOHN") && !text.contains("12345"), "keyed \(keyed): \(text)")
+        for version in [Version.v2_5_1, .v2_9_1] {
+            let asXCN = try Self.anonymised(Self.header(version) + "\rPID|1\rOBR|1|P1" + pad + "12345^SMITH^JOHN\r", keyed: keyed)
+            let text = asXCN.wireText(at: try Path("OBR-32")) ?? ""
+            #expect(!text.contains("SMITH") && !text.contains("JOHN") && !text.contains("12345"),
+                    "\(version.rawValue) keyed \(keyed): \(text)")
+        }
         let withdrawn = try Self.anonymised(Self.header(.v2_9_1) + "\rPID|1\rOBR|1|P1" + pad + "ID1&SMITH&JOHN^20240101^20240102\r",
                                             keyed: keyed)
-        #expect(withdrawn.wireText(at: try Path("OBR-32.1")).map { !$0.contains("SMITH") && $0.contains("&") } == true)
+        let name = withdrawn.wireText(at: try Path("OBR-32.1")) ?? ""
+        #expect(!name.contains("SMITH") && !name.contains("JOHN") && !name.contains("ID1") && name.contains("&"), "keyed \(keyed): \(name)")
         #expect(withdrawn["OBR-32.2"] == "20240101" && withdrawn["OBR-32.3"] == "20240102")
     }
 
@@ -130,6 +134,15 @@ struct AnonymiserTypeCoverageTests {
             let wire = Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1\rOBX|1|\(type)|C^Code^L||\(value)\r"
             let text = try Self.anonymised(wire, keyed: keyed).wireText(at: try Path("OBX-5")) ?? ""
             #expect(!text.contains("MKR") && !text.isEmpty, "\(type) keyed \(keyed): \(text)")
+        }
+    }
+
+    @Test("Free-text OBX-5 is redacted whatever the case or padding of its OBX-2", arguments: [true, false])
+    func observationTextPadded(keyed: Bool) throws {
+        for type in ["TX ", "tx", " ST", "ft"] {
+            let wire = Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1\rOBX|1|\(type)|C^Code^L||MKRTEXT\r"
+            let text = try Self.anonymised(wire, keyed: keyed).wireText(at: try Path("OBX-5")) ?? ""
+            #expect(text == "[REDACTED]", "'\(type)' keyed \(keyed): \(text)")
         }
     }
 

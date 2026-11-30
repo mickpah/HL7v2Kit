@@ -151,10 +151,11 @@ public struct Anonymiser: Sendable {
             case "MSH": replaceFacilities(&fields)
             case "NTE": redactComment(&fields)
             case "OBX":
-                redactObservationValue(&fields, valueType: segment.field(2)?.stringValue)
-                // An identifying value takes its type's rule, the type OBX-2 names (#67), read as the version
-                // reads it or, failing that, upper-cased and trimmed, so a lower-case code does not pass.
+                // OBX-2 upper-cased and trimmed, so a padded or lower-case code does not let a value pass (#67).
                 let named = segment.field(2)?.stringValue?.trimmingCharacters(in: .whitespaces).uppercased()
+                redactObservationValue(&fields, valueType: named)
+                // An identifying value takes its type's rule, the type OBX-2 names, read as the version reads it
+                // or, failing that, as written.
                 if let type = DataTypeGrammarTable.effectiveDataType(in: segment, field: 5, version: message.version) ?? named,
                    let rule = Self.typeRules[type] {
                     apply(rule, to: &fields, at: 5, ts: false, inComponent: type == "NDL")
