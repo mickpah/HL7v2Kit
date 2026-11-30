@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.42.0]
+
 ### Added
 
 - `CharacterEncoding.decode(_:)`, `encode(_:)` and `encodes(_:)` are public, their behaviour
