@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.39.0]
+
 ### Added
 
 - `SegmentTerminator` and `Message.segmentTerminators`: the terminator that ended each segment
