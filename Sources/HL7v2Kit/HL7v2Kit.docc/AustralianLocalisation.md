@@ -217,7 +217,8 @@ The read and the validator are not the same thing, in two ways.
   PV1-9 in an ORU sent by a messaging service (``ValidationOptions/auMessagingService``, p 76);
   PV1-10 for trigger events A01, A02, A05, A14 and A15 (p 80); OBR-1 when more than one OBR is
   sent (p 210); OBR-16 when the associated ORC-12 does not carry the ordering provider, or an
-  ORU has no ORC for the OBR, and ORC-12 when the associated OBR-16 does not, in orders and
+  ORU has no ORC for the OBR (an OBR's ORC is the one in its own order group, so a second OBR
+  with no ORC before it has none), and ORC-12 when the associated OBR-16 does not, in orders and
   results (p 223), and where both carry a provider they must hold the same one ("If both ... are
   valued, then both must contain the same value", p 223), which the base ORC and OBR pairing
   checks in every locale on v2.3 to v2.8.2, comparing the whole field:
