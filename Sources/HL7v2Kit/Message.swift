@@ -48,7 +48,8 @@ public struct Message: Sendable, Equatable, Hashable {
     /// terminator straight after the segment. Under ``LineTerminatorPolicy/strict`` every entry
     /// is a carriage return, and `BatchParser` and `StreamingBatchParser` frame each message
     /// with carriage returns, so theirs are too. Empty for a message built in code.
-    /// ``serialize()`` writes a carriage return after every segment. Like the final terminator,
+    /// ``serialize()`` writes a carriage return after every segment, and
+    /// ``serialize(keepingSegmentTerminators:)`` writes these. Like the final terminator,
     /// they take no part in equality or hashing.
     public internal(set) var segmentTerminators: [SegmentTerminator] = []
 

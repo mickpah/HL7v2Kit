@@ -12,7 +12,7 @@ import Foundation
 /// Internal-style namespace for serialisation. Public surface is
 /// `Message.serialize()`.
 enum Serializer {
-    static func serialize(_ message: Message) -> Data {
+    static func serialize(_ message: Message, keepingSegmentTerminators: Bool = false) -> Data {
         var lines: [String] = []
         let enc = message.encodingCharacters
 
@@ -23,8 +23,21 @@ enum Serializer {
             lines.append(serializeSegment(segment, encoding: enc, isMSH: isMSH))
         }
 
-        // HL7 spec: segments separated by \r. The final \r is the input's (P00 S1-1).
-        let body = lines.joined(separator: "\r") + (message.trailingSegmentTerminator ? "\r" : "")
+        // HL7 spec: segments separated by \r. The final \r is the input's (P00 S1-1). Kept, each
+        // segment's own terminator as read (#63); a list that is not one per segment writes \r.
+        let ends = keepingSegmentTerminators && message.segmentTerminators.count == lines.count
+            ? message.segmentTerminators.map(\.rawValue) : nil
+        let body: String
+        if let ends {
+            var text = ""
+            for (i, line) in lines.enumerated() {
+                text += line
+                if i < lines.count - 1 || message.trailingSegmentTerminator { text += ends[i] }
+            }
+            body = text
+        } else {
+            body = lines.joined(separator: "\r") + (message.trailingSegmentTerminator ? "\r" : "")
+        }
         return message.characterEncoding.encode(body) ?? Data(body.utf8)
     }
 

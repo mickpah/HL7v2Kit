@@ -111,6 +111,7 @@ public enum LineTerminatorPolicy: Sendable, Equatable, Hashable {
     /// an `\n` elsewhere is data. ``BatchParser`` and ``StreamingBatchParser`` read a file the
     /// same way.
     case strict
-    /// `\r`, `\n` and `\r\n` each end a segment; the serialiser writes `\r`.
+    /// `\r`, `\n` and `\r\n` each end a segment. ``Message/serialize()`` writes `\r`, and
+    /// ``Message/serialize(keepingSegmentTerminators:)`` the terminator each segment had.
     case lenient
 }

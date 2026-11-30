@@ -81,4 +81,82 @@ struct SegmentTerminatorTests {
             #expect(message.segmentTerminators.allSatisfy { $0 == .carriageReturn }, "\(url.lastPathComponent)")
         }
     }
+
+    // MARK: - Written back
+
+    // The fixture's bytes with segment terminator n replaced by `ends[n % ends.count]`. The
+    // fixtures end their segments with `\r` alone, so every 0x0D is one.
+    static func rewritten(_ data: Data, _ ends: [String]) -> Data {
+        var out = Data()
+        var n = 0
+        for byte in data {
+            if byte == 0x0D {
+                out.append(contentsOf: Array(ends[n % ends.count].utf8))
+                n += 1
+            } else {
+                out.append(byte)
+            }
+        }
+        return out
+    }
+
+    @Test("Every valid fixture comes back as its bytes, with \\r, \\n, \\r\\n or mixed ends")
+    func corpusRoundTrip() throws {
+        for url in try FixtureCorpus.validFixtureURLs() {
+            let original = try Data(contentsOf: url)
+            for ends in [["\r"], ["\n"], ["\r\n"], ["\r", "\n", "\r\n"]] {
+                let input = Self.rewritten(original, ends)
+                let message = try Parser().parse(input)
+                #expect(message.serialize(keepingSegmentTerminators: true) == input,
+                        "\(url.lastPathComponent) \(ends.map { $0.unicodeScalars.map { $0.value } })")
+                #expect(message.serialize(keepingSegmentTerminators: false) == message.serialize())
+            }
+        }
+    }
+
+    @Test("After set(_:at:) only the edited value differs")
+    func editKeepsTheRest() throws {
+        let input = Self.wire(["\r\n", "\n", "\r\n"])
+        var message = try Parser().parse(input)
+        try message.set("EDITED", at: try Path("EVN-2"))
+        let expected = input.replacingOccurrences(of: "EVN|A01|20261130120000", with: "EVN|A01|EDITED")
+        #expect(message.serialize(keepingSegmentTerminators: true) == Data(expected.utf8))
+    }
+
+    @Test("Over the corpus, an MSH-10 edit changes the MSH line alone")
+    func corpusEdit() throws {
+        for url in try FixtureCorpus.validFixtureURLs() {
+            let input = Self.rewritten(try Data(contentsOf: url), ["\r\n"])
+            var message = try Parser().parse(input)
+            try message.set("P04EDIT", at: try Path("MSH-10"))
+            // Latin-1 maps each byte to one scalar and back, so a fixture in any character set survives.
+            let text = String(data: input, encoding: .isoLatin1) ?? ""
+            var lines = text.components(separatedBy: "\r\n")
+            let separator = String(message.encodingCharacters.fieldSeparator)
+            var fields = lines[0].components(separatedBy: separator)
+            while fields.count <= 9 { fields.append("") }
+            fields[9] = "P04EDIT"
+            lines[0] = fields.joined(separator: separator)
+            let expected = lines.joined(separator: "\r\n").data(using: .isoLatin1)
+            #expect(message.serialize(keepingSegmentTerminators: true) == expected, "\(url.lastPathComponent)")
+        }
+    }
+
+    @Test("A message built in code writes \\r")
+    func builtWritesCarriageReturn() throws {
+        let parsed = try Parser().parse(Self.wire(["\r\n", "\r\n", "\r\n"]))
+        let built = Message(version: parsed.version, encodingCharacters: parsed.encodingCharacters, segments: parsed.segments)
+        #expect(built.serialize(keepingSegmentTerminators: true) == built.serialize())
+        #expect(built.serialize().last == 0x0D)
+    }
+
+    @Test("The final terminator follows trailingSegmentTerminator; a blank line is not written back")
+    func finalAndBlank() throws {
+        var message = try Parser().parse(Self.wire(["\r\n", "\r\n"]))
+        #expect(message.serialize(keepingSegmentTerminators: true) == Data(Self.wire(["\r\n", "\r\n"]).utf8))
+        message.trailingSegmentTerminator = true
+        #expect(message.serialize(keepingSegmentTerminators: true) == Data(Self.wire(["\r\n", "\r\n", "\r\n"]).utf8))
+        let blank = try Parser().parse(Self.lines[0] + "\r\n\r\n" + Self.lines[1] + "\r\n" + Self.lines[2] + "\r\n")
+        #expect(blank.serialize(keepingSegmentTerminators: true) == Data(Self.wire(["\r\n", "\r\n", "\r\n"]).utf8))
+    }
 }

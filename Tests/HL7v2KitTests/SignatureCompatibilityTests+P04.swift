@@ -14,4 +14,10 @@ extension SignatureCompatibilityTests {
         let sendable: any Sendable = Set(SegmentTerminator.allCases)
         _ = (read, raw, sendable)
     }
+
+    @Test("#63: Message.serialize(keepingSegmentTerminators:) keeps its signature")
+    func serializeKeepingSignature() {
+        let write: (Message) -> (Bool) -> Data = Message.serialize(keepingSegmentTerminators:)
+        _ = write
+    }
 }

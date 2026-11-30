@@ -49,7 +49,13 @@ struct FuzzTests {
     func parserSurvivesRandomMutations() throws {
         try fuzzAll { bytes in
             do {
-                _ = try Parser().parse(bytes)
+                let message = try Parser().parse(bytes)
+                // #63: one terminator per segment, and keeping them adds one byte per written CRLF.
+                #expect(message.segmentTerminators.count == message.segments.count)
+                let written = message.segmentTerminators.enumerated().filter { i, end in
+                    end == .carriageReturnLineFeed && (i < message.segments.count - 1 || message.trailingSegmentTerminator)
+                }.count
+                #expect(message.serialize(keepingSegmentTerminators: true).count == message.serialize().count + written)
             } catch is ParseError {
                 // Expected — mutated input often becomes malformed.
             } catch {
