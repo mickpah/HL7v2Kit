@@ -21,8 +21,8 @@ struct LocaleFieldUsagePartsTests {
         }
     }
 
-    static func statement(_ id: String?, _ page: Int, _ text: String) -> LocaleFieldUsage.Statement {
-        LocaleFieldUsage.Statement(id: id, page: page, text: text)
+    static func statement(_ id: String?, revision: Int? = nil, _ page: Int, _ text: String) -> LocaleFieldUsage.Statement {
+        LocaleFieldUsage.Statement(id: id, revision: revision, page: page, text: text)
     }
 
     /// Each usage statement, in a message it applies to, with its text as printed.
@@ -33,7 +33,7 @@ struct LocaleFieldUsagePartsTests {
             "MSH-15 Accept acknowledgement type (ID) must be valued AL")]),
         ("au_orm_o01", "MSH-16", appendix5, [statement("HL7au:00047.2", 463,
             "MSH-16 Application acknowledgement type (ID) must be valued AL")]),
-        ("au_orm_o01", "MSH-17", appendix5, [statement("HL7au:000041", 446,
+        ("au_orm_o01", "MSH-17", appendix5, [statement("HL7au:000041", revision: 2, 446,
             "The country of origin of the message must be specified in MSH-17 Country code. For Australian originators the value must be \"AUS\".")]),
         ("au_orm_o01", "MSH-19", appendix5, [statement("HL7au:000042", 447,
             "MSH-19 must be valued as \"en^English^ISO639\".")]),
@@ -68,7 +68,7 @@ struct LocaleFieldUsagePartsTests {
         let occurrence = referral.segments[...index].filter { $0.segmentID == "PRD" }.count
         let read = Self.au.fieldUsage(at: Path(segmentID: "PRD", segmentIndex: occurrence, field: 7), in: referral)
         #expect(read?.source == .conformanceStatement)
-        #expect(read?.statements == [Self.statement("HL7au:00104.7.0", 472,
+        #expect(read?.statements == [Self.statement("HL7au:00104.7.0", revision: 3, 472,
             "PRD-7 must have at least 1 repeat (for providers receiving electronic communication specified by IR - Intended Recipient in PRD-1).")])
         #expect(read?.section == Self.appendix5)
     }
@@ -82,6 +82,35 @@ struct LocaleFieldUsagePartsTests {
             let source = try #require(override.usageSource, "\(override.segmentID)-\(override.fieldIndex)")
             #expect(!source.section.isEmpty && !source.statements.isEmpty, "\(override.segmentID)-\(override.fieldIndex)")
         }
+    }
+
+    // The revision mark `citation` prints after `id`, such as 2 in "HL7au:000041 (r2) — ...".
+    static func mark(after id: String, in citation: String) -> Int? {
+        guard let range = citation.range(of: id + " (r") else { return nil }
+        let digits = citation[range.upperBound...].prefix { $0.isNumber }
+        guard !digits.isEmpty, citation[range.upperBound...].dropFirst(digits.count).first == ")" else { return nil }
+        return Int(digits)
+    }
+
+    @Test("Each statement's revision is the mark its citation prints after its number, and nil where none is (#64)")
+    func revisions() throws {
+        let profile = try #require(Profile.load(for: .auLocalisation))
+        var revised: [String: Int] = [:]
+        for override in profile.fieldOverrides where override.profileUsage != nil {
+            let field = "\(override.segmentID)-\(override.fieldIndex)"
+            let citation = try #require(override.specCitation, "\(field)")
+            for statement in try #require(override.usageSource, "\(field)").statements.map(\.statement) {
+                guard let id = statement.id else {
+                    #expect(statement.revision == nil, "\(field)")
+                    continue
+                }
+                #expect(!id.contains("(r"), "\(field) \(id)")
+                #expect(statement.revision == Self.mark(after: id, in: citation), "\(field) \(id)")
+                if let revision = statement.revision { revised[id] = revision }
+            }
+        }
+        // Appendix 5 prints a mark on two of the statements the profile records (pp 446, 472).
+        #expect(revised == ["HL7au:000041": 2, "HL7au:00104.7.0": 3])
     }
 
     @Test("A statement with no recorded parts gives none, and its key as the citation")

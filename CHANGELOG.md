@@ -8,6 +8,12 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- `LocaleFieldUsage.Statement.revision`: the revision Appendix 5 prints after a revised
+  statement's number, 2 for HL7au:000041 (r2) and 3 for HL7au:00104.7.0 (r3), `nil` otherwise.
+  `id`, `page`, `text` and `citation` are unchanged. (#64)
+
 ## [3.39.0]
 
 ### Added

@@ -318,7 +318,8 @@ extension Profile {
                     )
                 ],
                 specCitation: "HL7au:000041 (r2) — MSH-17 country required + narrowed to AUS",
-                usageSource: .appendix5(.init(id: "HL7au:000041", page: 446, text:
+                // Appendix 5 prints "HL7au:000041 (r2)", p 446 (#64).
+                usageSource: .appendix5(.init(id: "HL7au:000041", revision: 2, page: 446, text:
                     "The country of origin of the message must be specified in MSH-17 Country code. For Australian originators the value must be \"AUS\"."))
             ),
             // HL7au:000042 — MSH-19 must equal "en^English^ISO639"
@@ -904,7 +905,8 @@ extension Profile {
                     ),
                 ],
                 specCitation: "HL7au:00104.7.0 (r3) — PRD-7 must have at least 1 repeat on the Intended Recipient (PRD-1 = IR) PRD in the REF message; AU ADRM-2021 Appendix 5 p. 472",
-                usageSource: .appendix5(.init(id: "HL7au:00104.7.0", page: 472, text:
+                // Appendix 5 prints "HL7au:00104.7.0 (r3)", p 472 (#64).
+                usageSource: .appendix5(.init(id: "HL7au:00104.7.0", revision: 3, page: 472, text:
                     "PRD-7 must have at least 1 repeat (for providers receiving electronic communication specified by IR - Intended Recipient in PRD-1)."))
             ),
             // M6-B-4 — HL7au:000032 / 000032.2: "the field OBR-24

@@ -172,7 +172,8 @@ inThisMessage?.source    // .conformanceStatement in an ORM, .attributeTable oth
 The citation is one string with the package's notes. Its parts are also given apart, so a viewer
 need not cut the string: ``LocaleFieldUsage/page``, ``LocaleFieldUsage/section`` (`"MSH attribute
 table"`, or `"Appendix 5 Conformance Statements (Normative)"`), and
-``LocaleFieldUsage/statements``, each statement's number, page and text as the ADRM prints it.
+``LocaleFieldUsage/statements``, each statement's number, revision mark, page and text as the ADRM
+prints it. MSH-17 gives HL7au:000041 with revision 2, as Appendix 5 prints "HL7au:000041 (r2)".
 In an ORM, MSH-6 gives one statement, HL7au:000001 on p 417. OBR-24 gives the statement for the
 message: HL7au:000032 (p 443) in a result, HL7au:000032.2 (p 444) in a referral. PID-1's statement has no number: it
 is the package's reading of a footnote to the PID attribute table (p 61).

@@ -42,14 +42,25 @@ public struct LocaleFieldUsage: Sendable, Equatable, Hashable {
 
     /// One statement of the localisation that gives a usage, as the document prints it.
     public struct Statement: Sendable, Equatable, Hashable {
-        /// The statement's published number, such as `HL7au:000041`, without a revision mark.
-        /// `nil` where the statement is the package's own reading of the document's prose
-        /// (PID-1's, from a footnote to the PID attribute table).
+        /// The statement's published number, such as `HL7au:000041`, without a revision mark
+        /// (see ``revision``). `nil` where the statement is the package's own reading of the
+        /// document's prose (PID-1's, from a footnote to the PID attribute table).
         public let id: String?
+        /// The revision of a revised statement: the number Appendix 5 prints in brackets after
+        /// its identifier, such as `2` for `HL7au:000041 (r2)` (ADRM 2021.1 p 416). `nil` where
+        /// the statement prints none, or has no number.
+        public let revision: Int?
         /// The page the statement is printed on.
         public let page: Int
         /// The statement's text as the document prints it, without the package's notes.
         public let text: String
+
+        init(id: String?, revision: Int? = nil, page: Int, text: String) {
+            self.id = id
+            self.revision = revision
+            self.page = page
+            self.text = text
+        }
     }
 
     /// The usage code.
@@ -62,7 +73,7 @@ public struct LocaleFieldUsage: Sendable, Equatable, Hashable {
     ///
     /// A number such as `HL7au:000041 (r2)` carries its revision mark: Appendix 5 prints the
     /// revision number of a revised statement in brackets after its identifier (ADRM 2021.1
-    /// p 416). `HL7au:000032 / 000032.2` names two statements that OBR-24's usage draws on,
+    /// p 416), also given as ``Statement/revision``. `HL7au:000032 / 000032.2` names two statements that OBR-24's usage draws on,
     /// 000032 for results and its point 000032.2 for referrals, and gives the second's page.
     public let citation: String
     /// The page the usage is stated on: the attribute table's, or the first statement's.
