@@ -30,11 +30,12 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         }
     }
 
-    /// Message bytes as text in this character set, or nil when they do not fit it. ISO 8859-1 is
-    /// read by hand: swift-corelibs-foundation 6.0 on Linux answers nil for any ISO Latin 1 text or
-    /// bytes holding a CR, which is every HL7 message. Text that is all ASCII reads the same in
-    /// every set, so it takes the UTF-8 path.
-    func decode(_ data: Data) -> String? {
+    /// Message bytes as text in this character set, as the parser reads them, or `nil` when they
+    /// do not decode in it (bytes that are not UTF-8, or a byte above 0x7F under ASCII). ISO
+    /// 8859-1 reads each byte as the character of its value, so `0xE9` is `é`; it is read by hand,
+    /// the same on every platform, rather than through `stringEncoding`. Use it with
+    /// ``encode(_:)`` to show a message's bytes as text and write the text back (#66).
+    public func decode(_ data: Data) -> String? {
         guard self == .iso8859_1 else { return String(data: data, encoding: stringEncoding) }
         if data.allSatisfy({ $0 < 0x80 }) { return String(decoding: data, as: UTF8.self) }
         // Each byte is the scalar of its value: one UTF-8 byte below 0x80, two from there up.
@@ -51,9 +52,10 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         return String(decoding: utf8, as: UTF8.self)
     }
 
-    /// `text` as bytes in this character set, or nil when it holds a character the set cannot
-    /// write. ISO 8859-1 is written by hand, for the reason `decode(_:)` gives.
-    func encode(_ text: String) -> Data? {
+    /// `text` as bytes in this character set, as ``Message/serialize()`` writes them, or `nil`
+    /// when it holds a character the set cannot write (see ``encodes(_:)``). ISO 8859-1 writes
+    /// each character up to U+00FF as the byte of its value, by hand, as ``decode(_:)`` reads it.
+    public func encode(_ text: String) -> Data? {
         guard self == .iso8859_1 else { return text.data(using: stringEncoding) }
         var bytes: [UInt8] = []
         bytes.reserveCapacity(text.utf8.count)
@@ -74,9 +76,11 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     }
 
     /// Whether `text` can be written in this character set: UTF-8 writes every character,
-    /// ASCII the scalars up to 0x7F, ISO 8859-1 those up to 0xFF. Shared by the MSH-18 edit,
-    /// `Parser.parse(_: String)` and the validator (#16).
-    func encodes(_ text: String) -> Bool {
+    /// ASCII the scalars up to 0x7F, ISO 8859-1 those up to 0xFF. The same rule
+    /// ``Message/set(_:at:)`` applies to a value (``MessageEditError/characterNotEncodable(_:)``),
+    /// `Parser.parse(_: String)` to text, and the validator to a message built in code (#16), so
+    /// an editor can refuse a typed character as the package would.
+    public func encodes(_ text: String) -> Bool {
         let limit: UInt32
         switch self {
         case .utf8: return true

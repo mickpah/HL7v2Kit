@@ -8,6 +8,14 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- `CharacterEncoding.decode(_:)`, `encode(_:)` and `encodes(_:)` are public, their behaviour
+  unchanged: message bytes as text in MSH-18's character set and back, as the parser reads and
+  the serialiser writes them (ISO 8859-1 byte for byte), and whether a character can be written,
+  the rule `Message.set(_:at:)` and the validator apply. An editor can convert and refuse a
+  typed character as the package does. (#66)
+
 ### Changed
 
 - **Output changes of `Anonymiser` and `HL7v2KitAnonymise`.** Coverage follows the field's data
