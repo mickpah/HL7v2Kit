@@ -219,9 +219,10 @@ The read and the validator are not the same thing, in two ways.
   sent (p 210); OBR-16 when the associated ORC-12 does not carry the ordering provider, or an
   ORU has no ORC for the OBR, and ORC-12 when the associated OBR-16 does not, in orders and
   results (p 223), and where both carry a provider they must hold the same one ("If both ... are
-  valued, then both must contain the same value", p 223), reported as
-  ``IssueCode/correlatedValueMismatch`` at ``ValidationOptions/correlationSeverity``, a warning by
-  default; PRD-2 on the PRD that addresses a referral (p 331). Elsewhere they read C.
+  valued, then both must contain the same value", p 223), which the base ORC and OBR pairing
+  checks in every locale on v2.3 to v2.8.2, comparing the whole field:
+  ``IssueCode/pairedFieldMismatch(item:)`` for item 00226, an error; PRD-2 on the PRD that
+  addresses a referral (p 331). Elsewhere they read C.
   The read evaluates with the default options, so it cannot see a caller's assertion: PV1-9
   reads C there even when you validate with ``ValidationOptions/auMessagingService`` set.
   Only the required half of the C code is read: Table 1-1 also says a sender "must NOT send

@@ -10,12 +10,6 @@ The entries are condensed; the git history carries the detail.
 
 ### Changed
 
-- **Validation output changes under `HL7Locale.auLocalisation`.** Where OBR-16 and ORC-12 both
-  carry an ordering provider in an ORM or ORU, they must hold the same one: "If both, ORC-12
-  Ordering provider and OBR-16 Ordering Provider are valued, then both must contain the same
-  value" (ADRM 2021.1 p 223). A difference in a component both value is reported at OBR-16 as
-  `correlatedValueMismatch`, at `correlationSeverity` (a warning by default), citing
-  `ADRM-prose:P-23`, as the base correlations are. (#68)
 - **Validation output changes where a message has no group spans.** The ORC walk, which reads
   a message's groups when its structure does not match cleanly or its parses disagree (as
   ORU_R01's optional PATIENT group makes them for `ORC OBR OBX OBR OBX`), read an ORC as the
@@ -25,6 +19,14 @@ The entries are condensed; the git history carries the detail.
   the first, as their OBR. In such an ORU the second OBR's `ORC absent` legs hold, so
   its OBR-2 and OBR-3 are required, and under `HL7Locale.auLocalisation` its OBR-16 must carry
   the ordering provider (p 223). (#68)
+
+### Fixed
+
+- **The Australian localisation article** listed the ADRM's "If both, ORC-12 Ordering provider
+  and OBR-16 Ordering Provider are valued, then both must contain the same value" (p 223) as not
+  checked. The base ORC and OBR pairing already checks it, in every locale on v2.3 to v2.8.2,
+  comparing the whole field: `pairedFieldMismatch` for item 00226, an error. The article now
+  says so. (#68)
 
 ## [3.42.0]
 

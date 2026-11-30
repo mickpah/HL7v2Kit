@@ -8,11 +8,9 @@ extension Validator {
     /// `STF absent` condition reads it); no peer, an empty peer field, or a part this repetition
     /// leaves empty compares nothing. Reported as ``IssueCode/correlatedValueMismatch`` at the
     /// field's repetition, at ``ValidationOptions/correlationSeverity``.
-    /// `citation`, when given, is appended to the finding's message (a profile's correlation, P08).
-    func checkCorrelations(_ correlations: [FieldCorrelation], citation: String? = nil, field: Field,
-                           segmentIndex: Int, message: Message, location: IssueLocation, severity: IssueSeverity,
-                           issues: inout [ValidationIssue]) {
-        for correlation in correlations {
+    func checkCorrelations(_ grammar: FieldGrammar, field: Field, segmentIndex: Int, message: Message,
+                           location: IssueLocation, severity: IssueSeverity, issues: inout [ValidationIssue]) {
+        for correlation in grammar.correlations {
             guard let peer = message.associatedSegment(correlation.segment, fromIndex: segmentIndex),
                   let peerField = peer.field(correlation.field) else { continue }
             let candidates = peerField.repetitions.filter(isRepetitionPopulated)
@@ -31,7 +29,7 @@ extension Validator {
                     severity: severity,
                     code: .correlatedValueMismatch,
                     location: at,
-                    message: "\(at.pathDescription) repetition \(offset + 1): its \(correlation.part) matches no \(correlation.segment)-\(correlation.field) repetition (\(own) \(options.quoted(differing.2.joined(separator: "&"))) against \(correlation.segment)-\(correlation.field).\(differing.1) \(options.quoted(theirs)))." + (citation.map { " (\($0))" } ?? "")
+                    message: "\(at.pathDescription) repetition \(offset + 1): its \(correlation.part) matches no \(correlation.segment)-\(correlation.field) repetition (\(own) \(options.quoted(differing.2.joined(separator: "&"))) against \(correlation.segment)-\(correlation.field).\(differing.1) \(options.quoted(theirs)))."
                 ))
             }
         }

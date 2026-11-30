@@ -475,9 +475,6 @@ struct FieldOverride: Sendable, Equatable, Hashable {
     /// on the field stand. `nil` (default): the base requirement holds (#65, OBR-29).
     let liftsBaseCondition: String?
 
-    /// Cited comparisons with a field of an associated segment, each under its own condition (P08).
-    let correlations: [ProfileCorrelation]
-
     init(
         segmentID: String,
         fieldIndex: Int,
@@ -492,8 +489,7 @@ struct FieldOverride: Sendable, Equatable, Hashable {
         usageSource: UsageSource? = nil,
         length: String? = nil,
         lengthCitation: String? = nil,
-        liftsBaseCondition: String? = nil,
-        correlations: [ProfileCorrelation] = []
+        liftsBaseCondition: String? = nil
     ) {
         self.segmentID = segmentID
         self.fieldIndex = fieldIndex
@@ -509,7 +505,6 @@ struct FieldOverride: Sendable, Equatable, Hashable {
         self.length = length
         self.lengthCitation = lengthCitation
         self.liftsBaseCondition = liftsBaseCondition
-        self.correlations = correlations
     }
 }
 
@@ -559,19 +554,6 @@ struct FullPredicateRule: Sendable, Equatable, Hashable {
 /// any prior value"), not a value in the sense the prohibition means —
 /// so there is no profile rule, unlike some base rules' mixed phrasing,
 /// where the null itself is the thing the prose forbids.
-/// A cited comparison between a field and a field of the segment group scoping associates, under a
-/// localisation, reported as the base correlations are (``IssueCode/correlatedValueMismatch`` at
-/// ``ValidationOptions/correlationSeverity``) while `condition` holds (P08: OBR-16 against ORC-12,
-/// ADRM 2021.1 p 223).
-struct ProfileCorrelation: Sendable, Equatable, Hashable {
-    /// What must match: the peer segment and field, and the components compared.
-    let correlation: FieldCorrelation
-    /// When the comparison applies, in the shared condition grammar, including the message-type scope.
-    let condition: String
-    /// Citation appended to the finding's message.
-    let specCitation: String
-}
-
 struct ProfileFieldProhibition: Sendable, Equatable, Hashable {
     /// Predicate under which the field must not be valued, in the
     /// shared condition grammar (ADR-009), including the message-type

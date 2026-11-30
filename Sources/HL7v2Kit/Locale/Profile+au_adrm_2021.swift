@@ -618,15 +618,7 @@ extension Profile {
                     UsageSource.Scoped(statement: .init(id: nil, page: 223, text:
                         "When results are sent in an ORU message, an ORC is not required, so the identifying ordering provider must be present in the OBR segment."),
                         scope: "messageCode = ORU"),
-                ]),
-                // P-23 — "If both, ORC-12 Ordering provider and OBR-16 Ordering Provider are valued, then both
-                // must contain the same value." (§4.4.1.16, p. 223). Every component OBR-16 values must equal
-                // that component of one ORC-12 repetition, in orders and results (REF exempt, as P-21).
-                correlations: [ProfileCorrelation(
-                    correlation: FieldCorrelation(segment: "ORC", field: 12, part: "ordering provider",
-                                                  components: Dictionary(uniqueKeysWithValues: (1...23).map { ($0, $0) })),
-                    condition: "messageCode in (ORM, ORU)",
-                    specCitation: "ADRM-prose:P-23 — OBR-16 and ORC-12, when both are valued, must contain the same value; AU ADRM-2021 §4.4.1.16 p. 223")]
+                ])
             ),
             FieldOverride(
                 segmentID: "ORC",
