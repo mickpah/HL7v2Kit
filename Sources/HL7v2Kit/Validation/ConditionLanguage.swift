@@ -25,8 +25,8 @@ enum ConditionPredicate: Equatable, Sendable {
 enum ConditionReferent: Equatable, Sendable {
     /// `messageCode`, `messageStructure`, `triggerEvent`: MSH-9.1 / .3 / .2.
     case messageCode, messageStructure, triggerEvent
-    /// Caller assertions from ``ValidationOptions`` (M29, M30, M32, P12 S2-2).
-    case auPathologySender, auDisplayIntended, auNASHTransport, auAssigningAuthorityTable
+    /// Caller assertions from ``ValidationOptions`` (M29, M30, M32, P12 S2-2, #65).
+    case auPathologySender, auDisplayIntended, auNASHTransport, auAssigningAuthorityTable, auMessagingService
     /// `count(<ID>)`: how many segments of that ID the message holds (#65, OBR-1's "more than
     /// one OBR segment", ADRM 2021.1 p 210).
     case segmentCount(String)
@@ -145,6 +145,7 @@ enum ConditionLanguage {
         case "auDisplayIntended": return .auDisplayIntended
         case "auNASHTransport": return .auNASHTransport
         case "auAssigningAuthorityTable": return .auAssigningAuthorityTable
+        case "auMessagingService": return .auMessagingService
         default: break
         }
         if referent.hasPrefix("count("), referent.hasSuffix(")") {

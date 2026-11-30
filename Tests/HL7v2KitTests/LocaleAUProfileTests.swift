@@ -86,9 +86,10 @@ struct LocaleAUProfileTests {
     func obrAllEIComponentsPass() throws {
         let message = try Parser(locale: .auLocalisation).parse(obrAllEIComponentsPopulated)
         let report = Validator(locale: .auLocalisation).validate(message)
+        // The EI rules on OBR-2 and OBR-3 (OBR-16's #65 rule also fires on these ORUs without an ORC).
         let obrViolations = report.errors.filter {
             if case .profileConstraintViolation = $0.code,
-               $0.location.segmentID == "OBR" { return true }
+               $0.location.segmentID == "OBR", [2, 3].contains($0.location.fieldIndex) { return true }
             return false
         }
         #expect(obrViolations.isEmpty,
@@ -100,9 +101,10 @@ struct LocaleAUProfileTests {
         let wire = TestWires.oru("OBR|1|||GLU^Glucose^L||||||||||||||||||||LAB")
         let message = try Parser(locale: .auLocalisation).parse(wire)
         let report = Validator(locale: .auLocalisation).validate(message)
+        // The EI rules on OBR-2 and OBR-3 (OBR-16's #65 rule also fires on these ORUs without an ORC).
         let obrViolations = report.errors.filter {
             if case .profileConstraintViolation = $0.code,
-               $0.location.segmentID == "OBR" { return true }
+               $0.location.segmentID == "OBR", [2, 3].contains($0.location.fieldIndex) { return true }
             return false
         }
         #expect(obrViolations.isEmpty,
@@ -222,9 +224,10 @@ struct LocaleAUProfileTests {
     func auRuleFiresOnCorrectSegmentOccurrence() throws {
         let message = try Parser(locale: .auLocalisation).parse(multiObrMixedConformance)
         let report = Validator(locale: .auLocalisation).validate(message)
+        // The EI rules on OBR-2 and OBR-3 (OBR-16's #65 rule also fires on these ORUs without an ORC).
         let obrViolations = report.errors.filter {
             if case .profileConstraintViolation = $0.code,
-               $0.location.segmentID == "OBR" { return true }
+               $0.location.segmentID == "OBR", [2, 3].contains($0.location.fieldIndex) { return true }
             return false
         }
         // Second OBR's OBR-2 is incomplete (2 of 4 EI components) and

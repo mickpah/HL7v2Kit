@@ -141,4 +141,77 @@ struct AUAttributeTableCellTests {
             #expect(read?.source == .attributeTable && read?.page == page, "\(path)")
         }
     }
+
+    // MARK: - The C cells (P06-3)
+
+    static func asserted() -> ValidationOptions {
+        var options = ValidationOptions.default
+        options.auMessagingService = true
+        return options
+    }
+
+    @Test("auMessagingService is a caller assertion, off by default")
+    func messagingServiceAssertion() {
+        #expect(ValidationOptions.default.auMessagingService == false)
+        #expect(ConditionLanguage.parseReferent("auMessagingService") == .auMessagingService)
+    }
+
+    @Test("PV1-9 is required in an ORU sent by a messaging service, on the caller's assertion (p 76)")
+    func consultingDoctor() throws {
+        let result = try Self.message("ORU^R01", ["PID|1", "PV1|1|O", "OBR|1|P1"])
+        let order = try Self.message("ORM^O01", ["PID|1", "PV1|1|O", "ORC|NW|P1", "OBR|1|P1"])
+        let service = Validator(options: Self.asserted(), locale: .auLocalisation)
+        #expect(Self.cited(Self.au.validate(result).issues, "ADRM-prose:P-18").isEmpty)
+        #expect(Self.cited(service.validate(result).issues, "ADRM-prose:P-18").count == 1)
+        #expect(Self.cited(service.validate(order).issues, "ADRM-prose:P-18").isEmpty)
+    }
+
+    @Test("PV1-10 is required for trigger events A01, A02, A05, A14 and A15 (p 80)")
+    func hospitalService() throws {
+        for (event, fires) in [("A01", true), ("A05", true), ("A15", true), ("A03", false)] {
+            let visit = try Self.message("ADT^\(event)", ["EVN|\(event)", "PID|1", "PV1|1|I"])
+            #expect(Self.cited(Self.au.validate(visit).issues, "ADRM-prose:P-19").count == (fires ? 1 : 0), "\(event)")
+        }
+        let admit = try Self.message("ADT^A01", ["EVN|A01", "PID|1", "PV1|1|I"])
+        let read = HL7Locale.auLocalisation.fieldUsage(at: try Path("PV1-10"), in: admit)
+        #expect(read?.usage == .required && read?.page == 80)
+        #expect(read?.section == "2.2.2.10 PV1-10 Hospital service")
+    }
+
+    @Test("OBR-1 is required when more than one OBR is sent (p 210)")
+    func observationSetID() throws {
+        let two = try Self.message("ORM^O01", ["PID|1", "ORC|NW|P1||||||||||D1", "OBR||P1||||||||||||||D1", "ORC|NW|P2||||||||||D1", "OBR||P2||||||||||||||D1"])
+        let one = try Self.message("ORM^O01", ["PID|1", "ORC|NW|P1||||||||||D1", "OBR||P1||||||||||||||D1"])
+        #expect(Self.cited(Self.au.validate(two).issues, "ADRM-prose:P-20").count == 2)
+        #expect(Self.cited(Self.au.validate(one).issues, "ADRM-prose:P-20").isEmpty)
+        #expect(HL7Locale.auLocalisation.fieldUsage(at: try Path("OBR[2]-1"), in: two)?.usage == .required)
+        #expect(HL7Locale.auLocalisation.fieldUsage(at: try Path("OBR-1"), in: one)?.usage == .conditional)
+    }
+
+    @Test("The ordering provider is in ORC-12 or the associated OBR-16, and in OBR-16 when an ORU has no ORC (p 223)")
+    func orderingProvider() throws {
+        func count(_ message: Message, _ segment: String) -> Int {
+            Self.cited(Self.au.validate(message).issues, "ADRM-prose:P-21").filter { $0.location.segmentID == segment }.count
+        }
+        let noOrder = try Self.message("ORU^R01", ["PID|1", "OBR|1|P1"])
+        #expect(count(noOrder, "OBR") == 1)
+        let inOrder = try Self.message("ORU^R01", ["PID|1", "ORC|RE|P1||||||||||D1", "OBR|1|P1"])
+        #expect(count(inOrder, "OBR") == 0 && count(inOrder, "ORC") == 0)
+        let inRequest = try Self.message("ORM^O01", ["PID|1", "ORC|NW|P1", "OBR|1|P1||||||||||||||D1"])
+        #expect(count(inRequest, "OBR") == 0 && count(inRequest, "ORC") == 0)
+        let neither = try Self.message("ORM^O01", ["PID|1", "ORC|NW|P1", "OBR|1|P1"])
+        #expect(count(neither, "OBR") == 1 && count(neither, "ORC") == 1)
+        let referral = try Self.message("REF^I12", ["RF1|P|R|||||20261130", "PID|1", "OBR|1|P1"])
+        #expect(count(referral, "OBR") == 0)
+    }
+
+    @Test("PRD-2 is required in the PRD that addresses a referral, PRD-1 IR (p 331)")
+    func providerName() throws {
+        let recipient = try Self.message("REF^I12", ["RF1|P|R|||||20261130", "PRD|IR", "PID|1"])
+        let author = try Self.message("REF^I12", ["RF1|P|R|||||20261130", "PRD|AP", "PID|1"])
+        let response = try Self.message("RRI^I12", ["RF1|P|R|||||20261130", "PRD|IR", "PID|1"])
+        #expect(Self.cited(Self.au.validate(recipient).issues, "ADRM-prose:P-22").count == 1)
+        #expect(Self.cited(Self.au.validate(author).issues, "ADRM-prose:P-22").isEmpty)
+        #expect(Self.cited(Self.au.validate(response).issues, "ADRM-prose:P-22").isEmpty)
+    }
 }

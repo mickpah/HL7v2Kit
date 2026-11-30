@@ -8,6 +8,13 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- `ValidationOptions.auMessagingService`: the caller asserts that the message is sent by a
+  messaging service. Under the AU locale PV1-9 is then required in an ORU ("Field is required
+  for addressing when messages are to be sent by a messaging service", ADRM 2021.1 p 76).
+  `false` by default; not an init parameter. (#65)
+
 ### Changed
 
 - **Validation output changes under `HL7Locale.auLocalisation`.** Cells of the ADRM 2021.1
@@ -17,6 +24,17 @@ The entries are condensed; the git history carries the detail.
     Date required", p 480): an error when missing, citing `ADRM-prose:P-14` to `P-16`.
   - A valued OBR-5 or OBR-6 is a warning in every ADRM message that carries OBR: both are
     printed X, struck through and deprecated (pp 207, 209, 213), cited `ADRM-prose:P-17`.
+  - Cells printed C are required where the ADRM's printed condition holds, an error when
+    missing: PV1-9 in an ORU on `auMessagingService` (p 76, `P-18`); PV1-10 for trigger events
+    A01, A02, A05, A14 and A15 (p 80, `P-19`); OBR-1 when more than one OBR is sent (p 210,
+    `P-20`); OBR-16 when the associated ORC-12 is empty or an ORU has no ORC for the OBR, and
+    ORC-12 when the associated OBR-16 is empty, in ORM and ORU (p 223, `P-21`); PRD-2 on the
+    PRD with PRD-1 `IR` in a REF (p 331, `P-22`). The usage read gives R from the printed
+    condition where it holds, and the table's C elsewhere.
+  - Over the fixtures validated under the AU locale (the issue-message and batch baselines,
+    which run every fixture under it), PV1-10 is reported on the international ADT A01
+    messages that leave it empty, and OBR-16 and ORC-12 on the international ORU messages that
+    carry neither. The Getting Started sample draws one more error (OBR-16, an ORU with no ORC).
   - The read of PV1-1, RF1-1 and RF1-7 is unchanged: the table's cell and page.
   - The three referral fixtures now carry an RF1-7 Effective Date.
 

@@ -15,6 +15,7 @@ fileHeader|
 batch 1|header|BHS|^~\&|SYNTH_HIS|SYNTH_FAC|SYNTH_HOSP|SYNTH_FAC|20240101120000||SYN-BATCH-MIN|trailer|BTS|1|messages|1
 fileTrailer|
 default|message 1|warning|PID[1]|ADT_A01 requires EVN before PID[1] (HL7 v2.5.1 Chapter 3, section 3.3.1 ADT/ACK - Admit/Visit Notification (Event A01), pp 3-4 to 3-5; the same structure is printed for ADT^A04 (3.3.4), ADT^A08 (3.3.8) and ADT^A13 (3.3.13). Group names PROCEDURE and INSURANCE are printed.).
+strict-au|message 1|error|PV1[1]-10|AU profile rule violated at PV1[1]-10: field is profile-required (au-adrm-2021 usage = R) but missing (ADRM-prose:P-19 — PV1-10 (Hospital Service) is required for trigger events A01, A02, A05, A14 and A15; AU ADRM-2021 §2.2.2.10 p. 80)
 strict-au|message 1|error|PID[1]|ADT_A01 requires EVN before PID[1] (HL7 v2.5.1 Chapter 3, section 3.3.1 ADT/ACK - Admit/Visit Notification (Event A01), pp 3-4 to 3-5; the same structure is printed for ADT^A04 (3.3.4), ADT^A08 (3.3.8) and ADT^A13 (3.3.13). Group names PROCEDURE and INSURANCE are printed.).
 # batch_count_mismatch.hl7
 fileHeader|FHS|^~\&|SYNTH_HIS|SYNTH_FAC|SYNTH_HOSP|SYNTH_FAC|20240101120000||SYN-FILE-CNT
@@ -27,6 +28,7 @@ default|message 2|error|MSH[1]-9~1.3|Required component MSH[1]-9~1.3 ('Message S
 default|message 2|warning|PID[1]|ADT_A03 requires EVN before PID[1] (HL7 v2.5.1 Chapter 3, section 3.3.3 ADT/ACK - Discharge/End Visit (Event A03), pp 3-7 to 3-8.).
 strict-au|batch|error|BTS[1]-1|BTS-1 Batch Message Count is "3" but batch 1 carries 2 messages
 strict-au|batch|error|FTS[1]-1|FTS-1 File Batch Count is "2" but the file carries 1 batch
+strict-au|message 1|error|PV1[1]-10|AU profile rule violated at PV1[1]-10: field is profile-required (au-adrm-2021 usage = R) but missing (ADRM-prose:P-19 — PV1-10 (Hospital Service) is required for trigger events A01, A02, A05, A14 and A15; AU ADRM-2021 §2.2.2.10 p. 80)
 strict-au|message 1|error|PID[1]|ADT_A01 requires EVN before PID[1] (HL7 v2.5.1 Chapter 3, section 3.3.1 ADT/ACK - Admit/Visit Notification (Event A01), pp 3-4 to 3-5; the same structure is printed for ADT^A04 (3.3.4), ADT^A08 (3.3.8) and ADT^A13 (3.3.13). Group names PROCEDURE and INSURANCE are printed.).
 strict-au|message 2|error|MSH[1]-9~1.3|Required component MSH[1]-9~1.3 ('Message Structure') in MSG field 'Message Type' is missing
 strict-au|message 2|error|PID[1]|ADT_A03 requires EVN before PID[1] (HL7 v2.5.1 Chapter 3, section 3.3.3 ADT/ACK - Discharge/End Visit (Event A03), pp 3-7 to 3-8.).
@@ -39,6 +41,7 @@ default|batch|error|FTS[2]|FTS 2 follows the file's first FTS; a batch file is [
 default|message 1|warning|PID[1]|ADT_A01 requires EVN before PID[1] (HL7 v2.5.1 Chapter 3, section 3.3.1 ADT/ACK - Admit/Visit Notification (Event A01), pp 3-4 to 3-5; the same structure is printed for ADT^A04 (3.3.4), ADT^A08 (3.3.8) and ADT^A13 (3.3.13). Group names PROCEDURE and INSURANCE are printed.).
 strict-au|batch|error|FHS[1]|FHS 1 is not the first segment of the file; a batch file is [FHS] { [BHS] { [MSH ...] } [BTS] } [FTS]
 strict-au|batch|error|FTS[2]|FTS 2 follows the file's first FTS; a batch file is [FHS] { [BHS] { [MSH ...] } [BTS] } [FTS]
+strict-au|message 1|error|PV1[1]-10|AU profile rule violated at PV1[1]-10: field is profile-required (au-adrm-2021 usage = R) but missing (ADRM-prose:P-19 — PV1-10 (Hospital Service) is required for trigger events A01, A02, A05, A14 and A15; AU ADRM-2021 §2.2.2.10 p. 80)
 strict-au|message 1|error|PID[1]|ADT_A01 requires EVN before PID[1] (HL7 v2.5.1 Chapter 3, section 3.3.1 ADT/ACK - Admit/Visit Notification (Event A01), pp 3-4 to 3-5; the same structure is printed for ADT^A04 (3.3.4), ADT^A08 (3.3.8) and ADT^A13 (3.3.13). Group names PROCEDURE and INSURANCE are printed.).
 # batch_file_full.hl7
 fileHeader|FHS|^~\&|SYNTH_HIS|SYNTH_FAC|SYNTH_HOSP|SYNTH_FAC|20240101120000||SYN-FILE-001
@@ -47,6 +50,7 @@ fileTrailer|FTS|1
 default|message 1|warning|PID[1]|ADT_A01 requires EVN before PID[1] (HL7 v2.5.1 Chapter 3, section 3.3.1 ADT/ACK - Admit/Visit Notification (Event A01), pp 3-4 to 3-5; the same structure is printed for ADT^A04 (3.3.4), ADT^A08 (3.3.8) and ADT^A13 (3.3.13). Group names PROCEDURE and INSURANCE are printed.).
 default|message 2|error|MSH[1]-9~1.3|Required component MSH[1]-9~1.3 ('Message Structure') in MSG field 'Message Type' is missing
 default|message 2|warning|PID[1]|ADT_A03 requires EVN before PID[1] (HL7 v2.5.1 Chapter 3, section 3.3.3 ADT/ACK - Discharge/End Visit (Event A03), pp 3-7 to 3-8.).
+strict-au|message 1|error|PV1[1]-10|AU profile rule violated at PV1[1]-10: field is profile-required (au-adrm-2021 usage = R) but missing (ADRM-prose:P-19 — PV1-10 (Hospital Service) is required for trigger events A01, A02, A05, A14 and A15; AU ADRM-2021 §2.2.2.10 p. 80)
 strict-au|message 1|error|PID[1]|ADT_A01 requires EVN before PID[1] (HL7 v2.5.1 Chapter 3, section 3.3.1 ADT/ACK - Admit/Visit Notification (Event A01), pp 3-4 to 3-5; the same structure is printed for ADT^A04 (3.3.4), ADT^A08 (3.3.8) and ADT^A13 (3.3.13). Group names PROCEDURE and INSURANCE are printed.).
 strict-au|message 2|error|MSH[1]-9~1.3|Required component MSH[1]-9~1.3 ('Message Structure') in MSG field 'Message Type' is missing
 strict-au|message 2|error|PID[1]|ADT_A03 requires EVN before PID[1] (HL7 v2.5.1 Chapter 3, section 3.3.3 ADT/ACK - Discharge/End Visit (Event A03), pp 3-7 to 3-8.).
@@ -80,6 +84,7 @@ strict-au|message 2|error|OBR[1]-3~1.2|AU profile rule violated at OBR[1]-3~1.2:
 strict-au|message 2|error|OBR[1]-3~1.3|AU profile rule violated at OBR[1]-3~1.3: EI component 3 must be populated when OBR-3 ('Filler Order Number') is populated (HL7au:000004.1 (r3) — OBR-3 EI completeness)
 strict-au|message 2|error|OBR[1]-3~1.4|AU profile rule violated at OBR[1]-3~1.4: EI component 4 must be populated when OBR-3 ('Filler Order Number') is populated (HL7au:000004.1 (r3) — OBR-3 EI completeness)
 strict-au|message 2|error|OBR[1]-7|Conditional field OBR[1]-7 ('Observation Date/Time') is required by condition 'messageCode in (ORU, ORF, OUL)' but missing
+strict-au|message 2|error|OBR[1]-16|AU profile rule violated at OBR[1]-16: field is profile-required (au-adrm-2021 usage = R) but missing (ADRM-prose:P-21 — OBR-16 (Ordering Provider) is required when the associated ORC-12 does not carry the ordering provider, or the message has no ORC for the OBR; AU ADRM-2021 §4.4.1.16 p. 223)
 strict-au|message 2|error|OBR[1]-24|AU profile rule violated at OBR[1]-24: field is profile-required (au-adrm-2021 usage = R) but missing (HL7au:000032 / 000032.2 — OBR-24 (Diagnostic Serv Sect ID) must be valued on Senders Results/Referrals; AU ADRM-2021 Appendix 5 p. 444)
 strict-au|message 2|error|OBR[1]-25|Conditional field OBR[1]-25 ('Result Status') is required by condition 'messageCode in (ORU, ORF, OUL)' but missing
 strict-au|message 2|error|OBR[1]|Group requires at least 1 OBX segment(s) matching 'OBX-3.3 = AUSPDI'; found 0 (HL7au:000008 (r2) — ≥1 AUSPDI display OBX per OBR/OBX group on Senders Results/Referrals; AU ADRM-2021 p. 420)

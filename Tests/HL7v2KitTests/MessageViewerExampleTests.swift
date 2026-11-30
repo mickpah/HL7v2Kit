@@ -38,7 +38,7 @@ struct MessageViewerExampleTests {
         let states = grid.rows.flatMap(\.cells).map(\.state)
         #expect(states.contains(.error))
         #expect(states.contains(.warning))
-        #expect(grid.errorCount == 16)
+        #expect(grid.errorCount == 17)
         #expect(grid.warningCount == 1)
     }
 
@@ -130,7 +130,7 @@ struct MessageViewerExampleTests {
         let lines = grid.issuesText.split(separator: "\n")
         #expect(lines.count == 1)
         #expect(lines[0].hasPrefix("PID-7 Date/Time of Birth: warning: "))
-        #expect(try Self.grid(options: .strict, locale: .auLocalisation).issuesText.split(separator: "\n").count == 17)
+        #expect(try Self.grid(options: .strict, locale: .auLocalisation).issuesText.split(separator: "\n").count == 18)
     }
 
     @Test("a cell takes the worst severity; info alone stays clean")

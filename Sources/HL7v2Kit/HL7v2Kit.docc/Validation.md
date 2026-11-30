@@ -141,7 +141,7 @@ let report = Validator(options: options).validate(message)
 
 ## Caller assertions
 
-Four ADRM rules are scoped by a fact no message carries. Each is a ``ValidationOptions`` property, `false` by default (the rule stays silent), read only under ``HL7Locale/auLocalisation``:
+Five ADRM rules are scoped by a fact no message carries. Each is a ``ValidationOptions`` property, `false` by default (the rule stays silent), read only under ``HL7Locale/auLocalisation``:
 
 | Option | Rule it applies | The fact the wire lacks |
 | --- | --- | --- |
@@ -149,6 +149,7 @@ Four ADRM rules are scoped by a fact no message carries. Each is a ``ValidationO
 | ``ValidationOptions/auDisplayIntended`` | HL7au:00044.4.3: CE `<text>` must be valued | whether the location displays to a user |
 | ``ValidationOptions/auNASHTransport`` | HL7au:00044.2.2 and .2.3 on MSH-4 and MSH-6, HL7au:00044.3.4 and .3.3 on every EI: Universal ID `1.2.36.1.2001.1003.0.` plus a 16-digit HPI-O, type `ISO`; HL7au:000043.1 and 00044.2.1: MSH-4.1 and MSH-6.1 valued. On ORM, ORU and REF | whether SMD with NASH certificates is in use |
 | ``ValidationOptions/auAssigningAuthorityTable`` | HL7au:00104.7.2.1: PRD-7.2 a printed Table 0363 value or a vendor authority in `localTableExtensions["0363"]`, on Referrals | which vendor authorities the site has agreed |
+| ``ValidationOptions/auMessagingService`` | PV1-9 (Consulting Doctor) required in an ORU, for addressing (ADRM p 76) | whether the message is sent by a messaging service |
 
 ## Local table extensions
 

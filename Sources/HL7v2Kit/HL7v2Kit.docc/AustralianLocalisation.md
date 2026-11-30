@@ -41,9 +41,9 @@ for issue in report.issues {
 
 The international locale (the default) applies none of the AU rules.
 
-### The four caller assertions
+### The five caller assertions
 
-Four rules are scoped by a fact the wire does not carry. Each is a ``ValidationOptions`` property,
+Five rules are scoped by a fact the wire does not carry. Each is a ``ValidationOptions`` property,
 `false` by default (the rule stays silent), set by mutation, and read only under
 ``HL7Locale/auLocalisation``. Set one only when the fact holds for every message you validate
 with those options.
@@ -67,6 +67,11 @@ with those options.
   and the ADRM lets it "be extended to allow for secure messaging vendor assigning authorities"
   (p 334); which vendors a site has agreed is not on the wire. When set, PRD-7.2 is checked on
   Referrals.
+- ``ValidationOptions/auMessagingService``: the message is sent by a messaging service, not used
+  inside one organisation. PV1-9 is conditional in the ADRM: "Field is required for addressing
+  when messages are to be sent by a messaging service. Field is optional when message is used
+  internally" (p 76), its first repetition naming a result's target provider (p 530). When set,
+  PV1-9 is required in an ORU.
 
 ## What the profile checks
 
@@ -195,8 +200,14 @@ The read and the validator are not the same thing, in two ways.
   in an ORR, from the table, and the validator does not report it missing there. The validator
   also enforces three cells the table prints R as printed, in the messages that carry the
   segment: PV1-1 (ORM, ORU, REF; "required in the Australian context", p 76), RF1-1 and RF1-7
-  (REF, RRI; p 326, and Appendix 7, p 480). Their read is the table's. The other cells are read
-  and not checked.
+  (REF, RRI; p 326, and Appendix 7, p 480). Their read is the table's. And six cells printed C
+  are required where the ADRM's printed condition holds, which the read quotes as their source:
+  PV1-9 in an ORU sent by a messaging service (``ValidationOptions/auMessagingService``, p 76);
+  PV1-10 for trigger events A01, A02, A05, A14 and A15 (p 80); OBR-1 when more than one OBR is
+  sent (p 210); OBR-16 when the associated ORC-12 does not carry the ordering provider, or an
+  ORU has no ORC for the OBR, and ORC-12 when the associated OBR-16 does not, in orders and
+  results (p 223); PRD-2 on the PRD that addresses a referral (p 331). Elsewhere they read C.
+  The other cells are read and not checked.
 
 ## Coverage
 

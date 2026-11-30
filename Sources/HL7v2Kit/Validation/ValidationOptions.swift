@@ -168,6 +168,15 @@ public struct ValidationOptions: Sendable {
     /// P12 S2-2.
     public var auAssigningAuthorityTable: Bool = false
 
+    /// The caller asserts that the message is sent by a messaging service, not used inside one
+    /// organisation. The ADRM 2021.1 makes PV1-9 (Consulting Doctor) conditional on it: "Field is
+    /// required for addressing when messages are to be sent by a messaging service. Field is
+    /// optional when message is used internally" (PV1 attribute table, p 76), its first
+    /// repetition naming the target provider of an ORU (Appendix 10, p 530). The transport is
+    /// not on the wire. `false`, the default, leaves PV1-9 unchecked; `true` requires it in an
+    /// ORU under ``HL7Locale/auLocalisation``. Not an init parameter. #65.
+    public var auMessagingService: Bool = false
+
     /// Severity for ``IssueCode/fieldLengthOutOfRange(length:actual:)`` against a
     /// pre-v2.7 maximum length (v2.3 to v2.6, a plain-integer LEN cell), measured
     /// per repetition with component and subcomponent separators counted (v2.3.1

@@ -570,6 +570,76 @@ extension Profile {
                 condition: "messageCode in (REF, RRI)",
                 specCitation: "ADRM-prose:P-16 — RF1-7 (Effective Date) is required (Australian variation to HL7 V2.4); AU ADRM-2021 RF1 attribute table p. 326, Appendix 7 p. 480"
             ),
+            // #65: the cells printed C where v2.4 prints B or O, each required where its printed
+            // condition holds. The condition is quoted as an unnumbered statement in its source,
+            // so the usage read gives R from it there and the table's C elsewhere.
+            // P-18 — PV1-9 C†††: "Field is required for addressing when messages are to be sent by
+            // a messaging service. Field is optional when message is used internally." (p. 76). The
+            // first repetition names an ORU's target provider (Appendix 10, p. 530); the transport
+            // is not on the wire, so it is the caller's assertion (owner ruling, 30 Nov 2026).
+            FieldOverride(
+                segmentID: "PV1",
+                fieldIndex: 9,
+                profileUsage: .required,
+                condition: "messageCode = ORU AND auMessagingService populated",
+                specCitation: "ADRM-prose:P-18 — PV1-9 (Consulting Doctor) is required for addressing when a result is sent by a messaging service; AU ADRM-2021 PV1 attribute table p. 73, footnote p. 76, Appendix 10 p. 530",
+                usageSource: UsageSource(section: "PV1 attribute table", statements: [.init(id: nil, page: 76, text:
+                    "Australian variation to HL7 2.4. Changed to conditional as first repeat is used to identify target of the message for routing purposes. Field is required for addressing when messages are to be sent by a messaging service. Field is optional when message is used internally.")])
+            ),
+            // P-20 — OBR-1 C: "This field is required if more than one OBR segment is sent with
+            // the order." (§4.4.1.1, p. 210), in every ADRM message that carries OBR.
+            FieldOverride(
+                segmentID: "OBR",
+                fieldIndex: 1,
+                profileUsage: .required,
+                condition: "messageCode in (ORM, ORR, ORU, OSR, REF) AND count(OBR) > 1",
+                specCitation: "ADRM-prose:P-20 — OBR-1 (Set ID) is required when more than one OBR segment is sent; AU ADRM-2021 §4.4.1.1 p. 210",
+                usageSource: UsageSource(section: "4.4.1.1 OBR-1 Set ID - OBR", statements: [.init(id: nil, page: 210, text:
+                    "This field is required if more than one OBR segment is sent with the order.")])
+            ),
+            // P-21 — OBR-16 C**** and ORC-12 C*: "If ORC-12 does not contain the ordering provider
+            // then it must be present in the associated OBR and vice versa." and "When results are
+            // sent in an ORU message, an ORC is not required, so the identifying ordering provider
+            // must be present in the OBR segment." (§4.4.1.16, p. 223; §5.4.1.12, p. 296). Orders
+            // and results only: in a referral "this field may be blank in the case of the referral
+            // letter" (p. 224), and REF's ORC is the pharmacy group's, "left unvalued" when not
+            // recorded (§7.3.11.12, p. 343). The p. 223 rule that both, when valued, hold the same
+            // value needs a field-to-field comparison and is registered, not modelled.
+            FieldOverride(
+                segmentID: "OBR",
+                fieldIndex: 16,
+                profileUsage: .required,
+                condition: "messageCode in (ORM, ORU) AND associatedSegment(ORC).ORC-12 empty OR messageCode in (ORM, ORU) AND ORC absent",
+                specCitation: "ADRM-prose:P-21 — OBR-16 (Ordering Provider) is required when the associated ORC-12 does not carry the ordering provider, or the message has no ORC for the OBR; AU ADRM-2021 §4.4.1.16 p. 223",
+                usageSource: UsageSource(section: "4.4.1.16 OBR-16 Ordering provider", statements: [
+                    .init(id: nil, page: 223, text:
+                        "If ORC-12 does not contain the ordering provider then it must be present in the associated OBR and vice versa."),
+                    .init(id: nil, page: 223, text:
+                        "When results are sent in an ORU message, an ORC is not required, so the identifying ordering provider must be present in the OBR segment."),
+                ])
+            ),
+            FieldOverride(
+                segmentID: "ORC",
+                fieldIndex: 12,
+                profileUsage: .required,
+                condition: "messageCode in (ORM, ORU) AND associatedSegment(OBR).OBR-16 empty",
+                specCitation: "ADRM-prose:P-21 — ORC-12 (Ordering Provider) is required when the associated OBR-16 does not carry the ordering provider; AU ADRM-2021 §4.4.1.16 p. 223, §5.4.1.12 p. 296",
+                usageSource: UsageSource(section: "4.4.1.16 OBR-16 Ordering provider", statements: [.init(id: nil, page: 223, text:
+                    "If ORC-12 does not contain the ordering provider then it must be present in the associated OBR and vice versa.")])
+            ),
+            // P-22 — PRD-2 C†: "Provider details are required in the PRD segment that is
+            // addressing a message (i.e. when PRD-1 includes an "Intended Recipient" - IR)."
+            // (p. 331). As PRD-7, which carries the same mark: only a REF has an intended
+            // recipient (Appendix 10, p. 528).
+            FieldOverride(
+                segmentID: "PRD",
+                fieldIndex: 2,
+                profileUsage: .required,
+                condition: "messageCode = REF AND anyRepeat(PRD-1) = IR",
+                specCitation: "ADRM-prose:P-22 — PRD-2 (Provider Name) is required on the PRD that addresses the referral (PRD-1 = IR); AU ADRM-2021 PRD attribute table p. 331",
+                usageSource: UsageSource(section: "PRD attribute table", statements: [.init(id: nil, page: 331, text:
+                    "ALERT: Variance with HL7 2.4 International. Provider details are required in the PRD segment that is addressing a message (i.e. when PRD-1 includes an \"Intended Recipient\" - IR).")])
+            ),
             // P-5b — read acknowledgements: "Valid formats for the user
             // details in MSH-3 (Sending Application) are:
             // Username^<Medicare Australia provider number>^AUSHICPR
@@ -1116,9 +1186,19 @@ extension Profile {
                 length: "250",
                 lengthCitation: "AU ADRM-2021 MSH attribute table p. 38, LEN 250†††††: \"Australian variation to HL7 V2.4, field is pre-adopted from HL7 International v2.9. Length of 250 has been set consistent with the CWE length specified in section 3.6 CWE – coded with exceptions.\""
             ),
+            // #65, P-19 — PV1-10 C‡ ("The 'O' optionality code in HL7 V2.4 is a typographical
+            // error and the optionality should be 'C'", p. 76): "In the Australian context this
+            // field is required for trigger events A01, A02, A05, A14 and A15." (§2.2.2.10, p. 80).
+            // Not gated by message type: the ADRM names ADT trigger events, and its PV1 table is
+            // common to all messages (p. 8). The required half only, as v2.4's own trigger rule.
             FieldOverride(
                 segmentID: "PV1",
                 fieldIndex: 10,
+                profileUsage: .required,
+                condition: "triggerEvent in (A01, A02, A05, A14, A15)",
+                specCitation: "ADRM-prose:P-19 — PV1-10 (Hospital Service) is required for trigger events A01, A02, A05, A14 and A15; AU ADRM-2021 §2.2.2.10 p. 80",
+                usageSource: UsageSource(section: "2.2.2.10 PV1-10 Hospital service", statements: [.init(id: nil, page: 80, text:
+                    "In the Australian context this field is required for trigger events A01, A02, A05, A14 and A15.")]),
                 length: "10",
                 lengthCitation: "AU ADRM-2021 PV1 attribute table p. 73, LEN 10†; p. 75: \"Australian variation to HL7 V2.4 with the length changed from 3 to 10 characters.\""
             ),

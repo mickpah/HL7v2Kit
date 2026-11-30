@@ -77,7 +77,7 @@ struct LocaleFieldUsagePartsTests {
     func everyStatementHasParts() throws {
         let profile = try #require(Profile.load(for: .auLocalisation))
         let stated = profile.fieldOverrides.filter { $0.profileUsage != nil }
-        #expect(stated.count == 11)
+        #expect(stated.count == 17)
         for override in stated {
             let field = "\(override.segmentID)-\(override.fieldIndex)"
             guard let source = override.usageSource else {

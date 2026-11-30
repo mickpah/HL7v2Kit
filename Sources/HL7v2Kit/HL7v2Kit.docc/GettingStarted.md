@@ -110,8 +110,8 @@ valid: true, 0 error(s), 1 warning(s), 0 info
     warning valueFormatInvalid(dataType: "TS") at PID[1]-7~1: PID[1]-7~1 repetition 1 value "1980-01-01" does not match the v2.4 TS format
 
 == Validate (ValidationOptions.strict, HL7Locale.auLocalisation)
-valid: false, 16 error(s), 1 warning(s), 0 info
-issues: 1 under default, 17 here (16 more)
+valid: false, 17 error(s), 1 warning(s), 0 info
+issues: 1 under default, 18 here (17 more)
 
 == Round trip
 serialised bytes match the input: true

@@ -2770,6 +2770,7 @@ public struct Validator: Sendable {
         case .auDisplayIntended: return flag(options.auDisplayIntended)
         case .auNASHTransport: return flag(options.auNASHTransport)
         case .auAssigningAuthorityTable: return flag(options.auAssigningAuthorityTable)
+        case .auMessagingService: return flag(options.auMessagingService)
         case .segmentCount(let id): return scalar(String(message.segments.count { $0.segmentID == id }))
 
         case .nextSegmentID(let skip):
