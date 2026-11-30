@@ -48,8 +48,9 @@ public struct Message: Sendable, Equatable, Hashable {
     /// terminator straight after the segment. Under ``LineTerminatorPolicy/strict`` every entry
     /// is a carriage return, and `BatchParser` and `StreamingBatchParser` frame each message
     /// with carriage returns, so theirs are too. Empty for a message built in code.
-    /// ``serialize()`` writes a carriage return after every segment, and
-    /// ``serialize(keepingSegmentTerminators:)`` writes these. Like the final terminator,
+    /// ``serialize()`` ends each segment with a carriage return (the last one only when
+    /// ``trailingSegmentTerminator`` is true), and ``serialize(keepingSegmentTerminators:)``
+    /// with these. Like the final terminator,
     /// they take no part in equality or hashing.
     public internal(set) var segmentTerminators: [SegmentTerminator] = []
 
@@ -300,6 +301,10 @@ public struct Message: Sendable, Equatable, Hashable {
     /// ``characterEncoding``. A message built in code that holds a character its character
     /// set cannot encode is written entirely as UTF-8, so its bytes contradict its MSH-18;
     /// the validator reports it as ``IssueCode/characterNotEncodable(declared:)`` (#16).
+    ///
+    /// Every segment ends with `\r`, the standard's terminator, as the wire and MLLP need. To
+    /// write a file back with the line ends it was read with, use
+    /// ``serialize(keepingSegmentTerminators:)``.
     public func serialize() -> Data {
         Serializer.serialize(self)
     }

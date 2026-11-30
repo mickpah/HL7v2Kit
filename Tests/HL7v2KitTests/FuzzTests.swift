@@ -48,20 +48,46 @@ struct FuzzTests {
     @Test("Parser.parse(_ data:) — only ParseError on random mutations")
     func parserSurvivesRandomMutations() throws {
         try fuzzAll { bytes in
-            do {
-                let message = try Parser().parse(bytes)
-                // #63: one terminator per segment, and keeping them adds one byte per written CRLF.
-                #expect(message.segmentTerminators.count == message.segments.count)
-                let written = message.segmentTerminators.enumerated().filter { i, end in
-                    end == .carriageReturnLineFeed && (i < message.segments.count - 1 || message.trailingSegmentTerminator)
-                }.count
-                #expect(message.serialize(keepingSegmentTerminators: true).count == message.serialize().count + written)
-            } catch is ParseError {
-                // Expected — mutated input often becomes malformed.
-            } catch {
-                Issue.record("Parser threw non-ParseError: \(type(of: error)) \(error)")
+            // #63: each input's CRLF form too, so the terminators kept are not all carriage returns.
+            for input in [bytes, Self.carriageReturnsAsCRLF(bytes)] {
+                do {
+                    let message = try Parser().parse(input)
+                    #expect(message.segmentTerminators.count == message.segments.count)
+                    // serialize() writes a raw CR in a value as an escape, so each 0x0D it writes is
+                    // a terminator: the kept form is that output with each put back as recorded.
+                    #expect(message.serialize(keepingSegmentTerminators: true)
+                            == Self.terminators(message.segmentTerminators, in: message.serialize()))
+                } catch is ParseError {
+                    // Expected — mutated input often becomes malformed.
+                } catch {
+                    Issue.record("Parser threw non-ParseError: \(type(of: error)) \(error)")
+                }
             }
         }
+    }
+
+    private static func carriageReturnsAsCRLF(_ bytes: Data) -> Data {
+        var out = Data()
+        for byte in bytes {
+            out.append(byte)
+            if byte == 0x0D { out.append(0x0A) }
+        }
+        return out
+    }
+
+    // `written` with its n-th 0x0D replaced by `terminators[n]`.
+    private static func terminators(_ terminators: [SegmentTerminator], in written: Data) -> Data {
+        var out = Data()
+        var n = 0
+        for byte in written {
+            if byte == 0x0D, n < terminators.count {
+                out.append(contentsOf: Array(terminators[n].rawValue.utf8))
+                n += 1
+            } else {
+                out.append(byte)
+            }
+        }
+        return out
     }
 
     @Test("BatchParser.parse(_ data:) — only ParseError on random mutations")

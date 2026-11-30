@@ -112,6 +112,7 @@ public enum LineTerminatorPolicy: Sendable, Equatable, Hashable {
     /// same way.
     case strict
     /// `\r`, `\n` and `\r\n` each end a segment. ``Message/serialize()`` writes `\r`, and
-    /// ``Message/serialize(keepingSegmentTerminators:)`` the terminator each segment had.
+    /// ``Message/serialize(keepingSegmentTerminators:)`` the terminator each segment had. A blank
+    /// line is skipped and not written back by either; `\n\r` is a line feed and a blank line.
     case lenient
 }

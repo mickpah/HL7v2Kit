@@ -24,8 +24,9 @@ enum Serializer {
         }
 
         // HL7 spec: segments separated by \r. The final \r is the input's (P00 S1-1). Kept, each
-        // segment's own terminator as read (#63); a list that is not one per segment writes \r.
-        let ends = keepingSegmentTerminators && message.segmentTerminators.count == lines.count
+        // segment's own terminator as read (#63); a list that is not one per segment writes \r,
+        // and so does a message with no segments, whose final \r is all it writes.
+        let ends = keepingSegmentTerminators && !lines.isEmpty && message.segmentTerminators.count == lines.count
             ? message.segmentTerminators.map(\.rawValue) : nil
         let body: String
         if let ends {

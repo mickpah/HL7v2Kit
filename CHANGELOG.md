@@ -12,7 +12,8 @@ The entries are condensed; the git history carries the detail.
 
 - `SegmentTerminator` and `Message.segmentTerminators`: the terminator that ended each segment
   as the parser read it, one per segment (`\r`, `\n` or `\r\n` under `.lenient`, mixed ones
-  too). A message built in code has none, and the list takes no part in equality.
+  too; with none after the last segment, its entry repeats the one before). A message built in
+  code has none, and the list takes no part in equality.
   `Message.serialize(keepingSegmentTerminators:)` writes them back, so a message read from a
   file with `\n` or `\r\n` line ends and edited comes back with its own; `serialize()` still
   writes `\r`. Blank lines and a byte-order mark are not kept. (#63)

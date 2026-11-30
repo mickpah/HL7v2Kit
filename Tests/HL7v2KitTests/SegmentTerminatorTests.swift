@@ -100,17 +100,70 @@ struct SegmentTerminatorTests {
         return out
     }
 
-    @Test("Every valid fixture comes back as its bytes, with \\r, \\n, \\r\\n or mixed ends")
+    @Test("Every valid fixture comes back as its bytes, with \\r, \\n, \\r\\n or mixed ends, with and without a final one")
     func corpusRoundTrip() throws {
         for url in try FixtureCorpus.validFixtureURLs() {
-            let original = try Data(contentsOf: url)
-            for ends in [["\r"], ["\n"], ["\r\n"], ["\r", "\n", "\r\n"]] {
-                let input = Self.rewritten(original, ends)
-                let message = try Parser().parse(input)
-                #expect(message.serialize(keepingSegmentTerminators: true) == input,
-                        "\(url.lastPathComponent) \(ends.map { $0.unicodeScalars.map { $0.value } })")
-                #expect(message.serialize(keepingSegmentTerminators: false) == message.serialize())
+            let read = try Data(contentsOf: url)
+            let bare = Data(read.last == 0x0D ? read.dropLast() : read[...])
+            for base in [bare, bare + [0x0D]] {
+                for ends in [["\r"], ["\n"], ["\r\n"], ["\r", "\n", "\r\n"]] {
+                    let input = Self.rewritten(base, ends)
+                    let message = try Parser().parse(input)
+                    #expect(message.serialize(keepingSegmentTerminators: true) == input,
+                            "\(url.lastPathComponent) \(ends.map { $0.unicodeScalars.map { $0.value } }) final \(base.last == 0x0D)")
+                }
             }
+        }
+    }
+
+    @Test("After set, clear or insertRepetition on one value, only that value's bytes differ",
+          arguments: ["set", "clear", "insertRepetition"])
+    func everyEdit(_ edit: String) throws {
+        func apply(_ message: inout Message) throws {
+            switch edit {
+            case "set": try message.set("EDITED", at: try Path("EVN-2"))
+            case "clear": try message.clear(at: try Path("EVN-2"))
+            default: try message.insertRepetition("X", at: try Path("PV1-2~1"))
+            }
+        }
+        let ends = ["\r\n", "\n", "\r\n"]
+        var plain = try Parser().parse(Self.wire(["\r", "\r", "\r"]))
+        try apply(&plain)
+        var kept = try Parser().parse(Self.wire(ends))
+        try apply(&kept)
+        // The edit as serialize() writes it (only the value changes there), each \r put back as read.
+        #expect(kept.serialize(keepingSegmentTerminators: true) == Self.rewritten(plain.serialize(), ends))
+        #expect(kept.serialize(keepingSegmentTerminators: true) != Data(Self.wire(ends).utf8))
+    }
+
+    @Test("Under .strict, from MessageBuilder, and with no segments, the kept form is serialize()'s")
+    func strictBuiltAndEmpty() throws {
+        let strict = Parser(options: ParserOptions(lineTerminator: .strict))
+        for url in try FixtureCorpus.validFixtureURLs() {
+            let message = try strict.parse(Data(contentsOf: url))
+            #expect(message.serialize(keepingSegmentTerminators: true) == message.serialize(), "\(url.lastPathComponent)")
+        }
+        var builder = MessageBuilder(version: .v2_5_1)
+        _ = builder.msh(messageType: (code: "ADT", triggerEvent: "A01"), messageControlID: "P04")
+        builder.appendSegment(id: "EVN", fields: [.scalar("A01")])
+        let built = try builder.build()
+        #expect(built.segmentTerminators.isEmpty)
+        #expect(built.serialize(keepingSegmentTerminators: true) == built.serialize())
+        let empty = Message(version: .v2_5_1, encodingCharacters: .default, segments: [])
+        #expect(empty.serialize(keepingSegmentTerminators: true) == empty.serialize())
+    }
+
+    @Test("BatchParser and StreamingBatchParser messages report a carriage return for every segment")
+    func batchParsers() throws {
+        let batch = "BHS\r\n" + Self.wire(["\r\n", "\r\n", "\r\n"]) + "BTS|1\r\n"
+        let file = try BatchParser().parse(batch)
+        let fromFile = try #require(file.batches.first?.messages.first)
+        var streaming = StreamingBatchParser()
+        var streamed = try streaming.feed(Data(batch.utf8))
+        streamed += try streaming.finish()
+        #expect(streamed.count == 1)
+        for message in [fromFile] + streamed {
+            #expect(message.segmentTerminators == [.carriageReturn, .carriageReturn, .carriageReturn])
         }
     }
 
