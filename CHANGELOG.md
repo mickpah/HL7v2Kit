@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.41.0]
+
 ### Added
 
 - `ValidationOptions.auMessagingService`: the caller asserts that the message is sent by a

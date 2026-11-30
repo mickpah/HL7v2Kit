@@ -48,6 +48,7 @@ not the boundary of the work.
 | 3.38 | Message ranges that keep framing bytes inside a value or read an indented start; the wire text of a segment in hand; table rows in printed order; the parts of an ADRM usage source; the data type a varying field is read as (OBX-5, MFE-4, MFA-5), which validation now reads everywhere |
 | 3.39 | Each segment's line end as read (`\r`, `\n` or `\r\n`), and a message written back with them, so an edited file keeps its own |
 | 3.40 | The revision mark of a localisation's usage statement, as Appendix 5 prints it |
+| 3.41 | The ADRM attribute-table cells the AU profile did not enforce: required, conditional and not-used cells checked with their pages, OBX-5's 16 MB, a caller assertion for PV1-9 |
 
 ## What remains
 
