@@ -183,7 +183,8 @@ The read and the validator are not the same thing, in two ways.
 
 - **A usage statement is the only kind the read applies.** The profile also enforces statements
   that a field should not be valued (OBR-26 and OBR-29 in orders, results and referrals; ORC-24
-  in referrals).
+  in referrals), and the table's X on OBR-5 and OBR-6, both struck through and deprecated
+  (pp 207, 213), in every ADRM message that carries OBR.
   Those are not usage codes, so the read keeps the table's code for them (OBR-26 reads O) while
   the validator warns when one is valued.
 - **The table read is what the document prints, which is more than the validator checks.** Of the
@@ -191,8 +192,11 @@ The read and the validator are not the same thing, in two ways.
   enforces, each in the messages its statement names and nowhere else: MSH-15 and MSH-16 (ORM,
   ORU, REF), MSH-17 and MSH-19 (ORM, ORU, REF, RRI, ACK), PID-1 (ORM, ORU, REF, RRI), OBR-24
   (ORU, REF), and PRD-7, printed C and required in a REF when PRD-1 is `IR`. So MSH-15 reads R
-  in an ORR, from the table, and the validator does not report it missing there. The other
-  cells are read and not checked.
+  in an ORR, from the table, and the validator does not report it missing there. The validator
+  also enforces three cells the table prints R as printed, in the messages that carry the
+  segment: PV1-1 (ORM, ORU, REF; "required in the Australian context", p 76), RF1-1 and RF1-7
+  (REF, RRI; p 326, and Appendix 7, p 480). Their read is the table's. The other cells are read
+  and not checked.
 
 ## Coverage
 

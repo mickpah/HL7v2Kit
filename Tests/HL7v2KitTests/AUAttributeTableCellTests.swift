@@ -76,4 +76,69 @@ struct AUAttributeTableCellTests {
         #expect(Self.cited(Self.validator([rule]).validate(without).issues, "TEST-NO-ORC").count == 1)
         #expect(Self.cited(Self.validator([rule]).validate(with).issues, "TEST-NO-ORC").isEmpty)
     }
+
+    // MARK: - The R and X cells (P06-2)
+
+    static let au = Validator(locale: .auLocalisation)
+
+    @Test("PV1-1 is required in the ADRM messages that carry PV1 (footnote, p 76)")
+    func visitSetID() throws {
+        let without = try Self.message("ORU^R01", ["PID|1", "PV1||O", "OBR|1|P1"])
+        let with = try Self.message("ORU^R01", ["PID|1", "PV1|1|O", "OBR|1|P1"])
+        let admit = try Self.message("ADT^A01", ["EVN|A01", "PID|1", "PV1||O"])
+        let found = Self.cited(Self.au.validate(without).issues, "ADRM-prose:P-14")
+        #expect(found.count == 1)
+        #expect(found.first?.severity == .error && found.first?.location.fieldIndex == 1)
+        #expect(Self.cited(Self.au.validate(with).issues, "ADRM-prose:P-14").isEmpty)
+        #expect(Self.cited(Self.au.validate(admit).issues, "ADRM-prose:P-14").isEmpty)
+    }
+
+    @Test("RF1-1 and RF1-7 are required in a referral and its response (p 326, p 480)")
+    func referralStatusAndDate() throws {
+        for type in ["REF^I12", "RRI^I12"] {
+            let without = try Self.message(type, ["RF1||R", "PID|1"])
+            let with = try Self.message(type, ["RF1|P|R|||||20261130", "PID|1"])
+            #expect(Self.cited(Self.au.validate(without).issues, "ADRM-prose:P-15").count == 1, "\(type)")
+            #expect(Self.cited(Self.au.validate(without).issues, "ADRM-prose:P-16").count == 1, "\(type)")
+            #expect(Self.cited(Self.au.validate(with).issues, "ADRM-prose:P-15").isEmpty, "\(type)")
+            #expect(Self.cited(Self.au.validate(with).issues, "ADRM-prose:P-16").isEmpty, "\(type)")
+        }
+    }
+
+    @Test("The referral fixtures carry RF1-7; without it the rule fires (ruling 3)")
+    func referralFixtures() throws {
+        for name in ["au_ref_i12", "au_ref_i12_simplified", "au_rri_i12"] {
+            let message = try LocaleFieldUsageTests.fixture(name)
+            #expect(Self.cited(Self.au.validate(message).issues, "ADRM-prose:P-16").isEmpty, "\(name)")
+            var stripped = message
+            try stripped.clear(at: Path("RF1-7"))
+            #expect(Self.cited(Self.au.validate(stripped).issues, "ADRM-prose:P-16").count == 1, "\(name)")
+        }
+    }
+
+    @Test("A valued OBR-5 or OBR-6 draws a warning, as printed X, struck through and deprecated (pp 207, 209, 213)")
+    func supersededOrderFields() throws {
+        for (field, value) in [(5, "S"), (6, "20261130")] {
+            var obr = ["OBR", "1", "P1", "", "C^Code^L", "", ""]
+            obr[field] = value
+            let valued = try Self.message("ORU^R01", ["PID|1", obr.joined(separator: "|")])
+            obr[field] = "\"\""
+            let null = try Self.message("ORU^R01", ["PID|1", obr.joined(separator: "|")])
+            let found = Self.cited(Self.au.validate(valued).issues, "ADRM-prose:P-17")
+            #expect(found.count == 1 && found.first?.severity == .warning, "OBR-\(field)")
+            #expect(found.first?.location.fieldIndex == field, "OBR-\(field)")
+            #expect(Self.cited(Self.au.validate(null).issues, "ADRM-prose:P-17").isEmpty, "OBR-\(field)")
+        }
+    }
+
+    @Test("The read of PV1-1, RF1-1 and RF1-7 is still the attribute table's cell and page")
+    func requiredCellsReadFromTheTable() throws {
+        let result = try Self.message("ORU^R01", ["PID|1", "PV1|1|O", "OBR|1|P1"])
+        let referral = try Self.message("REF^I12", ["RF1|P|R|||||20261130", "PID|1"])
+        for (message, path, page) in [(result, "PV1-1", 73), (referral, "RF1-1", 326), (referral, "RF1-7", 326)] {
+            let read = HL7Locale.auLocalisation.fieldUsage(at: try Path(path), in: message)
+            #expect(read?.usage == .required, "\(path)")
+            #expect(read?.source == .attributeTable && read?.page == page, "\(path)")
+        }
+    }
 }

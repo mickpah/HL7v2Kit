@@ -8,6 +8,18 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Changed
+
+- **Validation output changes under `HL7Locale.auLocalisation`.** Cells of the ADRM 2021.1
+  attribute tables the profile did not enforce are now checked (#65):
+  - PV1-1 is required in ORM, ORU and REF ("PV1-1 is required in the Australian context",
+    p 76), and RF1-1 and RF1-7 in REF and RRI (the RF1 table prints R, p 326; "RF1-7 Effective
+    Date required", p 480): an error when missing, citing `ADRM-prose:P-14` to `P-16`.
+  - A valued OBR-5 or OBR-6 is a warning in every ADRM message that carries OBR: both are
+    printed X, struck through and deprecated (pp 207, 209, 213), cited `ADRM-prose:P-17`.
+  - The read of PV1-1, RF1-1 and RF1-7 is unchanged: the table's cell and page.
+  - The three referral fixtures now carry an RF1-7 Effective Date.
+
 ## [3.40.0]
 
 ### Added

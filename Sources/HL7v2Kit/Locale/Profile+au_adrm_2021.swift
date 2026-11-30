@@ -539,6 +539,37 @@ extension Profile {
                 usageSource: UsageSource(section: "PID attribute table", statements: [.init(id: nil, page: 61, text:
                     "PID-1 is mandatory in the Australian context. Variance to HL7 International.")])
             ),
+            // #65: the attribute-table cells printed R where v2.4 prints O. Each override enforces
+            // the table's own code, so it carries no usageSource: the usage read stays the table's
+            // cell and page. Gated to the ADRM messages that carry the segment (p 8: the tables
+            // are "common to all message types"; message structures pp 206, 280, 324-325).
+            // P-14 — "PV1-1 is required in the Australian context. Variance to HL7 International."
+            // (PV1 attribute-table footnote ††††, p. 76; Appendix 7, p. 480).
+            FieldOverride(
+                segmentID: "PV1",
+                fieldIndex: 1,
+                profileUsage: .required,
+                condition: "messageCode in (ORM, ORU, REF)",
+                specCitation: "ADRM-prose:P-14 — PV1-1 (Set ID) is required in the Australian context (variance to HL7 International); AU ADRM-2021 PV1 attribute table, p. 73, footnote p. 76"
+            ),
+            // P-15 — the RF1 attribute table prints RF1-1 R (p. 326); RF1 is in REF and in RRI's
+            // optional referral group (p. 325).
+            FieldOverride(
+                segmentID: "RF1",
+                fieldIndex: 1,
+                profileUsage: .required,
+                condition: "messageCode in (REF, RRI)",
+                specCitation: "ADRM-prose:P-15 — RF1-1 (Referral Status) is required: the RF1 attribute table prints R; AU ADRM-2021 p. 326"
+            ),
+            // P-16 — RF1-7 R† "Australian variation to HL7 V2.4." (p. 326, footnote p. 327);
+            // Appendix 7: "RF1-7 Effective Date required." (p. 480).
+            FieldOverride(
+                segmentID: "RF1",
+                fieldIndex: 7,
+                profileUsage: .required,
+                condition: "messageCode in (REF, RRI)",
+                specCitation: "ADRM-prose:P-16 — RF1-7 (Effective Date) is required (Australian variation to HL7 V2.4); AU ADRM-2021 RF1 attribute table p. 326, Appendix 7 p. 480"
+            ),
             // P-5b — read acknowledgements: "Valid formats for the user
             // details in MSH-3 (Sending Application) are:
             // Username^<Medicare Australia provider number>^AUSHICPR
@@ -607,6 +638,36 @@ extension Profile {
                     ),
                 ],
                 specCitation: "ADRM-prose:P-11 — OBR-26 not used in Australia"
+            ),
+            // #65, P-17 — OBR-5 and OBR-6 are printed X and struck through (p. 207; "Fields with
+            // Strikethrough are either deprecated or not used in Australia", p. 209), and §4.4.1.5-6
+            // say each "has been deprecated" and is not used (p. 213). X: "the element will not be
+            // sent" and a receiver "may ignore the element if it is sent" (Table 1-1, p. 12), so a
+            // warning, as for OBR-26 and OBR-29 (owner ruling, 30 Nov 2026). Scope: every ADRM
+            // message that carries OBR (ORM, ORR, ORU, the OSR response, REF; pp 206, 280-281, 324).
+            FieldOverride(
+                segmentID: "OBR",
+                fieldIndex: 5,
+                prohibitions: [
+                    ProfileFieldProhibition(
+                        condition: "messageCode in (ORM, ORR, ORU, OSR, REF)",
+                        severity: .warning,
+                        specCitation: "ADRM-prose:P-17 — OBR-5 (Priority) is not used in Australia: printed X and struck through, deprecated, the priority being carried in OBR-27.6; AU ADRM-2021 OBR attribute table p. 207, §4.4.1.5 p. 213"
+                    ),
+                ],
+                specCitation: "ADRM-prose:P-17 — OBR-5 not used in Australia"
+            ),
+            FieldOverride(
+                segmentID: "OBR",
+                fieldIndex: 6,
+                prohibitions: [
+                    ProfileFieldProhibition(
+                        condition: "messageCode in (ORM, ORR, ORU, OSR, REF)",
+                        severity: .warning,
+                        specCitation: "ADRM-prose:P-17 — OBR-6 (Requested Date/Time) is not used in Australia: printed X and struck through, deprecated, the requested date/time being carried in OBR-27.4; AU ADRM-2021 OBR attribute table p. 207, §4.4.1.6 p. 213"
+                    ),
+                ],
+                specCitation: "ADRM-prose:P-17 — OBR-6 not used in Australia"
             ),
             // ADRM-prose:P-13 (P4-32, decision G7, 2026-10-01) —
             // ADRM-2021 §4.4.1.29, p. 229: "Not used in Australian

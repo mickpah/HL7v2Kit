@@ -77,10 +77,16 @@ struct LocaleFieldUsagePartsTests {
     func everyStatementHasParts() throws {
         let profile = try #require(Profile.load(for: .auLocalisation))
         let stated = profile.fieldOverrides.filter { $0.profileUsage != nil }
-        #expect(stated.count == 8)
+        #expect(stated.count == 11)
         for override in stated {
-            let source = try #require(override.usageSource, "\(override.segmentID)-\(override.fieldIndex)")
-            #expect(!source.section.isEmpty && !source.statements.isEmpty, "\(override.segmentID)-\(override.fieldIndex)")
+            let field = "\(override.segmentID)-\(override.fieldIndex)"
+            guard let source = override.usageSource else {
+                // One that enforces its attribute table's own code reads as the table (#65).
+                #expect(Self.au.fieldUsage(segment: override.segmentID, field: override.fieldIndex)?.usage
+                        == override.profileUsage, "\(field)")
+                continue
+            }
+            #expect(!source.section.isEmpty && !source.statements.isEmpty, "\(field)")
         }
     }
 
@@ -104,7 +110,7 @@ struct LocaleFieldUsagePartsTests {
         for override in profile.fieldOverrides where override.profileUsage != nil {
             let field = "\(override.segmentID)-\(override.fieldIndex)"
             let citation = try #require(override.specCitation, "\(field)")
-            for statement in try #require(override.usageSource, "\(field)").statements.map(\.statement) {
+            for statement in (override.usageSource?.statements ?? []).map(\.statement) {
                 guard let id = statement.id else {
                     #expect(statement.revision == nil, "\(field)")
                     continue
