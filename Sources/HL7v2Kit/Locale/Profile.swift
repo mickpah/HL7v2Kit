@@ -468,6 +468,12 @@ struct FieldOverride: Sendable, Equatable, Hashable {
     /// variation note. Surfaced in the length finding's message.
     let lengthCitation: String?
 
+    /// Where the localisation does not use a field the base grammar makes conditional, the
+    /// citation that says so: the base `conditionalFieldMissing` check is then not made on
+    /// this field while `condition` holds (all messages when `condition` is nil). Prohibitions
+    /// on the field stand. `nil` (default): the base requirement holds (#65, OBR-29).
+    let liftsBaseCondition: String?
+
     init(
         segmentID: String,
         fieldIndex: Int,
@@ -481,7 +487,8 @@ struct FieldOverride: Sendable, Equatable, Hashable {
         specCitation: String? = nil,
         usageSource: UsageSource? = nil,
         length: String? = nil,
-        lengthCitation: String? = nil
+        lengthCitation: String? = nil,
+        liftsBaseCondition: String? = nil
     ) {
         self.segmentID = segmentID
         self.fieldIndex = fieldIndex
@@ -496,6 +503,7 @@ struct FieldOverride: Sendable, Equatable, Hashable {
         self.usageSource = usageSource
         self.length = length
         self.lengthCitation = lengthCitation
+        self.liftsBaseCondition = liftsBaseCondition
     }
 }
 

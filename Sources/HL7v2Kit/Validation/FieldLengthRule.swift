@@ -81,6 +81,13 @@ enum FieldLengthRule: Equatable, Sendable {
     /// neither normative form. Those are conformance lengths (`32`, `40=`, `250#`),
     /// a storage minimum for receivers, not a limit on the message (v2.8.2 §2.5.5.3).
     static func parse(_ printed: String, version: Version) -> FieldLengthRule? {
+        // A localisation's maximum in megabytes, as the ADRM 2021.1 prints OBX-5's "16 MB"
+        // (p 235); HL7au:000019 reads 16 MB as 16,777,216 (p 439). No base grammar prints one.
+        let words = printed.split(separator: " ")
+        if version.grammarVersion.printsMaximumLength, words.count == 2, words[1] == "MB",
+           let n = Int(words[0]), n > 0 {
+            return .maximum(n * 1_048_576)
+        }
         guard let cell = PrintedLength(printed.trimmingCharacters(in: .whitespaces)) else { return nil }
         switch (version.grammarVersion.printsMaximumLength, cell) {
         case (true, .number(let n)):

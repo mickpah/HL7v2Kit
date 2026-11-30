@@ -668,6 +668,7 @@ public struct Validator: Sendable {
                 message: message,
                 isPopulated: isPopulated,
                 location: location,
+                profile: profile,
                 issues: &issues
             )
             // M8-D: the inverse case — populated while prohibited.
@@ -2420,6 +2421,7 @@ public struct Validator: Sendable {
         message: Message,
         isPopulated: Bool,
         location: IssueLocation,
+        profile: Profile?,
         issues: inout [ValidationIssue]
     ) {
         // P8b-17: a formerly gated field on a message with no group spans.
@@ -2437,6 +2439,14 @@ public struct Validator: Sendable {
                 currentSegmentID: location.segmentID
               )
         else { return }
+        // A localisation that does not use the field lifts the requirement where its override's
+        // condition holds (#65: OBR-29, ADRM 2021.1 p 229).
+        if let lift = profile?.fieldOverrides.first(where: {
+            $0.segmentID == location.segmentID && $0.fieldIndex == grammar.index && $0.liftsBaseCondition != nil
+        }), lift.condition.map({ conditionTriggers($0, in: segment, segmentIndex: segmentIndex, message: message,
+                                                    currentSegmentID: location.segmentID) }) ?? true {
+            return
+        }
         issues.append(ValidationIssue(
             severity: .error,
             code: .conditionalFieldMissing,
@@ -2508,13 +2518,14 @@ public struct Validator: Sendable {
     /// <predicate>    := <or-expr>
     /// <or-expr>      := <and-expr> (" OR " <and-expr>)*
     /// <and-expr>     := <atom> (" AND " <atom>)*
-    /// <atom>         := <field-atom> | <segment-atom> | <repeat-atom>
+    /// <atom>         := <field-atom> | <segment-atom> | <repeat-atom> | <count-atom>
     /// <field-atom>   := <fieldref> " " <op>
     /// <fieldref>     := <segmentID> "-" <int> <subcomp-tail>?   // ADR-010
     /// <subcomp-tail> := "." <int> | "." <int> "." <int>
     /// <segment-atom> := <segmentID> " " <segment-op>            // ADR-010
     /// <segment-op>   := "present" | "absent"
     /// <repeat-atom>  := ("anyRepeat(" | "noRepeat(") <fieldref> ") " <op>   // M6-B-1, P4
+    /// <count-atom>   := "count(" <segmentID> ") " <op>   // #65: segments of that ID in the message
     /// <op>           := "populated"
     ///                 | "empty"
     ///                 | "= <value>"
@@ -2759,6 +2770,7 @@ public struct Validator: Sendable {
         case .auDisplayIntended: return flag(options.auDisplayIntended)
         case .auNASHTransport: return flag(options.auNASHTransport)
         case .auAssigningAuthorityTable: return flag(options.auAssigningAuthorityTable)
+        case .segmentCount(let id): return scalar(String(message.segments.count { $0.segmentID == id }))
 
         case .nextSegmentID(let skip):
             // P4 lookahead: the ID of the first segment after the current

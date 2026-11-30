@@ -27,6 +27,9 @@ enum ConditionReferent: Equatable, Sendable {
     case messageCode, messageStructure, triggerEvent
     /// Caller assertions from ``ValidationOptions`` (M29, M30, M32, P12 S2-2).
     case auPathologySender, auDisplayIntended, auNASHTransport, auAssigningAuthorityTable
+    /// `count(<ID>)`: how many segments of that ID the message holds (#65, OBR-1's "more than
+    /// one OBR segment", ADRM 2021.1 p 210).
+    case segmentCount(String)
     /// `nextSegmentID(<ID>|...)`: the next segment ID after skipping the listed IDs.
     case nextSegmentID(skipping: Set<String>)
     /// `previousSegment(<ID>).<fieldref>`.
@@ -143,6 +146,11 @@ enum ConditionLanguage {
         case "auNASHTransport": return .auNASHTransport
         case "auAssigningAuthorityTable": return .auAssigningAuthorityTable
         default: break
+        }
+        if referent.hasPrefix("count("), referent.hasSuffix(")") {
+            // A segment ID as the presence atom reads one: three ASCII upper-case letters or digits.
+            let id = String(referent.dropFirst("count(".count).dropLast())
+            return id.count == 3 && id.allSatisfy({ $0.isASCII && ($0.isUppercase || $0.isNumber) }) ? .segmentCount(id) : nil
         }
         if referent.hasPrefix("nextSegmentID("), referent.hasSuffix(")") {
             let skip = referent.dropFirst("nextSegmentID(".count).dropLast()
