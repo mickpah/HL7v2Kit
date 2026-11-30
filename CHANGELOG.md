@@ -21,7 +21,8 @@ The entries are condensed; the git history carries the detail.
   ORU_R01's optional PATIENT group makes them for `ORC OBR OBX OBR OBX`), read an ORC as the
   ORC of every OBR up to the next ORC. An ORC now belongs to its own order group only, as
   `{[ORC] OBR ...}` defines and as the group spans already read it: an OBR that follows another
-  OBR with no ORC between has none. In such an ORU the second OBR's `ORC absent` legs hold, so
+  OBR with no ORC between has none, and the OBX, NTE and other segments after it take it, not
+  the first, as their OBR. In such an ORU the second OBR's `ORC absent` legs hold, so
   its OBR-2 and OBR-3 are required, and under `HL7Locale.auLocalisation` its OBR-16 must carry
   the ordering provider (p 223). (#68)
 

@@ -96,6 +96,21 @@ struct AUOrderGroupTests {
         #expect(order.associatedIndex("ORC", fromIndex: 3) == 2 && order.associatedIndex("ORC", fromIndex: 4) == 2)
     }
 
+    @Test("Without spans, an OBX's OBR is its own order group's, with or without an ORC")
+    func walkOwnOBR() throws {
+        let message = try Self.twoGroups()
+        guard case .walk = Self.au.groupScoping(for: message) else { Issue.record("expected the walk"); return }
+        #expect(message.associatedIndex("OBR", fromIndex: 7) == 6)
+        #expect(message.associatedIndex("OBR", fromIndex: 5) == 4)
+        // 0 MSH, 1 PID, 2 PV1, 3 OBR, 4 OBX, 5 OBR, 6 OBX: no ORC at all.
+        let bare = try Self.message("ORU^R01", ["PID|1", "PV1|1|O", "OBR|1|P1", "OBX|1|ST|C^Code^L||x",
+                                                "OBR|2|P2", "OBX|1|ST|C^Code^L||y"])
+        guard case .walk = Self.au.groupScoping(for: bare) else { Issue.record("expected the walk"); return }
+        #expect(bare.associatedIndex("OBR", fromIndex: 6) == 5 && bare.associatedIndex("OBR", fromIndex: 4) == 3)
+        #expect(bare.associatedIndex("OBR", fromIndex: 1) == 3)
+        #expect(bare.associatedIndex("ORC", fromIndex: 5) == nil)
+    }
+
     @Test("With spans, the second OBR's order group has no ORC either")
     func spansOwnGroup() throws {
         let message = try Self.twoGroups("OUL^R21^OUL_R21", version: "2.5.1", head: "PID|1\rPV1|1|O")

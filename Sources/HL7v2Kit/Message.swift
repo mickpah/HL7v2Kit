@@ -219,11 +219,10 @@ public struct Message: Sendable, Equatable, Hashable {
     /// scope (`GroupSpanIndex.context(around:of:for:)`): the extended own
     /// level of an enclosing group, or inside the anchor's own group, never
     /// a repeating sibling group or a nested pairing group. Otherwise it is
-    /// delimited by ORC segments: the group head is the
-    /// most recent ORC at or before `fromIndex`; the group ends at the
-    /// next ORC (or the end of the segment list). The first segment of
-    /// `id` within that range, excluding `fromIndex` itself, is the
-    /// associated peer.
+    /// the order group `orcGroupRange(around:)` walks: opened by an ORC, or by
+    /// a second OBR with no ORC between (#68), and ended by the next of
+    /// either. The first segment of `id` within that range, excluding
+    /// `fromIndex` itself, is the associated peer.
     ///
     /// Returns `nil` when no match is found in the group — fail-safe
     /// for the predicate evaluator per ADR-008's invariant ("a malformed
@@ -241,33 +240,34 @@ public struct Message: Sendable, Equatable, Hashable {
             range = index.context(around: fromIndex, of: segments[fromIndex].segmentID, for: id)
         } else {
             range = Array(orcGroupRange(around: fromIndex))
-            // An ORC belongs to its own order group (#68): a second OBR after it, with no ORC between, opens an
-            // order group without one, as `{[ORC] OBR ...}` defines. The spans read it so already.
-            if id == "ORC", let head = range.first, segments[head].segmentID == "ORC", fromIndex > head,
-               segments[head...fromIndex].lazy.filter({ $0.segmentID == "OBR" }).count > 1 {
-                return nil
-            }
         }
         return range.first { $0 != fromIndex && segments[$0].segmentID == id }
     }
 
-    /// The ORC-delimited group range around `index`: from the most
-    /// recent ORC at or before `index` (or the start of the message when
-    /// no ORC precedes it — the degenerate whole-prefix group) up to the
-    /// next ORC (or the end of the segment list). Shared by
-    /// `associatedSegment(_:fromIndex:)` and the Validator's group-scope
-    /// cardinality resolution so the two group definitions cannot drift.
-    /// Callers guarantee `index` is in bounds.
+    /// The order group range around `index`: a group opens at an ORC, or at
+    /// an OBR when its group already holds one, as `{[ORC] OBR ...}` defines
+    /// (#68); before the first, the degenerate prefix group from the start of
+    /// the message. Shared by `associatedSegment(_:fromIndex:)` and the
+    /// Validator's group-scope cardinality resolution so the two group
+    /// definitions cannot drift. Callers guarantee `index` is in bounds.
     func orcGroupRange(around index: Int) -> Range<Int> {
-        var groupHead = index
-        while groupHead > 0 && segments[groupHead].segmentID != "ORC" {
-            groupHead -= 1
+        var start = index
+        while start > 0 && segments[start].segmentID != "ORC" {
+            start -= 1
         }
-        var groupEnd = groupHead + 1
-        while groupEnd < segments.count && segments[groupEnd].segmentID != "ORC" {
-            groupEnd += 1
+        var groupHead = start
+        var holdsOBR = false
+        for i in start..<segments.count {
+            let id = segments[i].segmentID
+            if i > start && id == "ORC" { return groupHead..<i }
+            guard id == "OBR" else { continue }
+            if holdsOBR {
+                if i > index { return groupHead..<i }
+                groupHead = i
+            }
+            holdsOBR = true
         }
-        return groupHead..<groupEnd
+        return groupHead..<segments.count
     }
 
     /// True when a segment of `id` exists in the same ORC/OBR group as
