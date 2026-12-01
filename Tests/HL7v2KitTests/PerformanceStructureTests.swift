@@ -66,6 +66,11 @@ struct PerformanceStructureTests {
         return -start.timeIntervalSinceNow
     }
 
+    // The median of five runs, so that one scheduler stall cannot fail a check of a few milliseconds.
+    private static func medianElapsed(_ block: () throws -> Void) rethrows -> TimeInterval {
+        try (0..<5).map { _ in try elapsed(block) }.sorted()[2]
+    }
+
     private static func options(_ severity: IssueSeverity?) -> ValidationOptions {
         var options = ValidationOptions.default
         options.messageStructureSeverity = severity
@@ -154,7 +159,7 @@ struct PerformanceStructureTests {
         let validator = Validator(options: Self.options(.warning), locale: .auLocalisation)
         let structure = Self.structureFindings(validator.validate(message))
         #expect(structure.isEmpty, "the ADRM structure accepts the message: \(structure.prefix(3).map(\.message))")
-        let total = Self.elapsed { _ = validator.validate(message) }
+        let total = Self.medianElapsed { _ = validator.validate(message) }
         let bytes = wire.utf8.count
         let count = message.segments.count
         Self.report("au-ref-i12-\(orders * 3 + problems)added", seconds: total, bytes: bytes, segments: count)
@@ -192,7 +197,7 @@ struct PerformanceStructureTests {
                 let structure = Self.structureFindings(validator.validate(message))
                 #expect(structure.isEmpty, "\(version): \(structure.prefix(3).map(\.message))")
             }
-            times[orders] = Self.elapsed { _ = validator.validate(message) }
+            times[orders] = Self.medianElapsed { _ = validator.validate(message) }
             bytes = wire.utf8.count
         }
         let count = 500 * 10 + 2
