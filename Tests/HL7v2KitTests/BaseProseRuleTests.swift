@@ -225,3 +225,51 @@ extension BaseProseRuleTests {
         #expect(try Self.orderNumbersMissing(type: "ORF^R04^ORF_R04", version: "2.6") == ["OBR[1]-2", "OBR[1]-3"])
     }
 }
+
+// MARK: - OMQ: the order's own ORC; the OBRs are prior results' (P09 re-review)
+
+extension BaseProseRuleTests {
+    /// A v`version` OMQ: one ORDER (ORC-`number` = `orc`, its OBX and TXA-`field` = `txa`) and one PRIOR_RESULT whose
+    /// ORDER_PRIOR OBR-`number` is `priorOBR` (OBR-32 = `priorOBR32`); TXA-22 = `txa22`. With `deviate`, an AL1 the
+    /// structure has no place for.
+    static func omq(field: Int, orc: String, txa: String, priorOBR: String, priorOBR32: String = "", txa22: String = "",
+                    deviate: Bool, version: String) throws -> Message {
+        let number = field - 12
+        let type = version == "2.8.2" ? "OMQ^O42^OMQ_O42" : "OMQ^O57^OMQ_O57"
+        let lines = ["MSH|^~\\&|SND|FAC|RCV|FAC|20261201120000||\(type)|P09|P|\(version)",
+                     "PID|1||1^^^H^MR||DOE^J", "PV1|1|O"] + (deviate ? ["ROL|1"] : [])
+            + [segment("ORC", [1: "NW", number: orc]), "OBX|1|ST|C^Code^L||x",
+               segment("TXA", [1: "1", 2: "CN", 3: "TX", 12: "DOC1", 17: "AU", field: txa, 22: txa22]),
+               "ORC|RE", segment("OBR", [1: "1", number: priorOBR, 4: "C^Code^L", 32: priorOBR32]), "OBX|1|ST|C^Code^L||y"]
+        return try Parser().parse(lines.joined(separator: "\r") + "\r")
+    }
+
+    @Test("In an OMQ, TXA-14 and TXA-15 read the order's own ORC, not a prior result's OBR",
+          arguments: ["2.8.2", "2.9", "2.9.1"], [14, 15])
+    func documentOrderNumbersInOMQ(version: String, field: Int) throws {
+        var readings = Set<Bool>()
+        for deviate in [false, true] {
+            func warnings(orc: String, priorOBR: String) throws -> Int {
+                let message = try Self.omq(field: field, orc: orc, txa: "D1^SYS", priorOBR: priorOBR, deviate: deviate, version: version)
+                readings.insert({ if case .spans = Validator().scoped(message).groupScoping { return true }; return false }())
+                return Validator().validate(message).issues.filter {
+                    $0.code == .conditionalFieldProhibited && $0.location.segmentID == "TXA" && $0.location.fieldIndex == field
+                }.count
+            }
+            #expect(try warnings(orc: "", priorOBR: "P0") == 0, "a prior result's number, deviate \(deviate)")
+            #expect(try warnings(orc: "P1", priorOBR: "") == 1, "the order's own ORC, deviate \(deviate)")
+        }
+        #expect(readings == [true, false], "both readings are exercised")
+    }
+
+    @Test("In a v2.8.2 OMQ, a prior result's OBR-32 does not read the order's TXA-22")
+    func priorResultInterpreterInOMQ() throws {
+        for deviate in [false, true] {
+            let message = try Self.omq(field: 14, orc: "", txa: "", priorOBR: "", priorOBR32: "1^DOE",
+                                       txa22: "1^DOE^J^^^^^^^^^^^^20240101", deviate: deviate, version: "2.8.2")
+            #expect(Validator().validate(message).issues.filter {
+                $0.code == .conditionalFieldProhibited && $0.location.segmentID == "OBR"
+            }.isEmpty, "deviate \(deviate)")
+        }
+    }
+}

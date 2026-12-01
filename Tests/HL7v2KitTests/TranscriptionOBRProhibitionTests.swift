@@ -84,9 +84,9 @@ struct TranscriptionOBRProhibitionTests {
     @Test("The two rules are v2.8.2 data")
     func coverage() {
         #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(32)?.prohibitedWhen
-                == "messageCode = MDM AND anySegment(TXA).TXA-22 populated OR messageCode != MDM AND TXA-22 populated")
+                == "messageCode = MDM AND anySegment(TXA).TXA-22 populated OR messageCode != MDM AND messageCode != OMQ AND TXA-22 populated")
         #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(35)?.prohibitedWhen
-                == "messageCode = MDM AND anySegment(TXA).TXA-11 populated OR messageCode != MDM AND TXA-11 populated")
+                == "messageCode = MDM AND anySegment(TXA).TXA-11 populated OR messageCode != MDM AND messageCode != OMQ AND TXA-11 populated")
         #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(32)?.prohibitedSeverity == .warning)
         #expect(SegmentGrammarTable.v2_7_1["OBR"]?.field(32)?.prohibitedWhen == nil)
     }

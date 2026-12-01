@@ -19,7 +19,8 @@ The entries are condensed; the git history carries the detail.
 - **Validation output changes: TXA-14 and TXA-15** (v2.5.1 to v2.9.1) draw a warning when an
   order the document answers holds the placer (filler) order number: in an MDM, any order of the
   message (the document follows them all, CH09 9.6); where TXA sits inside one order's group
-  (ORU, OUL and others from v2.8.2), that order. CH09 9.6 prints "it should not be valued ... If
+  (ORU, OUL, ORX and EHC from v2.8.2), that order; in an OMQ, whose order has no OBR of its own,
+  the order's ORC. CH09 9.6 prints "it should not be valued ... If
   TXA is valued it should be ignored" from v2.5.1; v2.8.2 to v2.9.1 add "this field must be
   blank" (9.7.3.14, 9.7.3.15). (#69)
 - A position form (`previousSegment(<ID>)`, `associatedSegment(<ID>)`, `anySegment(<ID>)`) whose
@@ -59,7 +60,8 @@ The entries are condensed; the git history carries the detail.
 - The v2.8.2 OBR-32 and OBR-35 prohibitions (TXA-22 or TXA-11 valued) reached only the last
   OBR of an MDM with several orders when it had no group spans; in an MDM they now read the
   message's TXA for every OBR (`anySegment`), and elsewhere each OBR reads its own order's TXA,
-  whatever the reading. (#69)
+  whatever the reading; an OMQ's OBRs, prior results, are not checked against the order's TXA.
+  (#69)
 
 ## [3.43.0]
 
