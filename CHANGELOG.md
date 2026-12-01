@@ -15,6 +15,7 @@ The entries are condensed; the git history carries the detail.
   reuses the instrumented build.
 - The workflows pin each GitHub Action to a commit, the release named beside it: a moved tag
   no longer changes what runs on the self-hosted runners.
+- CI builds the package and its tests with warnings as errors.
 
 ## [3.43.0]
 
