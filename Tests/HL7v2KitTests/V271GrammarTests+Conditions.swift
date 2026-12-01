@@ -146,9 +146,10 @@ extension V271GrammarTests {
     // MARK: - P10-5b: every other chapter (CH03, CH05, CH06, CH08 to CH12, CH15, CH16)
 
     /// The segments P10-5b audited: every v2.7.1 segment with a printed C outside P10-5a's
-    /// chapters, plus MFI, ROL and IPR for their table-versus-definition fields.
+    /// chapters, plus MFI, ROL and IPR for their table-versus-definition fields, and CON for
+    /// CON-20, printed O and read C from its definition (P09, #69).
     static let p105bSegments: Set<String> = [
-        "ADJ", "AIG", "AIL", "AIP", "AIS", "ARQ", "AUT", "CER", "DG1", "DMI", "GOL", "IAM", "IPR", "IVC",
+        "ADJ", "AIG", "AIL", "AIP", "AIS", "ARQ", "AUT", "CER", "CON", "DG1", "DMI", "GOL", "IAM", "IPR", "IVC",
         "LRL", "MFA", "MFE", "MFI", "PD1", "PID", "PR1", "PRA", "PRB", "PSL", "PTH", "PV2", "PYE",
         "QAK", "QPD", "RCP", "REL", "RGS", "ROL", "SCH", "STF", "TXA",
     ]
@@ -168,7 +169,7 @@ extension V271GrammarTests {
         "AIS-4", "AIS-6", "AIS-9", "AIS-10", "ARQ-25", "SCH-1", "SCH-2", "SCH-27",
         "DG1-20", "DG1-21", "PR1-19", "PR1-20", "PD1-15", "PV2-1", "PV2-45", "PV2-47",
         "LRL-5", "LRL-6", "MFA-2", "MFE-2", "MFI-6", "PRA-1", "PRA-12", "STF-1", "ROL-4",
-        "PYE-3", "PYE-4", "PYE-5", "PYE-6", "TXA-3", "TXA-5", "TXA-7", "TXA-13", "IPR-8",
+        "PYE-3", "PYE-4", "PYE-5", "PYE-6", "TXA-3", "TXA-5", "TXA-7", "TXA-13", "IPR-8", "CON-20",
     ]
 
     /// PID-35 and PID-36 print v2.6's "Conditionality Rule" sentences (CH03 section 3.4.2.35
@@ -196,7 +197,7 @@ extension V271GrammarTests {
         }
         let expected = Set(Self.p105bFromV282 + Self.p105bFromV26
                            + Array(Self.p105bOwnConditions.keys) + Array(Self.p105bOwnProhibitions.keys))
-        #expect(expected.count == 58)
+        #expect(expected.count == 59)
         #expect(conditioned == expected, "got \(conditioned.sorted())")
         #expect(Self.p105aSegments.isDisjoint(with: Self.p105bSegments))
 

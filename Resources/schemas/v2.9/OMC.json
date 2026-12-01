@@ -13,8 +13,8 @@
     { "index": 8, "swiftName": "hintHelpText", "name": "Hint/Help Text", "dataType": "ST", "optionality": "O", "repeatability": "1" },
     { "index": 9, "swiftName": "typeOfAnswer", "name": "Type of Answer", "dataType": "ID", "table": "0125", "optionality": "O", "repeatability": "1", "tables": ["0125"] },
     { "index": 10, "swiftName": "multipleAnswersAllowed", "name": "Multiple Answers Allowed", "dataType": "ID", "table": "0136", "optionality": "O", "repeatability": "1", "tables": ["0136"] },
-    { "index": 11, "swiftName": "answerChoices", "name": "Answer Choices", "dataType": "CWE", "optionality": "O", "repeatability": "*", "tables": ["0665"] },
-    { "index": 12, "swiftName": "characterLimit", "name": "Character Limit", "dataType": "NM", "optionality": "O", "repeatability": "1" },
-    { "index": 13, "swiftName": "numberOfDecimals", "name": "Number of Decimals", "dataType": "NM", "optionality": "O", "repeatability": "1" }
+    { "index": 11, "swiftName": "answerChoices", "name": "Answer Choices", "dataType": "CWE", "optionality": "O", "repeatability": "*", "tables": ["0665"], "prohibitedWhen": "OMC-9 empty OR OMC-9 not in (CWE, CNE)" },
+    { "index": 12, "swiftName": "characterLimit", "name": "Character Limit", "dataType": "NM", "optionality": "C", "repeatability": "1", "condition": "OMC-9 in (NM, SN, TX, FT)", "prohibitedWhen": "OMC-9 empty OR OMC-9 not in (NM, SN, ST, TX, FT)", "optionalityCitation": "v2.9 CH08 section 8.8.16.12, footer page 67: the attribute table prints O, but the definition reads 'Required for numeric and (long) text answers. The field is valued only if OMC-9 is valued NM, SN, ST, TX, or FT'. Modelled C: required for NM and SN (numeric) and TX and FT (long text), ST allowed but not required (owner ruling, 1 Dec 2026); prohibited outside the five (P09, #69)." },
+    { "index": 13, "swiftName": "numberOfDecimals", "name": "Number of Decimals", "dataType": "NM", "optionality": "O", "repeatability": "1", "prohibitedWhen": "OMC-9 empty OR OMC-9 not in (NM, SN)" }
   ]
 }

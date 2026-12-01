@@ -10,6 +10,12 @@ The entries are condensed; the git history carries the detail.
 
 ### Changed
 
+- **Validation output changes: prose rules on fields printed `O`.** CON-20 is required when
+  CON-11 is `B` (bypassed), on v2.5.1 to v2.9.1: printed `O`, read `C` from its definition.
+  On v2.8.2 to v2.9.1, OMC-11, OMC-12 and OMC-13 are valued only for the answer types OMC-9
+  names (OMC-11: CWE, CNE; OMC-12: NM, SN, ST, TX, FT; OMC-13: NM, SN), and OMC-12, printed
+  `O`, is required for NM, SN, TX and FT ("numeric and (long) text answers"; ST is allowed,
+  not required). (#69)
 - A condition atom reads a run of spaces between its tokens as one space, in every atom. A
   condition in a caller's grammar with a double space (`ZXY-1  populated`) was unreadable, so
   it never fired (`SegmentGrammar.conditionIssues()` listed it); it now fires as written. Only

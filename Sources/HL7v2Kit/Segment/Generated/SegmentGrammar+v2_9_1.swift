@@ -795,7 +795,7 @@ extension SegmentGrammarTable {
             FieldGrammar(index: 17, name: "Translator Assistance Indicator", dataType: "ID", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: "0136", length: "1..1", tables: ["0136"]),
             FieldGrammar(index: 18, name: "Language Translated To", dataType: "CWE", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["0296"]),
             FieldGrammar(index: 19, name: "Informational Material Supplied Indicator", dataType: "ID", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: "0136", length: "1..1", tables: ["0136"]),
-            FieldGrammar(index: 20, name: "Consent Bypass Reason", dataType: "CWE", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["0499"]),
+            FieldGrammar(index: 20, name: "Consent Bypass Reason", dataType: "CWE", optionality: .conditional, repeatability: .single, condition: "CON-11 = B", prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["0499"]),
             FieldGrammar(index: 21, name: "Consent Disclosure Level", dataType: "ID", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: "0500", length: "1..1", tables: ["0500"]),
             FieldGrammar(index: 22, name: "Consent Non-disclosure Reason", dataType: "CWE", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["0501"]),
             FieldGrammar(index: 23, name: "Non-subject Consenter Reason", dataType: "CWE", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["0502"]),
@@ -2734,9 +2734,9 @@ extension SegmentGrammarTable {
             FieldGrammar(index: 8, name: "Hint/Help Text", dataType: "ST", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
             FieldGrammar(index: 9, name: "Type of Answer", dataType: "ID", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: "0125", length: nil, tables: ["0125"]),
             FieldGrammar(index: 10, name: "Multiple Answers Allowed", dataType: "ID", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: "0136", length: nil, tables: ["0136"]),
-            FieldGrammar(index: 11, name: "Answer Choices", dataType: "CWE", optionality: .optional, repeatability: .multiple, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["0665"]),
-            FieldGrammar(index: 12, name: "Character Limit", dataType: "NM", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
-            FieldGrammar(index: 13, name: "Number of Decimals", dataType: "NM", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
+            FieldGrammar(index: 11, name: "Answer Choices", dataType: "CWE", optionality: .optional, repeatability: .multiple, condition: nil, prohibitedWhen: "OMC-9 empty OR OMC-9 not in (CWE, CNE)", variableColumns: false, table: nil, length: nil, tables: ["0665"]),
+            FieldGrammar(index: 12, name: "Character Limit", dataType: "NM", optionality: .conditional, repeatability: .single, condition: "OMC-9 in (NM, SN, TX, FT)", prohibitedWhen: "OMC-9 empty OR OMC-9 not in (NM, SN, ST, TX, FT)", variableColumns: false, table: nil, length: nil),
+            FieldGrammar(index: 13, name: "Number of Decimals", dataType: "NM", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: "OMC-9 empty OR OMC-9 not in (NM, SN)", variableColumns: false, table: nil, length: nil),
         ]
     )
 
