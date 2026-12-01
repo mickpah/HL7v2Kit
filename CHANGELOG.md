@@ -8,8 +8,18 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- The condition language's `anySegment(<ID>).<fieldref>`: every segment of that ID in the
+  message, true when one satisfies the predicate, where a plain cross-segment reference reads
+  the group's peer. (#69)
+
 ### Changed
 
+- **Validation output changes: TXA-14 and TXA-15** (v2.8.2 to v2.9.1) are blank when any ORC
+  or OBR of the message holds the placer (filler) order number, a warning: the document answers
+  every order of the message, and the print tells receivers to ignore TXA's value (CH09
+  9.7.3.14 and 9.7.3.15, 9.6). (#69)
 - **Validation output changes: prose rules on fields printed `O`.** CON-20 is required when
   CON-11 is `B` (bypassed), on v2.5.1 to v2.9.1: printed `O`, read `C` from its definition.
   On v2.8.2 to v2.9.1, OMC-11, OMC-12 and OMC-13 are valued only for the answer types OMC-9
@@ -31,6 +41,12 @@ The entries are condensed; the git history carries the detail.
   SwiftPM's `diagnose-api-breaking-changes`); a deliberate break before 1.0 is listed in
   `scripts/api-breakage-allowlist.txt` beside its Migration row.
 - A CI job runs the tests under the thread sanitiser.
+
+### Fixed
+
+- The v2.8.2 OBR-32 and OBR-35 prohibitions (TXA-22 or TXA-11 valued) reached only the last
+  OBR of a message with several orders when it had no group spans; they read TXA through
+  `anySegment` now, so every OBR is checked whatever the reading. (#69)
 
 ## [3.43.0]
 

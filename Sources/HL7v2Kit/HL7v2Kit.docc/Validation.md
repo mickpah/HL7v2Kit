@@ -179,7 +179,6 @@ Each line gives the reason. **Blocking** means the rule is decidable from the wi
 - **Escape placement by data type**: the formatting commands outside FT, `\H\`, `\N\`, `\X..\` and `\Z..\` outside TX, FT and CF, and `\C..\` and `\M..\` outside PN and XPN on v2.3 and v2.3.1 (the heading of v2.3.1 section 2.9.2 names PN, XPN, XCN, XON and XAD, and its body PN and XPN) (outside FT, ST and TX from v2.4) are not reported: component typing before v2.5 is too thin to apply the rules without misfires, and v2.5.1 says only that formatting commands "also may" be used in FT (section 2.7.6).
 - **CNE.20**: the sentence contradicts its own summary. Other printed `C` components with no stated condition (OSP.2, PL.1, XCN.12 and others) are read as optional.
 - **The null in conditions**: `populated` counts `""` as valued on every version, while CH02 makes "populated with delete indicator" a state of its own (v2.9 CH02 2.5.3.1); the effect has not been read rule by rule.
-- **Rules the prose states on printed `O` or `R` fields**: TXA-14 and TXA-15 (v2.8.2 to v2.9.1) are not modelled, so they are silent.
 - **Rules read on v2.9 and not yet on earlier versions** that print the same words: SPM-13's required leg and QAK-1 on v2.8.2. DON-1 and DON-2 on v2.8.2 stay a bare `C` by ruling, though DON-3 to DON-33 there take their condition from the same sentence (CH04 p 165), so a v2.8.2 DPR without DON-1 or DON-2 draws nothing for them. OBR-2 and OBR-3 on v2.7.1 and v2.8.2 still gate their ORC-absent leg on `messageCode in (ORU, ORF)`, though ORF is withdrawn as of v2.7; v2.9 reads `ORU` alone.
 - **Printed status**: a code-table row printed deprecated or backward compatible (v2.9 and v2.9.1) is accepted as any other code, and a structure row printed `B` (ROL, SID and UB1 among them) is read by its printed cardinality alone, except the required ROL of the CH12 participation groups (<doc:#Message-structures>); neither model keeps a status.
 - **HL7-EXT tables other than 0953** (11 on v2.9, 14 on v2.9.1) are open, though CH02C says they "function exactly like the HL7 Tables".
@@ -298,6 +297,7 @@ The condition on ``FieldGrammar/condition`` is a short string. In outline:
              | "anyRepeat(" <fieldref> ")" <predicate> | "noRepeat(" <fieldref> ")" <predicate>
 <referent>  := <segmentID>-<field>[.<component>[.<subcomponent>]]
              | "previousSegment(" <ID> ")." <fieldref> | "associatedSegment(" <ID> ")." <fieldref>
+             | "anySegment(" <ID> ")." <fieldref>
              | "nextSegmentID(" <ID>|... ")" | "count(" <segmentID> ")"
              | "messageCode" | "messageStructure" | "triggerEvent"
 <predicate> := "populated" | "empty" | "= v" | "!= v" | "> n" | "startsWith v" | "not startsWith v"
@@ -309,6 +309,8 @@ For example, `PID-37 populated` on PID-36 (v2.4 to v2.7.1): breed is required wh
 - **Cross-segment references** resolve against the message, scoped to the matched group occurrence where the structure check supplies one (<doc:#Message-structures>). A referent that does not resolve makes the atom unknown.
 - **`populated` and `empty`** use the required-field rule (any subcomponent non-empty).
 - **`=` and `!=`** compare the first subcomponent of the first component of the first repetition.
+- **`anySegment(<ID>).<fieldref>`** reads every segment of that ID in the message, not the group's peer: true when one satisfies the predicate, false when none does or the message holds none. TXA-14 (v2.8.2 to v2.9.1) is `anySegment(ORC).ORC-2 populated OR anySegment(OBR).OBR-2 populated`: the document answers every order of the message (CH09 9.6).
+- **Spacing.** Tokens are separated by spaces; a run of spaces reads as one, in every atom.
 - **`count(<segmentID>)`** is the number of segments of that ID in the message, compared with `> n` or `= v` (the AU profile's OBR-1: `count(OBR) > 1`).
 - **`anyRepeat` and `noRepeat`** apply the predicate to each repetition. `anyRepeat(X) != v` judges populated repetitions only, as `not in` does, so an empty repetition (`""~`) changes nothing.
 - **Three-state evaluation.** True, false or unknown, with Kleene AND and OR; a rule fires only on a definite true, so a malformed or unresolvable atom never makes an accepted message non-conformant.

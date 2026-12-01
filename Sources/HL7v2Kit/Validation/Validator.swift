@@ -2683,7 +2683,9 @@ public struct Validator: Sendable {
     /// 3. **Message-context atom** — `messageCode`, `triggerEvent`,
     ///    or `messageStructure` (reads MSH-9.1 / .2 / .3).
     /// 4. **Position atom** — `previousSegment(<ID>).<fieldref>` or
-    ///    `associatedSegment(<ID>).<fieldref>`.
+    ///    `associatedSegment(<ID>).<fieldref>`; `anySegment(<ID>).<fieldref>`
+    ///    reads every segment of the ID in the message, true when one
+    ///    satisfies the predicate (P09, #69).
     /// 5. **Any-repetition atom** — `anyRepeat(<fieldref>)` applies the
     ///    predicate to every repetition of the field with ∃-semantics
     ///    (M6-B-1; repeating fields like PRD-1 need more than the
@@ -2757,6 +2759,14 @@ public struct Validator: Sendable {
             ), slots.contains(where: { $0.isPopulated }) else { return .unknown }
             return ConditionTruth(!slots.contains { applyPredicate(predicate, to: $0, version: message.version) == .true })
 
+        case .value(.anySegment(let id, let path), let predicate):
+            // P09 (#69): message-wide, not the group's peer. True when some segment of that ID satisfies
+            // the predicate, false when none does or the message holds none.
+            return ConditionTruth.any(message.segments.filter { $0.segmentID == id }.map {
+                applyPredicate(predicate, to: readField($0, fieldIndex: path.field, componentIndex: path.component,
+                                                         subcomponentIndex: path.subcomponent), version: message.version)
+            })
+
         case .value(let referent, let predicate):
             guard let resolved = resolveReferent(
                 referent,
@@ -2829,6 +2839,8 @@ public struct Validator: Sendable {
             guard let target = message.associatedSegment(id, fromIndex: segmentIndex) else { return nil }
             return readField(target, fieldIndex: path.field,
                              componentIndex: path.component, subcomponentIndex: path.subcomponent)
+        case .anySegment:
+            return nil  // one value per segment: evaluated in `evaluateAtom`
 
         case .field(let path):
             // Same-segment reads directly; cross-segment resolves the peer

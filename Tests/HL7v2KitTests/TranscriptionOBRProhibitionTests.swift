@@ -32,6 +32,30 @@ struct TranscriptionOBRProhibitionTests {
         #expect(p35.map(\.location.pathDescription) == ["OBR[1]-35"] && p35.first?.severity == .warning)
     }
 
+    /// Two orders, OBR-32 and OBR-35 valued in each, TXA-22 and TXA-11 valued; with `deviate`, an AL1 the
+    /// structure has no place for, so the message has no group spans.
+    static func twoOrders(deviate: Bool) throws -> Message {
+        let lines = ["MSH|^~\\&|HIS|FAC|HOSPITAL|FAC|20240101120000||MDM^T02^MDM_T02|M1|P|2.8.2",
+                     "EVN|T02|20240101", "PID|1||1^^^H^MR||DOE^J", "PV1|1|I"] + (deviate ? ["AL1|1||A^Allergy^L"] : [])
+            + ["ORC|RE", "TQ1|1", fields("OBR", [1: "1", 4: "C^Code^L", 32: "1^DOE", 35: "1^DOE"]),
+               "ORC|RE", "TQ1|1", fields("OBR", [1: "2", 4: "C^Code^L", 32: "1^DOE", 35: "1^DOE"]),
+               fields("TXA", [1: "1", 2: "CN", 3: "TX", 11: "1^DOE^J", 22: person]), "OBX|1|TX|1^Note||text"]
+        return try Parser().parse(lines.joined(separator: "\r") + "\r")
+    }
+
+    @Test("Every OBR of a two-order MDM, with or without group spans (P09, #69)")
+    func everyOrder() throws {
+        for deviate in [false, true] {
+            let message = try Self.twoOrders(deviate: deviate)
+            let spans: Bool = { if case .spans = Validator().scoped(message).groupScoping { return true }; return false }()
+            #expect(spans == !deviate, "deviate \(deviate)")
+            let found = Validator().validate(message).issues
+                .filter { $0.code == .conditionalFieldProhibited && $0.location.segmentID == "OBR" }
+                .map(\.location.pathDescription)
+            #expect(found.sorted() == ["OBR[1]-32", "OBR[1]-35", "OBR[2]-32", "OBR[2]-35"], "deviate \(deviate)")
+        }
+    }
+
     @Test("Nothing when the TXA field is empty, or on v2.7.1")
     func notProhibited() throws {
         #expect(try Self.prohibited(obr: [32: "1^DOE", 35: "1^DOE"], txa: [:]).isEmpty)
@@ -40,8 +64,8 @@ struct TranscriptionOBRProhibitionTests {
 
     @Test("The two rules are v2.8.2 data")
     func coverage() {
-        #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(32)?.prohibitedWhen == "TXA-22 populated")
-        #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(35)?.prohibitedWhen == "TXA-11 populated")
+        #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(32)?.prohibitedWhen == "anySegment(TXA).TXA-22 populated")
+        #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(35)?.prohibitedWhen == "anySegment(TXA).TXA-11 populated")
         #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(32)?.prohibitedSeverity == .warning)
         #expect(SegmentGrammarTable.v2_7_1["OBR"]?.field(32)?.prohibitedWhen == nil)
     }

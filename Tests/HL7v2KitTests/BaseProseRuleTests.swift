@@ -86,3 +86,56 @@ struct BaseProseRuleTests {
         #expect(try Self.omc(.conditionalFieldProhibited, 13, answerType: "TX", value: "", version: version) == 0)
     }
 }
+
+// MARK: - TXA-14 and TXA-15 (CH09 9.7.3.14 and 9.7.3.15, v2.8.2 to v2.9.1)
+
+extension BaseProseRuleTests {
+    typealias Order = (orc: String, obr: String)
+
+    /// A v`version` MDM^T02: an order group per entry of `orders` (ORC-`number`, OBR-`number`), TXA-`field` holding
+    /// `txa`, and, with `deviate`, an AL1 the structure has no place for, so the message has no group spans.
+    static func mdm(field: Int, orders: [Order], txa: String, deviate: Bool, version: String) throws -> Message {
+        let number = field - 12
+        var lines = ["MSH|^~\\&|SND|FAC|RCV|FAC|20261201120000||MDM^T02^MDM_T02|P09|P|\(version)",
+                     "EVN||20261201", "PID|1||1^^^H^MR||DOE^J", "PV1|1|I"] + (deviate ? ["AL1|1||A^Allergy^L"] : [])
+        for (n, order) in orders.enumerated() {
+            lines += [segment("ORC", [1: "RE", number: order.orc]), "TQ1|1",
+                      segment("OBR", [1: String(n + 1), number: order.obr, 4: "C^Code^L"])]
+        }
+        lines += [segment("TXA", [1: "1", 2: "CN", 3: "TX", 12: "DOC1", 17: "AU", field: txa]), "OBX|1|TX|1^Note^L||text"]
+        return try Parser().parse(lines.joined(separator: "\r") + "\r")
+    }
+
+    static func txaProhibited(_ field: Int, orders: [Order], txa: String = "D1^SYS", deviate: Bool, version: String) throws -> [ValidationIssue] {
+        let message = try mdm(field: field, orders: orders, txa: txa, deviate: deviate, version: version)
+        let spans: Bool = { if case .spans = Validator().scoped(message).groupScoping { return true }; return false }()
+        #expect(spans == !deviate, "v\(version) deviate \(deviate): the reading under test")
+        return Validator().validate(message).issues.filter {
+            $0.code == .conditionalFieldProhibited && $0.location.segmentID == "TXA" && $0.location.fieldIndex == field
+        }
+    }
+
+    @Test("TXA-14 and TXA-15 are blank when any order holds the number, with or without group spans",
+          arguments: ["2.8.2", "2.9", "2.9.1"], [14, 15])
+    func documentOrderNumbers(version: String, field: Int) throws {
+        for deviate in [false, true] {
+            let holding: [[Order]] = [[("P1", "")], [("", "P1")], [("P1", ""), ("", "")], [("", ""), ("", "P2")]]
+            for orders in holding {
+                let found = try Self.txaProhibited(field, orders: orders, deviate: deviate, version: version)
+                #expect(found.count == 1 && found.first?.severity == .warning, "\(orders), deviate \(deviate)")
+            }
+            #expect(try Self.txaProhibited(field, orders: [("", ""), ("", "")], deviate: deviate, version: version).isEmpty)
+            #expect(try Self.txaProhibited(field, orders: [("P1", "P1")], txa: "", deviate: deviate, version: version).isEmpty)
+        }
+        let none = try Self.mdm(field: field, orders: [], txa: "D1^SYS", deviate: false, version: version)
+        #expect(Validator().validate(none).issues.filter { $0.code == .conditionalFieldProhibited && $0.location.segmentID == "TXA" }.isEmpty)
+    }
+
+    @Test("v2.7.1 prints no such sentence: TXA-14 and TXA-15 stay unconditioned")
+    func documentOrderNumbersBefore282() throws {
+        for field in [14, 15] {
+            let message = try Self.mdm(field: field, orders: [("P1", "P1")], txa: "D1^SYS", deviate: false, version: "2.7.1")
+            #expect(Validator().validate(message).issues.filter { $0.code == .conditionalFieldProhibited && $0.location.segmentID == "TXA" }.isEmpty)
+        }
+    }
+}

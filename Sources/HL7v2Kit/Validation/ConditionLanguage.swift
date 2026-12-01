@@ -36,6 +36,9 @@ enum ConditionReferent: Equatable, Sendable {
     case previousSegment(String, Path)
     /// `associatedSegment(<ID>).<fieldref>`.
     case associatedSegment(String, Path)
+    /// `anySegment(<ID>).<fieldref>`: every segment of that ID in the message, the atom true when one
+    /// satisfies the predicate (P09, #69: TXA-14's "If ... ORC-2 or OBR-2 is valued", any order).
+    case anySegment(String, Path)
     /// `<segmentID>-<field>[.<component>[.<subcomponent>]]`.
     case field(Path)
 }
@@ -166,6 +169,9 @@ enum ConditionLanguage {
         }
         if let (id, path) = positionForm(referent, function: "associatedSegment") {
             return .associatedSegment(id, path)
+        }
+        if let (id, path) = positionForm(referent, function: "anySegment") {
+            return .anySegment(id, path)
         }
         return fieldRef(referent).map(ConditionReferent.field)
     }

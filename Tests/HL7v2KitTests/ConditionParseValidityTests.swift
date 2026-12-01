@@ -159,6 +159,9 @@ struct ConditionParseValidityTests {
         "ÄBC present",
         // A run of spaces reads as one, so a literal holding one is still two tokens.
         "PID-3 = A  B",
+        // `anySegment(<ID>).<fieldref>` takes a segment ID and a field reference, as the position forms do.
+        "anySegment(X).ORC-2 populated",
+        "anySegment(ORC).ORC populated",
     ])
     func malformedConditionsReportErrors(condition: String) {
         #expect(!Validator.conditionParseErrors(condition).isEmpty)
@@ -184,6 +187,7 @@ struct ConditionParseValidityTests {
         // The segment-ID shape's bounds, 2 and 4 letters or digits, as `Path` reads a segment ID.
         "nextSegmentID(PR|ZXYZ) = TQ1",
         "associatedSegment(ZXYZ).ORC-1 = NW",
+        "anySegment(ORC).ORC-2 populated OR anySegment(OBR).OBR-2 populated",
         "auPathologySender populated AND OBR-25 = F OR auNASHTransport populated",
     ])
     func wellFormedConditionsParse(condition: String) {
