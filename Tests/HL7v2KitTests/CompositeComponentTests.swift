@@ -113,9 +113,11 @@ struct CompositeComponentTests {
         ])
     }
 
-    @Test("CWE-10..CWE-22 agree with path access")
+    @Test("CWE-4..CWE-8 and CWE-10..CWE-22 agree with path access")
     func cwe() throws {
         try check(CWE.self, 22, [
+            (4, \.altIdentifier), (5, \.altText), (6, \.nameOfAltCodingSystem),
+            (7, \.codingSystemVersionID), (8, \.altCodingSystemVersionID),
             (10, \.secondAltIdentifier), (11, \.secondAltText), (12, \.nameOfSecondAltCodingSystem),
             (13, \.secondAltCodingSystemVersionID), (14, \.codingSystemOID), (15, \.valueSetOID),
             (16, \.valueSetVersionID), (17, \.altCodingSystemOID), (18, \.altValueSetOID),
@@ -124,9 +126,10 @@ struct CompositeComponentTests {
         ])
     }
 
-    @Test("CNE-7..CNE-22 agree with path access")
+    @Test("CNE-4..CNE-22 agree with path access")
     func cne() throws {
         try check(CNE.self, 22, [
+            (4, \.altIdentifier), (5, \.altText), (6, \.nameOfAltCodingSystem),
             (7, \.codingSystemVersionID), (8, \.altCodingSystemVersionID), (9, \.originalText),
             (10, \.secondAltIdentifier), (11, \.secondAltText), (12, \.nameOfSecondAltCodingSystem),
             (13, \.secondAltCodingSystemVersionID), (14, \.codingSystemOID), (15, \.valueSetOID),
@@ -134,6 +137,11 @@ struct CompositeComponentTests {
             (19, \.altValueSetVersionID), (20, \.secondAltCodingSystemOID),
             (21, \.secondAltValueSetOID), (22, \.secondAltValueSetVersionID),
         ])
+    }
+
+    @Test("CE-4..CE-6 agree with path access")
+    func ce() throws {
+        try check(CE.self, 6, [(4, \.altIdentifier), (5, \.altText), (6, \.nameOfAltCodingSystem)])
     }
 
     @Test("XON-3..XON-6, XON-8 and XON-9 agree with path access")
