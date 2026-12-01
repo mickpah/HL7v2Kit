@@ -184,7 +184,9 @@ extension Parser {
     /// ``parseWithSourceMap(_:)`` returns that message as well. Offsets count the bytes of `data`
     /// as given: one per character in the single-byte sets, a character's UTF-8 length under UTF-8,
     /// and under the multi-byte sets, UTF-16 and UTF-32 the length it has in the input. A
-    /// segment's range is its line without the terminator.
+    /// segment's range is its line without the terminator. Where the input's bytes cannot be
+    /// followed character by character, it throws ``ParseError/unsupportedCharacterEncoding(declared:)``
+    /// rather than give wrong offsets.
     ///
     /// Two messages in one `Data` are mapped as `parse(_:)` reads them: one message whose later
     /// header is a second `MSH` segment (`MSH[2]`), and the map covers all of it. To map each
@@ -218,7 +220,7 @@ extension SourceMap {
         let ascii = text.utf8.allSatisfy { $0 < 0x80 }
         let delimiters = [encoding.repetitionSeparator, encoding.componentSeparator, encoding.subcomponentSeparator]
             .compactMap(\.asciiValue)
-        let starts = SourceMap.scalarStarts(of: text, in: data, encoding: characterEncoding)
+        let starts = try SourceMap.scalarStarts(of: text, in: data, encoding: characterEncoding)
         // Byte scanning reads a text byte as an input byte, which a multi-byte set or UTF form breaks.
         let bytes = scanBytes && ascii && delimiters.count == 3 && starts == nil ? Array(text.utf8) : nil
         let width: (Substring) -> Int
@@ -273,28 +275,41 @@ extension SourceMap {
 
     /// Under a multi-byte set, UTF-16 or UTF-32 (#70), where each scalar of `text` starts: as a UTF-8
     /// offset in `text` and a byte offset in the input after its byte-order mark, the end appended.
-    /// Each character's length is read from its lead byte as the set defines it, so the input's own
-    /// bytes are measured, not a re-encoding. `nil` for the one-byte sets and UTF-8, and if the walk
-    /// does not end at the input's end.
-    static func scalarStarts(of text: String, in data: Data, encoding: CharacterEncoding) -> (utf8: [Int], bytes: [Int])? {
+    /// The input's own bytes are measured, not a re-encoding: a non-ASCII character's length is the
+    /// lead-byte rule's when its bytes decode to it, else the length that does (GB 18030 reads 0x80
+    /// as €, one byte; EUC-TW reads 0x80 to 0x9F as one). `nil` for the one-byte sets and UTF-8;
+    /// throws ``ParseError/unsupportedCharacterEncoding(declared:)`` rather than give wrong offsets
+    /// if the walk cannot follow the input.
+    static func scalarStarts(of text: String, in data: Data, encoding: CharacterEncoding)
+        throws(ParseError) -> (utf8: [Int], bytes: [Int])? {
         let mark = CharacterEncoding.wideForm(of: data)?.markLength ?? (data.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0)
         let body = Array(data.dropFirst(mark))
         let length: (Unicode.Scalar, Int) -> Int
         switch encoding {
         case .utf16BigEndian, .utf16LittleEndian: length = { scalar, _ in scalar.value > 0xFFFF ? 4 : 2 }
         case .utf32BigEndian, .utf32LittleEndian: length = { _, _ in 4 }
-        case .gb18030:
-            length = { _, i in body[i] < 0x80 ? 1 : (i + 1 < body.count && (0x30...0x39).contains(body[i + 1]) ? 4 : 2) }
-        case .big5, .ksX1001: length = { _, i in body[i] < 0x80 ? 1 : 2 }
-        case .cns11643: length = { _, i in body[i] < 0x80 ? 1 : (body[i] == 0x8E ? 4 : 2) }
+        case .gb18030, .big5, .ksX1001, .cns11643:
+            let rule: (Int) -> Int = switch encoding {
+            case .gb18030: { i in i + 1 < body.count && (0x30...0x39).contains(body[i + 1]) ? 4 : 2 }
+            case .cns11643: { i in body[i] == 0x8E ? 4 : 2 }
+            default: { _ in 2 }
+            }
+            length = { scalar, i in
+                guard body[i] >= 0x80 else { return 1 }
+                for n in [rule(i), 1, 2, 4, 3] where i + n <= body.count {
+                    if encoding.decode(Data(body[i..<(i + n)]))?.unicodeScalars.elementsEqual([scalar]) == true { return n }
+                }
+                return rule(i)
+            }
         default: return nil
         }
         var utf8Starts: [Int] = [], byteStarts: [Int] = []
         utf8Starts.reserveCapacity(text.unicodeScalars.count + 1)
         byteStarts.reserveCapacity(text.unicodeScalars.count + 1)
         var utf8 = 0, byte = 0
+        let unmeasured = ParseError.unsupportedCharacterEncoding(declared: encoding.wireValue)
         for scalar in text.unicodeScalars {
-            guard byte < body.count else { return nil }
+            guard byte < body.count else { throw unmeasured }
             utf8Starts.append(utf8)
             byteStarts.append(byte)
             utf8 += UTF8.width(scalar)
@@ -302,6 +317,7 @@ extension SourceMap {
         }
         utf8Starts.append(utf8)
         byteStarts.append(byte)
-        return byte == body.count ? (utf8Starts, byteStarts) : nil
+        guard byte == body.count else { throw unmeasured }
+        return (utf8Starts, byteStarts)
     }
 }

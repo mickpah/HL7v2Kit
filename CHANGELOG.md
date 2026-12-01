@@ -34,7 +34,8 @@ The entries are condensed; the git history carries the detail.
   `CharacterEncoding.isoIR14`. The ISO 2022 sets (`ISO IR87`, `ISO IR159`, v2.3's JIS X 0202,
   0208 and 0212 codes) stay refused, for a later release with HL7's in-field switching. (#70)
 - `Parser.sourceMap(of:)` gives each value's own bytes under the multi-byte sets, UTF-16 and UTF-32,
-  each character's length read from the input. `BatchParser` keeps a UTF-16 or UTF-32 batch's byte
+  each character's length read from the input and checked against it (GB 18030 reads `0x80` as
+  €, one byte); where it cannot follow the bytes it throws rather than give wrong offsets. `BatchParser` keeps a UTF-16 or UTF-32 batch's byte
   order in its messages, and an MSH-18 edit naming the form keeps it too. (#70)
 
 ### Changed
@@ -46,7 +47,9 @@ The entries are condensed; the git history carries the detail.
 - `CharacterEncoding.encode(_:)` and `encodes(_:)` hold to a true round trip: a character the
   platform would write as another (`Œ` as `OE` under 8859/3) is refused, on edit and parse. The
   streaming batch parser refuses UTF-16 and UTF-32 by name; a byte-order mark alone is
-  `emptyInput`. (#70)
+  `emptyInput`; a UTF-16 or UTF-32 body that is not whole units is a truncation. A message in a
+  UTF-16 or UTF-32 batch must name that form (a name with a byte order, `UTF-16LE`, must match it),
+  as its bytes alone would. (#70)
 
 ## [3.44.0]
 

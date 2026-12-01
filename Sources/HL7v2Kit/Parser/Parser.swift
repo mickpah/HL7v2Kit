@@ -101,12 +101,20 @@ public struct Parser: Sendable {
     /// name that form, or bare `UNICODE` (read as the bytes show, owner, 1 Dec); a NUL is refused.
     private static func decodeWide(_ body: Data, as encoding: CharacterEncoding)
         throws(ParseError) -> (decoded: String, characterEncoding: CharacterEncoding) {
+        // The platform drops a partial unit without a word: a stray byte at the end is a truncation.
+        let unit = encoding == .utf16BigEndian || encoding == .utf16LittleEndian ? 2 : 4
+        guard body.count % unit == 0 else {
+            throw ParseError.truncatedMessage(atByte: body.count - body.count % unit)
+        }
         guard let decoded = encoding.decode(body) else {
             throw ParseError.unsupportedCharacterEncoding(declared: encoding.wireValue)
         }
         if let nul = decoded.unicodeScalars.firstIndex(of: "\u{0}") {
             let bytesBefore = String(decoded.unicodeScalars[..<nul]).data(using: encoding.stringEncoding)?.count ?? 0
             throw ParseError.truncatedMessage(atByte: bytesBefore)
+        }
+        guard !CharacterEncoding.holdsISO2022Designation(decoded.utf8) else {
+            throw ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")
         }
         let declared = CharacterEncoding.declaredName(in: decoded) ?? ""
         guard encoding.isNamed(by: declared) else { throw ParseError.unsupportedCharacterEncoding(declared: declared) }

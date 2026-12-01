@@ -221,7 +221,7 @@ extension CharacterSetTests {
     func iso2022Withdrawn(code: String) throws {
         #expect(CharacterEncoding.from(mshField18: code) == nil)
         let bytes = try #require(Self.wire(code, "検査").data(using: Self.iso2022JP))
-        #expect(throws: ParseError.self) { try Parser().parse(bytes) }
+        #expect(throws: ParseError.unsupportedCharacterEncoding(declared: code)) { try Parser().parse(bytes) }
     }
 
     @Test("ISO 2022 designations in any message are refused, not misread, on both parse paths")
@@ -267,6 +267,7 @@ extension CharacterSetTests {
     static let mapped: [(code: String, encoding: String.Encoding, bom: [UInt8], words: String)] = [
         ("GB 18030-2000", encoding("GB18030"), [], "测试 😀"), ("BIG-5", encoding("Big5"), [], "測試許功"),
         ("KS X 1001", encoding("EUC-KR"), [], "시험"), ("CNS 11643-1992", encoding("EUC-TW"), [], "測試"),
+        ("CNS 11643-1992", encoding("EUC-TW"), [], "乂測"),  // 乂 is plane 2: 8E A2 A1 A1
         ("UNICODE UTF-16", .utf16LittleEndian, [0xFF, 0xFE], "Δοκιμή 😀"), ("UNICODE UTF-16", .utf16BigEndian, [], "測試"),
         ("UNICODE UTF-32", .utf32BigEndian, [0x00, 0x00, 0xFE, 0xFF], "测试"),
     ]
@@ -284,6 +285,8 @@ extension CharacterSetTests {
         let utf16 = map.utf16Range(expected.lowerBound..<expected.upperBound)
         let start = try #require(map.text.range(of: words))
         #expect(utf16 == start.lowerBound.utf16Offset(in: map.text)..<start.upperBound.utf16Offset(in: map.text))
+        // A bound inside a character moves back to the character's first byte.
+        #expect(map.utf16Range(expected.lowerBound + 1..<expected.upperBound) == utf16)
     }
 
     @Test("An MSH-18 edit keeps a UTF-16 message's byte order when it names that form or UNICODE")
@@ -312,5 +315,72 @@ extension CharacterSetTests {
         let unvalued = try Parser().parse(try #require(Self.wire("", "Δ").data(using: .utf16BigEndian)))
         #expect(unvalued.characterEncoding == .utf16BigEndian)
         #expect(unvalued["OBX-5"] == "Δ")
+    }
+}
+
+// MARK: - Re-review fixes (P10-7)
+
+extension CharacterSetTests {
+    /// The ASCII wire, its OBX-5 bytes replaced by `value` and OBX-6 holding `after` in `encoding`.
+    static func wire(_ declared: String, rawOBX5 value: [UInt8], after: String, encoding: String.Encoding) throws -> Data {
+        let head = Data(wire(declared, "x").utf8)
+        let at = head.lastIndex(of: UInt8(ascii: "x"))!
+        return head[..<at] + Data(value) + Data("|".utf8) + (try #require(after.data(using: encoding))) + Data("\r".utf8)
+    }
+
+    @Test("The source map stays aligned where a set reads a single non-ASCII byte as a character")
+    func sourceMapSingleBytes() throws {
+        // GB 18030 reads 0x80 as €, one byte; EUC-TW reads 0x85 as U+0085, one byte.
+        for (code, iana, byte) in [("GB 18030-2000", "GB18030", UInt8(0x80)), ("CNS 11643-1992", "EUC-TW", UInt8(0x85))] {
+            let data = try Self.wire(code, rawOBX5: [byte], after: "測試", encoding: Self.encoding(iana))
+            let (_, map) = try Parser().parseWithSourceMap(data)
+            let wordBytes = try #require("測試".data(using: Self.encoding(iana)))
+            let expected = try #require(data.firstRange(of: wordBytes))
+            #expect(map.range(of: WireLocation(segmentID: "OBX", segmentIndex: 1, fieldIndex: 6)) == expected, "\(code)")
+            #expect(map.range(of: WireLocation(segmentID: "OBX", segmentIndex: 1, fieldIndex: 5))?.count == 1, "\(code)")
+        }
+    }
+
+    @Test("A UTF-16 or UTF-32 body that is not whole units is refused as truncated")
+    func wideStrayByte() throws {
+        let body = try #require(Self.wire("UNICODE UTF-16", "AB").data(using: .utf16LittleEndian))
+        #expect(throws: ParseError.self) { try Parser().parse(Data([0xFF, 0xFE]) + body + Data([0x0A])) }
+        let body32 = try #require(Self.wire("UNICODE UTF-32", "AB").data(using: .utf32BigEndian))
+        #expect(throws: ParseError.self) { try Parser().parse(body32 + Data([0x00, 0x0A])) }
+    }
+
+    @Test("An MSH-18 edit naming the other byte order switches to it")
+    func wideEditOtherOrder() throws {
+        let bytes = try #require(Self.wire("UNICODE UTF-16", "Δ").data(using: .utf16BigEndian))
+        var message = try Parser().parse(bytes)
+        try message.set("UTF-16LE", at: try Path("MSH-18"))
+        #expect(message.characterEncoding == .utf16LittleEndian)
+    }
+
+    @Test("ISO 2022 designations are refused in UTF-16 bytes too")
+    func wideISO2022() throws {
+        let bytes = try #require(Self.wire("UNICODE UTF-16", "a\u{1B}(Jb").data(using: .utf16LittleEndian))
+        #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")) { try Parser().parse(bytes) }
+    }
+
+    @Test("A later message in a UTF-16 batch that names another set is refused, as its bytes alone would be")
+    func wideBatchOtherSet() throws {
+        let text = "FHS|^~\\&|SND|FAC\rBHS|^~\\&|SND|FAC\r" + Self.wire("UNICODE UTF-16", "Δ") + Self.wire("8859/1", "x") + "BTS|2\rFTS|1\r"
+        #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "8859/1")) {
+            try BatchParser().parse(try #require(text.data(using: .utf16LittleEndian)))
+        }
+    }
+
+    @Test("A UTF-16 stream shorter than twelve bytes is refused by name at finish")
+    func streamingShortWide() throws {
+        var parser = StreamingBatchParser()
+        #expect(try parser.feed(Data([0xFF, 0xFE, 0x4D, 0x00])).isEmpty)
+        #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "UNICODE UTF-16")) { _ = try parser.finish() }
+    }
+
+    @Test("GB 18030 writes a value that starts with U+FEFF")
+    func gb18030LeadingFEFF() {
+        #expect(CharacterEncoding.gb18030.encodes("\u{FEFF}x"))
+        #expect(CharacterEncoding.gb18030.encode("\u{FEFF}x").flatMap(CharacterEncoding.gb18030.decode) == "\u{FEFF}x")
     }
 }

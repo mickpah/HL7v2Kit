@@ -152,8 +152,13 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         guard self == .iso8859_1 else {
             // Foundation writes some characters as others (`Œ` as `OE` under 8859/3) and calls it
             // lossless, so only a true round trip counts (#70).
-            guard let data = text.data(using: stringEncoding), decode(data) == text else { return nil }
-            return data
+            // The platform drops a leading U+FEFF, taking it for a byte-order mark, outside UTF-16 and
+            // UTF-32: an ASCII letter in front keeps it, and is taken off again.
+            let lead = text.unicodeScalars.first == "\u{FEFF}" && !isWide
+            guard let written = (lead ? "A" + text : text).data(using: stringEncoding) else { return nil }
+            let data = lead ? written.dropFirst() : written
+            guard decode(Data(data)) == text else { return nil }
+            return Data(data)
         }
         var bytes: [UInt8] = []
         bytes.reserveCapacity(text.utf8.count)
@@ -305,8 +310,10 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     /// Whether MSH-18's first repetition `declared` names this UTF-16 or UTF-32 form: its own code, or,
     /// read as the bytes show (owner, R1), bare `UNICODE` or nothing (#70).
     func isNamed(by declared: String) -> Bool {
-        Self.isUnvalued(declared) || declared.trimmingCharacters(in: .whitespaces).uppercased() == "UNICODE"
-            || Self.from(mshField18: declared)?.wireValue == wireValue
+        let name = declared.trimmingCharacters(in: .whitespaces).uppercased()
+        // A name that carries a byte order must match it (`UTF-16LE` on a big-endian message does not).
+        if ["UTF-16BE", "UTF-16LE", "UTF-32BE", "UTF-32LE"].contains(name) { return Self.from(mshField18: declared) == self }
+        return Self.isUnvalued(declared) || name == "UNICODE" || Self.from(mshField18: declared)?.wireValue == wireValue
     }
 
     /// MSH-18's first repetition as written, or `nil` when the text has no MSH or MSH-18.

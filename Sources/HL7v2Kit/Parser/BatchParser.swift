@@ -190,7 +190,11 @@ public struct BatchParser: Sendable {
             guard !currentMessageSegments.isEmpty else { return }
             let wire = currentMessageSegments.joined(separator: "\r") + "\r"
             var message = try parser.parse(wire)
-            if let wide, wide.isNamed(by: CharacterEncoding.declaredName(in: wire) ?? "") {
+            if let wide {
+                // Every message of a UTF-16 or UTF-32 batch is in that form, as `Parser.parse(_:)`
+                // would refuse its bytes alone if its MSH-18 named another set.
+                let declared = CharacterEncoding.declaredName(in: wire) ?? ""
+                guard wide.isNamed(by: declared) else { throw ParseError.unsupportedCharacterEncoding(declared: declared) }
                 message.characterEncoding = wide
             }
             currentMessages.append(message)

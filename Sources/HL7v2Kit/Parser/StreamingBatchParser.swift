@@ -106,7 +106,10 @@ public struct StreamingBatchParser: Sendable {
     /// ``feed(_:)``; if it throws, call it again to collect the
     /// messages that follow the failure.
     public mutating func finish() throws(ParseError) -> [Message] {
-        try read(finishing: true)
+        if bytesConsumed == 0, let wide = CharacterEncoding.wideForm(of: Data(unread)) {
+            throw ParseError.unsupportedCharacterEncoding(declared: wide.encoding.wireValue)
+        }
+        return try read(finishing: true)
     }
 
     /// True if the parser holds input or messages not yet returned: a
