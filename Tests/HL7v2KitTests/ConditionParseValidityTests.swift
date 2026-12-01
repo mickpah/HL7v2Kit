@@ -155,6 +155,8 @@ struct ConditionParseValidityTests {
         "nextSegmentID(TOOLONG) = TQ1",
         "previousSegment(X).OBR-4 populated",
         "associatedSegment(12345).ORC-1 = NW",
+        // A segment-presence atom's ID is ASCII: a non-ASCII upper-case letter is not one.
+        "ÄBC present",
     ])
     func malformedConditionsReportErrors(condition: String) {
         #expect(!Validator.conditionParseErrors(condition).isEmpty)
@@ -177,6 +179,9 @@ struct ConditionParseValidityTests {
         "noRepeat(SPM-11) = G",
         "previousSegment(OBR).OBR-4 populated",
         "associatedSegment(ORC).ORC-1 = NW",
+        // The segment-ID shape's bounds, 2 and 4 letters or digits, as `Path` reads a segment ID.
+        "nextSegmentID(PR|ZXYZ) = TQ1",
+        "associatedSegment(ZXYZ).ORC-1 = NW",
         "auPathologySender populated AND OBR-25 = F OR auNASHTransport populated",
     ])
     func wellFormedConditionsParse(condition: String) {
