@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0  # the tags, for the API check
 
       - name: Select the newest Xcode
         run: |
@@ -63,6 +65,10 @@ jobs:
 
       - name: Run the QuickStart example
         run: swift run QuickStart
+
+      # Last: it rebuilds the package with its own flags and builds the previous release beside it.
+      - name: Public API unbroken since the last release
+        run: bash scripts/check-api-breakage.sh
 
   fixture-safety:
     name: PHI scan

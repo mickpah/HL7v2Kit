@@ -46,9 +46,10 @@ The repository's own working rules, for anyone building on it:
 
 The four project requirements and the reading order for the design records are in
 `docs/design/architecture-decisions.md`. Before pushing, `bash scripts/ci-rehearsal.sh` runs every CI step on a
-clean clone of `HEAD`. CI builds and tests on macOS, with warnings as errors; Linux is not supported. CI also fails when the
-library's line coverage, generated code left out, falls below the floor `ci.yml` gives
-(`scripts/check-coverage.sh`).
+clean clone of `HEAD`. CI builds and tests on macOS, with warnings as errors; Linux is not supported. CI also
+fails when the library's line coverage, generated code left out, falls below the floor `ci.yml` gives
+(`scripts/check-coverage.sh`), or when the public API breaks against the previous release
+(`scripts/check-api-breakage.sh`; list a deliberate break in `scripts/api-breakage-allowlist.txt`).
 
 ## Licence
 
