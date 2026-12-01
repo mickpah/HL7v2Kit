@@ -16,10 +16,16 @@ The entries are condensed; the git history carries the detail.
 
 ### Changed
 
-- **Validation output changes: TXA-14 and TXA-15** (v2.8.2 to v2.9.1) are blank when any ORC
-  or OBR of the message holds the placer (filler) order number, a warning: the document answers
-  every order of the message, and the print tells receivers to ignore TXA's value (CH09
-  9.7.3.14 and 9.7.3.15, 9.6). (#69)
+- **Validation output changes: TXA-14 and TXA-15** (v2.5.1 to v2.9.1) draw a warning when an
+  order the document answers holds the placer (filler) order number: in an MDM, any order of the
+  message (the document follows them all, CH09 9.6); where TXA sits inside one order's group
+  (ORU, OUL and others from v2.8.2), that order. CH09 9.6 prints "it should not be valued ... If
+  TXA is valued it should be ignored" from v2.5.1; v2.8.2 to v2.9.1 add "this field must be
+  blank" (9.7.3.14, 9.7.3.15). (#69)
+- A position form (`previousSegment(<ID>)`, `associatedSegment(<ID>)`, `anySegment(<ID>)`) whose
+  field reference names another segment (`anySegment(ORC).OBR-2`) is unreadable, and
+  `SegmentGrammar.conditionIssues()` lists it; it read the named function's segment silently
+  before. No condition the package ships has one. (#69)
 - **Validation output changes: v2.9's readings on the earlier versions that print the same
   words.** SPM-13 is required when SPM-11 has a `G` repetition, on v2.5.1 to v2.8.2. QAK-1 is
   required when the echoed QPD-2 is valued, on v2.4 to v2.8.2: the RTB_R13 responses printed
@@ -51,8 +57,9 @@ The entries are condensed; the git history carries the detail.
 ### Fixed
 
 - The v2.8.2 OBR-32 and OBR-35 prohibitions (TXA-22 or TXA-11 valued) reached only the last
-  OBR of a message with several orders when it had no group spans; they read TXA through
-  `anySegment` now, so every OBR is checked whatever the reading. (#69)
+  OBR of an MDM with several orders when it had no group spans; in an MDM they now read the
+  message's TXA for every OBR (`anySegment`), and elsewhere each OBR reads its own order's TXA,
+  whatever the reading. (#69)
 
 ## [3.43.0]
 

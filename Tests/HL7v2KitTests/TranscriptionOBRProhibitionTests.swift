@@ -56,6 +56,25 @@ struct TranscriptionOBRProhibitionTests {
         }
     }
 
+    @Test("Outside an MDM, an OBR reads its own order's TXA, with or without group spans (P09, #69)")
+    func ownOrderOutsideMDM() throws {
+        for deviate in [false, true] {
+            // Order 1 carries a document (TXA-22 valued); order 2 has none.
+            func flagged(obr1: String, obr2: String) throws -> [String] {
+                let lines = ["MSH|^~\\&|HIS|FAC|HOSPITAL|FAC|20240101120000||ORU^R01^ORU_R01|M1|P|2.8.2",
+                             "PID|1||1^^^H^MR||DOE^J", "PV1|1|O"] + (deviate ? ["AL1|1||A^Allergy^L"] : [])
+                    + ["ORC|RE", "OBX|1|TX|DOC^Document||text", Self.fields("TXA", [1: "1", 2: "CN", 3: "TX", 22: Self.person]),
+                       Self.fields("OBR", [1: "1", 4: "C^Code^L", 32: obr1]), "OBX|1|ST|C^Code||x",
+                       "ORC|RE", Self.fields("OBR", [1: "2", 4: "C^Code^L", 32: obr2]), "OBX|1|ST|C^Code||y"]
+                return Validator().validate(try Parser().parse(lines.joined(separator: "\r") + "\r")).issues
+                    .filter { $0.code == .conditionalFieldProhibited && $0.location.segmentID == "OBR" }
+                    .map(\.location.pathDescription)
+            }
+            #expect(try flagged(obr1: "", obr2: "1^DOE").isEmpty, "order 2 has no TXA, deviate \(deviate)")
+            #expect(try flagged(obr1: "1^DOE", obr2: "") == ["OBR[1]-32"], "deviate \(deviate)")
+        }
+    }
+
     @Test("Nothing when the TXA field is empty, or on v2.7.1")
     func notProhibited() throws {
         #expect(try Self.prohibited(obr: [32: "1^DOE", 35: "1^DOE"], txa: [:]).isEmpty)
@@ -64,8 +83,10 @@ struct TranscriptionOBRProhibitionTests {
 
     @Test("The two rules are v2.8.2 data")
     func coverage() {
-        #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(32)?.prohibitedWhen == "anySegment(TXA).TXA-22 populated")
-        #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(35)?.prohibitedWhen == "anySegment(TXA).TXA-11 populated")
+        #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(32)?.prohibitedWhen
+                == "messageCode = MDM AND anySegment(TXA).TXA-22 populated OR messageCode != MDM AND TXA-22 populated")
+        #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(35)?.prohibitedWhen
+                == "messageCode = MDM AND anySegment(TXA).TXA-11 populated OR messageCode != MDM AND TXA-11 populated")
         #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(32)?.prohibitedSeverity == .warning)
         #expect(SegmentGrammarTable.v2_7_1["OBR"]?.field(32)?.prohibitedWhen == nil)
     }

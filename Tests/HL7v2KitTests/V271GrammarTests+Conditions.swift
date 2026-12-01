@@ -165,7 +165,8 @@ extension V271GrammarTests {
     /// cross-reference or an inline code table), so the stored rule is v2.8.2's. AIS-10,
     /// AIG-14, AIL-12 and AIP-12 take v2.8.2's filler set (SIU, SRR): CH10 section 10.5.3
     /// (p. 22) withdraws SQM/SQR "as of v2.7". MFI-6, ROL-4 and IPR-8 are printed R (P4-30);
-    /// IPR-8's CH16 section 16.4.9.8 (p. 66) prints v2.8.2's sentence.
+    /// IPR-8's CH16 section 16.4.9.8 (p. 66) prints v2.8.2's sentence. TXA-14 and TXA-15 take v2.8.2's
+    /// rule from CH09 9.6's order-number bullets, printed on v2.7.1 too (P09 review, #69).
     static let p105bFromV282 = [
         "AIG-3", "AIG-8", "AIG-9", "AIG-10", "AIG-13", "AIG-14",
         "AIL-3", "AIL-4", "AIL-6", "AIL-7", "AIL-8", "AIL-11", "AIL-12",
@@ -174,6 +175,7 @@ extension V271GrammarTests {
         "DG1-20", "DG1-21", "PR1-19", "PR1-20", "PD1-15", "PV2-1", "PV2-45", "PV2-47",
         "LRL-5", "LRL-6", "MFA-2", "MFE-2", "MFI-6", "PRA-1", "PRA-12", "STF-1", "ROL-4",
         "PYE-3", "PYE-4", "PYE-5", "PYE-6", "TXA-3", "TXA-5", "TXA-7", "TXA-13", "IPR-8", "CON-20", "QAK-1",
+        "TXA-14", "TXA-15",
     ]
 
     /// PID-35 and PID-36 print v2.6's "Conditionality Rule" sentences (CH03 section 3.4.2.35
@@ -201,7 +203,7 @@ extension V271GrammarTests {
         }
         let expected = Set(Self.p105bFromV282 + Self.p105bFromV26
                            + Array(Self.p105bOwnConditions.keys) + Array(Self.p105bOwnProhibitions.keys))
-        #expect(expected.count == 60)
+        #expect(expected.count == 62)
         #expect(conditioned == expected, "got \(conditioned.sorted())")
         #expect(Self.p105aSegments.isDisjoint(with: Self.p105bSegments))
 

@@ -246,7 +246,8 @@ enum ConditionLanguage {
             && id.allSatisfy { $0.isLetter || $0.isNumber }
     }
 
-    /// `<function>(<ID>).<fieldref>`, or `nil` when the shape does not match.
+    /// `<function>(<ID>).<fieldref>`, or `nil` when the shape does not match or the field
+    /// reference names another segment.
     private static func positionForm(_ referent: String, function: String) -> (String, Path)? {
         let prefix = "\(function)("
         guard referent.hasPrefix(prefix) else { return nil }
@@ -254,7 +255,9 @@ enum ConditionLanguage {
         guard let closeIdx = afterPrefix.firstIndex(of: ")") else { return nil }
         let id = String(afterPrefix[..<closeIdx])
         let after = afterPrefix[afterPrefix.index(after: closeIdx)...]
-        guard isSegmentIDShape(id), after.hasPrefix("."), let path = fieldRef(String(after.dropFirst()))
+        // The field reference names the segment it reads (P09 review): `anySegment(ORC).OBR-2` would read ORC-2.
+        guard isSegmentIDShape(id), after.hasPrefix("."), let path = fieldRef(String(after.dropFirst())),
+              path.segmentID == id
         else { return nil }
         return (id, path)
     }

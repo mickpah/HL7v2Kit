@@ -115,8 +115,8 @@ extension BaseProseRuleTests {
         }
     }
 
-    @Test("TXA-14 and TXA-15 are blank when any order holds the number, with or without group spans",
-          arguments: ["2.8.2", "2.9", "2.9.1"], [14, 15])
+    @Test("In an MDM, TXA-14 and TXA-15 are blank when any order holds the number, with or without group spans",
+          arguments: ["2.5.1", "2.6", "2.7.1", "2.8.2", "2.9", "2.9.1"], [14, 15])
     func documentOrderNumbers(version: String, field: Int) throws {
         for deviate in [false, true] {
             let holding: [[Order]] = [[("P1", "")], [("", "P1")], [("P1", ""), ("", "")], [("", ""), ("", "P2")]]
@@ -131,12 +131,45 @@ extension BaseProseRuleTests {
         #expect(Validator().validate(none).issues.filter { $0.code == .conditionalFieldProhibited && $0.location.segmentID == "TXA" }.isEmpty)
     }
 
-    @Test("v2.7.1 prints no such sentence: TXA-14 and TXA-15 stay unconditioned")
-    func documentOrderNumbersBefore282() throws {
+    @Test("v2.4 prints neither CH09 9.6's bullets nor the Condition sentence: TXA-14 and TXA-15 stay unconditioned")
+    func documentOrderNumbersOnV24() throws {
         for field in [14, 15] {
-            let message = try Self.mdm(field: field, orders: [("P1", "P1")], txa: "D1^SYS", deviate: false, version: "2.7.1")
+            let message = try Self.mdm(field: field, orders: [("P1", "P1")], txa: "D1^SYS", deviate: false, version: "2.4")
             #expect(Validator().validate(message).issues.filter { $0.code == .conditionalFieldProhibited && $0.location.segmentID == "TXA" }.isEmpty)
         }
+    }
+
+    /// A v`version` ORU^R01 with two orders, the second carrying a document (ORDER_DOCUMENT: OBX, TXA) inside its
+    /// COMMON_ORDER; ORC-`number` and OBR-`number` per order, TXA-`field` holding `txa`. With `deviate`, an AL1.
+    static func oru(field: Int, _ first: Order, _ second: Order, txa: String = "D1^SYS", deviate: Bool, version: String) throws -> Message {
+        let number = field - 12
+        var lines = ["MSH|^~\\&|SND|FAC|RCV|FAC|20261201120000||ORU^R01^ORU_R01|P09|P|\(version)",
+                     "PID|1||1^^^H^MR||DOE^J", "PV1|1|O"] + (deviate ? ["AL1|1||A^Allergy^L"] : [])
+        lines += [segment("ORC", [1: "RE", number: first.orc]), segment("OBR", [1: "1", number: first.obr, 4: "C^Code^L"]),
+                  "OBX|1|ST|C^Code^L||x"]
+        lines += [segment("ORC", [1: "RE", number: second.orc]), "OBX|1|TX|DOC^Document^L||text",
+                  segment("TXA", [1: "1", 2: "CN", 3: "TX", 12: "DOC1", 17: "AU", field: txa]),
+                  segment("OBR", [1: "2", number: second.obr, 4: "C^Code^L"]), "OBX|1|ST|C^Code^L||y"]
+        return try Parser().parse(lines.joined(separator: "\r") + "\r")
+    }
+
+    @Test("Outside an MDM, TXA-14 and TXA-15 read their own order only, with or without group spans",
+          arguments: ["2.8.2", "2.9", "2.9.1"], [14, 15])
+    func documentOrderNumbersOwnOrder(version: String, field: Int) throws {
+        var readings = Set<Bool>()
+        for deviate in [false, true] {
+            func warnings(_ first: Order, _ second: Order) throws -> Int {
+                let message = try Self.oru(field: field, first, second, deviate: deviate, version: version)
+                readings.insert({ if case .spans = Validator().scoped(message).groupScoping { return true }; return false }())
+                return Validator().validate(message).issues.filter {
+                    $0.code == .conditionalFieldProhibited && $0.location.segmentID == "TXA" && $0.location.fieldIndex == field
+                }.count
+            }
+            #expect(try warnings(("P1", "P1"), ("", "")) == 0, "the other order's number, deviate \(deviate)")
+            #expect(try warnings(("", ""), ("P2", "")) == 1, "its ORC, deviate \(deviate)")
+            #expect(try warnings(("", ""), ("", "P2")) == 1, "its OBR, deviate \(deviate)")
+        }
+        #expect(readings.contains(false), "the walk is exercised")
     }
 }
 

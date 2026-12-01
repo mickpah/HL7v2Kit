@@ -162,6 +162,10 @@ struct ConditionParseValidityTests {
         // `anySegment(<ID>).<fieldref>` takes a segment ID and a field reference, as the position forms do.
         "anySegment(X).ORC-2 populated",
         "anySegment(ORC).ORC populated",
+        // A position form's field reference names the segment it reads (P09 review).
+        "anySegment(ORC).OBR-2 populated",
+        "previousSegment(OBR).ORC-4 populated",
+        "associatedSegment(ORC).OBR-1 = NW",
     ])
     func malformedConditionsReportErrors(condition: String) {
         #expect(!Validator.conditionParseErrors(condition).isEmpty)
@@ -186,7 +190,7 @@ struct ConditionParseValidityTests {
         "associatedSegment(ORC).ORC-1 = NW",
         // The segment-ID shape's bounds, 2 and 4 letters or digits, as `Path` reads a segment ID.
         "nextSegmentID(PR|ZXYZ) = TQ1",
-        "associatedSegment(ZXYZ).ORC-1 = NW",
+        "associatedSegment(ZXYZ).ZXYZ-1 = NW",
         "anySegment(ORC).ORC-2 populated OR anySegment(OBR).OBR-2 populated",
         "auPathologySender populated AND OBR-25 = F OR auNASHTransport populated",
     ])
