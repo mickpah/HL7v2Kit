@@ -81,6 +81,11 @@ public struct Parser: Sendable {
         guard !characterEncoding.isWide else {
             throw ParseError.unsupportedCharacterEncoding(declared: characterEncoding.wireValue)
         }
+        // An ISO 2022 multi-byte designation (`ESC $`) outside ISO-2022-JP would decode to the wrong
+        // characters, its 7-bit bytes colliding with the delimiters: refused, not misread (#70).
+        guard characterEncoding.readsISO2022 || payload.firstRange(of: Data([0x1B, 0x24])) == nil else {
+            throw ParseError.unsupportedCharacterEncoding(declared: characterEncoding.wireValue)
+        }
         // The fit is checked here, not left to Foundation: its `.ascii` decode accepts a byte
         // above 0x7F in a binary linked against an older SDK (#16).
         guard let decoded = characterEncoding.decode(payload),

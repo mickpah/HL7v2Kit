@@ -180,3 +180,80 @@ extension CharacterSetTests {
         #expect(throws: ParseError.self) { try Parser().parse(bytes) }
     }
 }
+
+// MARK: - The Japanese sets (P10-4; owner rulings R2 and R3)
+
+extension CharacterSetTests {
+    /// The wire with `segment` text in place of `x` in OBX-5, as bytes: ASCII around `bytes`.
+    static func wire(_ declared: String, replacingXWith bytes: [UInt8], version: String = "2.6") -> Data {
+        var data = Data(wire(declared, "x", version: version).utf8)
+        let at = data.lastIndex(of: UInt8(ascii: "x"))!
+        data.replaceSubrange(at...at, with: bytes)
+        return data
+    }
+
+    @Test("ISO IR14 (JIS X 0201): ASCII below 0x80, half-width katakana at 0xA1 to 0xDF, `\\` still the escape (R2)")
+    func isoIR14() throws {
+        // ﾃｽﾄ (half-width "test"): C3 BD C4.
+        let bytes = Self.wire("ISO IR14", replacingXWith: [0xC3, 0xBD, 0xC4])
+        let message = try Parser().parse(bytes)
+        #expect(message.characterEncoding.wireValue == "ISO IR14")
+        #expect(message["OBX-5"] == "ﾃｽﾄ")
+        #expect(message.serialize() == bytes)
+        #expect(message.characterEncoding.encodes("ﾃｽﾄ"))
+        #expect(!message.characterEncoding.encodes("テ"))  // full-width katakana is JIS X 0208's
+        // 0x5C reads as the escape delimiter, not as JIS X 0201's YEN SIGN.
+        let escaped = try Parser().parse(Self.wire("ISO IR14", replacingXWith: Array("A\\F\\B".utf8)))
+        #expect(escaped["OBX-5"] == "A|B")
+        // 0x80 is outside JIS X 0201.
+        #expect(throws: ParseError.self) { try Parser().parse(Self.wire("ISO IR14", replacingXWith: [0x80])) }
+    }
+
+    static let iso2022JP = encoding("ISO-2022-JP")
+
+    @Test("ISO IR87 (JIS X 0208) as the first repetition reads as ISO-2022-JP and writes back (R3)")
+    func isoIR87() throws {
+        let bytes = try #require(Self.wire("ISO IR87", "検査").data(using: Self.iso2022JP))
+        #expect(bytes.firstRange(of: Data([0x1B, 0x24, 0x42])) != nil)  // ESC $ B
+        let message = try Parser().parse(bytes)
+        #expect(message.characterEncoding.wireValue == "ISO IR87")
+        #expect(message["OBX-5"] == "検査")
+        #expect(message.serialize() == bytes)
+        #expect(!message.characterEncoding.encodes("시"))
+    }
+
+    @Test("ISO IR87 as an alternate with MSH-20 ISO 2022-1994 reads as ISO-2022-JP (R3)")
+    func isoIR87Alternate() throws {
+        let text = "MSH|^~\\&|SND|FAC|RCV|FAC|20261201120000||ORU^R01^ORU_R01|P10|P|2.6||||||~ISO IR87||ISO 2022-1994\r"
+            + "PID|1||1^^^H^MR\rOBR|1|P1\rOBX|1|ST|C^Code^L||検査\r"
+        let message = try Parser().parse(try #require(text.data(using: Self.iso2022JP)))
+        #expect(message.characterEncoding.wireValue == "ISO IR87")
+        #expect(message["OBX-5"] == "検査")
+    }
+
+    @Test("ISO 2022 multi-byte designations in a message not read as ISO-2022-JP are refused, not misread")
+    func iso2022Unannounced() throws {
+        // ~ISO IR87 without MSH-20, and UTF-8 declared: the JIS bytes would collide with the delimiters.
+        for declared in ["~ISO IR87", "UNICODE UTF-8"] {
+            let bytes = try #require(Self.wire(declared, "検査").data(using: Self.iso2022JP))
+            #expect(throws: ParseError.self, "\(declared)") { try Parser().parse(bytes) }
+        }
+    }
+
+    @Test("ISO IR159 (JIS X 0212) reads as ISO-2022-JP-1; v2.3's JIS X 0202 as ISO-2022-JP (R3)")
+    func isoIR159AndJISX0202() throws {
+        // 丂 (U+4E02) is in JIS X 0212, not JIS X 0208.
+        let jp1 = try #require(Self.wire("ISO IR159", "丂").data(using: Self.encoding("ISO-2022-JP-1")))
+        let supplementary = try Parser().parse(jp1)
+        #expect(supplementary.characterEncoding.wireValue == "ISO IR159")
+        #expect(supplementary["OBX-5"] == "丂")
+        #expect(supplementary.serialize() == jp1)
+        let v23 = try #require(Self.wire("JIS X 0202", "検査", version: "2.3").data(using: Self.iso2022JP))
+        #expect(try Parser().parse(v23)["OBX-5"] == "検査")
+    }
+
+    @Test("JAS2020 (v2.3 only) stays refused: its byte form is not one the platform reads")
+    func jas2020() {
+        #expect(CharacterEncoding.from(mshField18: "JAS2020") == nil)
+    }
+}

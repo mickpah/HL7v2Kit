@@ -59,6 +59,16 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     case utf32BigEndian
     /// `UNICODE UTF-32`, little-endian.
     case utf32LittleEndian
+    /// `ISO IR14`, JIS X 0201 (v2.3.1 on), read by hand: bytes below 0x80 as ASCII, so `\` and `~`
+    /// stay HL7's delimiters as the print requires (JIS X 0201's YEN SIGN and OVERLINE readings of
+    /// 0x5C and 0x7E are not taken), and 0xA1 to 0xDF as half-width katakana (U+FF61 to U+FF9F).
+    case isoIR14
+    /// `ISO IR87`, JIS X 0208 (v2.3.1 on; v2.3's `JIS X 0202`), as ISO-2022-JP: its switches are raw
+    /// ISO 2022 escapes (`ESC $ B`, back with `ESC ( B`). Also read when a later MSH-18 repetition
+    /// names it and MSH-20 is `ISO 2022-1994`.
+    case iso2022JP
+    /// `ISO IR159`, JIS X 0212 (v2.3.1 on), as ISO-2022-JP-1, which adds it to ISO IR87.
+    case iso2022JP1
 
     /// `String.Encoding` used to encode and decode message bytes.
     public var stringEncoding: String.Encoding {
@@ -83,6 +93,9 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .utf16LittleEndian: return .utf16LittleEndian
         case .utf32BigEndian: return .utf32BigEndian
         case .utf32LittleEndian: return .utf32LittleEndian
+        case .isoIR14: return .ascii  // read and written by hand; the platform has no JIS X 0201
+        case .iso2022JP: return .iso2022JP
+        case .iso2022JP1: return Self.platform(.ISO_2022_JP_1)
         }
     }
 
@@ -102,6 +115,17 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     /// ``encode(_:)`` to show a message's bytes as text and write the text back (#66).
     public func decode(_ data: Data) -> String? {
         if self == .ksX1001, data.firstRange(of: Self.iso2022KRDesignator) != nil { return nil }
+        if self == .isoIR14 {
+            var scalars = String.UnicodeScalarView()
+            for byte in data {
+                switch byte {
+                case 0x00...0x7F: scalars.append(Unicode.Scalar(byte))
+                case 0xA1...0xDF: scalars.append(Unicode.Scalar(0xFF61 + UInt32(byte - 0xA1))!)
+                default: return nil
+                }
+            }
+            return String(scalars)
+        }
         guard self == .iso8859_1 else { return String(data: data, encoding: stringEncoding) }
         if data.allSatisfy({ $0 < 0x80 }) { return String(decoding: data, as: UTF8.self) }
         // Each byte is the scalar of its value: one UTF-8 byte below 0x80, two from there up.
@@ -122,6 +146,17 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     /// when it holds a character the set cannot write (see ``encodes(_:)``). ISO 8859-1 writes
     /// each character up to U+00FF as the byte of its value, by hand, as ``decode(_:)`` reads it.
     public func encode(_ text: String) -> Data? {
+        if self == .isoIR14 {
+            var bytes: [UInt8] = []
+            for scalar in text.unicodeScalars {
+                switch scalar.value {
+                case 0x00...0x7F: bytes.append(UInt8(scalar.value))
+                case 0xFF61...0xFF9F: bytes.append(UInt8(scalar.value - 0xFF61 + 0xA1))
+                default: return nil
+                }
+            }
+            return Data(bytes)
+        }
         guard self == .iso8859_1 else { return text.data(using: stringEncoding) }
         var bytes: [UInt8] = []
         bytes.reserveCapacity(text.utf8.count)
@@ -153,6 +188,9 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .cns11643: return "CNS 11643-1992"
         case .utf16BigEndian, .utf16LittleEndian: return "UNICODE UTF-16"
         case .utf32BigEndian, .utf32LittleEndian: return "UNICODE UTF-32"
+        case .isoIR14: return "ISO IR14"
+        case .iso2022JP: return "ISO IR87"
+        case .iso2022JP1: return "ISO IR159"
         }
     }
 
@@ -167,6 +205,7 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .utf8: return true
         case .ascii: limit = 0x7F
         case .iso8859_1: limit = 0xFF
+        case .isoIR14: return text.unicodeScalars.allSatisfy { $0.value <= 0x7F || (0xFF61...0xFF9F).contains($0.value) }
         default: return text.canBeConverted(to: stringEncoding)
         }
         return !text.unicodeScalars.contains { $0.value > limit }
@@ -204,6 +243,12 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
             return .utf32BigEndian
         case "UTF-32LE":
             return .utf32LittleEndian
+        case "ISO IR14", "ISO-IR-14", "JIS X 0201":
+            return .isoIR14
+        case "ISO IR87", "ISO-IR-87", "ISO-2022-JP", "JIS X 0202":
+            return .iso2022JP
+        case "ISO IR159", "ISO-IR-159", "ISO-2022-JP-1":
+            return .iso2022JP1
         case "ASCII", "US-ASCII", "ISO IR6", "ISO-IR-6":
             return .ascii
         case "8859/1", "ISO-8859-1", "ISO 8859-1", "ISO-IR-100", "LATIN1", "LATIN-1":
@@ -225,6 +270,9 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         }
         return names
     }()
+
+    /// Whether this reads ISO 2022 escapes (`ESC $ ...`) as switches.
+    var readsISO2022: Bool { self == .iso2022JP || self == .iso2022JP1 }
 
     /// Whether this is UTF-16 or UTF-32, whose header is not ASCII bytes.
     var isWide: Bool {
@@ -281,7 +329,11 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     /// MSH-18 slot. Callers building byte-level workflows can pass a Latin-1
     /// 1:1 decode of the input bytes.
     public static func detect(in raw: String) throws(ParseError) -> CharacterEncoding {
-        guard let declared = probeMSH18(raw), !isUnvalued(declared) else {
+        let first = probeMSH18(raw)
+        if first.map({ isUnvalued($0) || from(mshField18: $0) == .ascii }) ?? true, let alternate = iso2022Alternate(in: raw) {
+            return alternate
+        }
+        guard let declared = first, !isUnvalued(declared) else {
             return .utf8
         }
         guard let known = from(mshField18: declared) else {
@@ -296,6 +348,29 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     /// one prefixed `MSH`. Returns nil when no MSH line exists, the header
     /// is malformed, or it simply does not have an 18th field.
     private static func probeMSH18(_ probe: String) -> String? {
+        guard let (field, repetition) = mshField(18, in: probe) else { return nil }
+        // MSH-18 repeats; its first repetition names the message's character set
+        // (v2.5.1 section 2.15.9.18). The repetition separator is MSH-2's second character (#15).
+        guard let repetition, let end = field.firstIndex(where: { $0.isDelimiter(repetition) }) else { return String(field) }
+        return String(field[..<end])
+    }
+
+    /// ISO IR87 or ISO IR159 named in a later MSH-18 repetition with MSH-20 `ISO 2022-1994` (owner, R3,
+    /// 1 Dec): the message switches by raw ISO 2022 escapes, so it is read as ISO-2022-JP (or -1).
+    private static func iso2022Alternate(in probe: String) -> CharacterEncoding? {
+        guard let (field, repetition) = mshField(18, in: probe), let repetition,
+              let (scheme, _) = mshField(20, in: probe),
+              scheme.trimmingCharacters(in: .whitespaces).uppercased() == "ISO 2022-1994" else { return nil }
+        let alternates = field.split(omittingEmptySubsequences: false) { $0.isDelimiter(repetition) }.dropFirst()
+            .map { $0.trimmingCharacters(in: .whitespaces).uppercased() }
+        if alternates.contains("ISO IR159") { return .iso2022JP1 }
+        if alternates.contains("ISO IR87") { return .iso2022JP }
+        return nil
+    }
+
+    /// MSH-`index` as written (every repetition) and MSH-2's repetition separator, from the first
+    /// MSH line of `probe`, or `nil` when there is no MSH or it is shorter.
+    private static func mshField(_ index: Int, in probe: String) -> (value: Substring, repetition: Character?)? {
         var lineStart = probe.startIndex
         while lineStart < probe.endIndex {
             // "\r\n" is one Character (#15); isNewline would also take U+0085, Latin-1 byte 0x85.
@@ -305,21 +380,12 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
             if line.hasPrefix("MSH") {
                 guard line.count >= 4 else { return nil }
                 let fieldSep = line[line.index(line.startIndex, offsetBy: 3)]
-                // Splitting "MSH|^~\\&|sendingApp|..." on '|' gives:
-                //   parts[0] = "MSH"
-                //   parts[1] = MSH-2 (encoding chars)
-                //   parts[N - 1] = MSH-N for N >= 2
-                // So MSH-18 lives at parts[17].
+                // Splitting "MSH|^~\\&|sendingApp|..." on '|': parts[N - 1] = MSH-N for N >= 2.
                 let parts = line.split(omittingEmptySubsequences: false) { $0.isDelimiter(fieldSep) }
-                guard parts.count > 17 else { return nil }
-                let field = parts[17]
-                // MSH-18 repeats; its first repetition names the message's character set
-                // (v2.5.1 section 2.15.9.18). The repetition separator is MSH-2's second
-                // character (#15).
+                guard parts.count > index - 1 else { return nil }
                 let head = Array(line.prefix(6))
-                guard head.count == 6, !head[5].isDelimiter(fieldSep),
-                      let end = field.firstIndex(where: { $0.isDelimiter(head[5]) }) else { return String(field) }
-                return String(field[..<end])
+                let repetition = head.count == 6 && !head[5].isDelimiter(fieldSep) ? head[5] : nil
+                return (parts[index - 1], repetition)
             }
             guard lineEnd < probe.endIndex else { return nil }
             lineStart = probe.index(after: lineEnd)
