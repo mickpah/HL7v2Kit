@@ -40,6 +40,16 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     case iso8859_9
     /// `8859/15`, ISO-8859-15: Latin alphabet 9 (Latin-1 with the euro sign), from v2.6.
     case iso8859_15
+    /// `GB 18030-2000`: Chinese, from v2.5.1; all of Unicode, with no escape sequences.
+    case gb18030
+    /// `BIG-5`: Traditional Chinese (Taiwan), from v2.5.1, with no escape sequences.
+    case big5
+    /// `KS X 1001`: Korean, from v2.5.1, carried as EUC-KR. The print gives no byte form; a
+    /// message bearing ISO-2022-KR's designator (`ESC $ ) C`) is refused rather than misread.
+    case ksX1001
+    /// `CNS 11643-1992`: Traditional Chinese (Taiwan), from v2.5.1, carried as EUC-TW, with no
+    /// escape sequences.
+    case cns11643
 
     /// `String.Encoding` used to encode and decode message bytes.
     public var stringEncoding: String.Encoding {
@@ -56,8 +66,15 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .iso8859_8: return Self.platform(.isoLatinHebrew)
         case .iso8859_9: return Self.platform(.isoLatin5)
         case .iso8859_15: return Self.platform(.isoLatin9)
+        case .gb18030: return Self.platform(.GB_18030_2000)
+        case .big5: return Self.platform(.big5)
+        case .ksX1001: return Self.platform(.EUC_KR)
+        case .cns11643: return Self.platform(.EUC_TW)
         }
     }
+
+    /// ISO-2022-KR's designator, `ESC $ ) C`: bytes in that form would decode as EUC-KR to wrong text.
+    private static let iso2022KRDesignator = Data([0x1B, 0x24, 0x29, 0x43])
 
     private static func platform(_ encoding: CFStringEncodings) -> String.Encoding {
         String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(encoding.rawValue)))
@@ -71,6 +88,7 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     /// whatever this returns: do the same to read bytes as the parser does. Use it with
     /// ``encode(_:)`` to show a message's bytes as text and write the text back (#66).
     public func decode(_ data: Data) -> String? {
+        if self == .ksX1001, data.firstRange(of: Self.iso2022KRDesignator) != nil { return nil }
         guard self == .iso8859_1 else { return String(data: data, encoding: stringEncoding) }
         if data.allSatisfy({ $0 < 0x80 }) { return String(decoding: data, as: UTF8.self) }
         // Each byte is the scalar of its value: one UTF-8 byte below 0x80, two from there up.
@@ -116,6 +134,10 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .iso8859_8: return "8859/8"
         case .iso8859_9: return "8859/9"
         case .iso8859_15: return "8859/15"
+        case .gb18030: return "GB 18030-2000"
+        case .big5: return "BIG-5"
+        case .ksX1001: return "KS X 1001"
+        case .cns11643: return "CNS 11643-1992"
         }
     }
 
@@ -162,7 +184,7 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case "8859/1", "ISO-8859-1", "ISO 8859-1", "ISO-IR-100", "LATIN1", "LATIN-1":
             return .iso8859_1
         default:
-            return iso8859Parts[trimmed.uppercased()]
+            return iso8859Parts[trimmed.uppercased()] ?? multiByteNames[trimmed.uppercased()]
         }
     }
 
@@ -178,6 +200,14 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         }
         return names
     }()
+
+    /// The multi-byte sets with no escape sequences, by their Table 0211 code and common names.
+    private static let multiByteNames: [String: CharacterEncoding] = [
+        "GB 18030-2000": .gb18030, "GB18030": .gb18030, "GB-18030": .gb18030,
+        "BIG-5": .big5, "BIG5": .big5,
+        "KS X 1001": .ksX1001, "EUC-KR": .ksX1001,
+        "CNS 11643-1992": .cns11643, "EUC-TW": .cns11643,
+    ]
 
     /// Detect the character set declared in MSH-18 of a v2 message header.
     ///

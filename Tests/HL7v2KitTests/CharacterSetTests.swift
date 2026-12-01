@@ -74,3 +74,46 @@ struct CharacterSetTests {
         #expect(throws: ParseError.self) { try Parser().parse(bytes) }
     }
 }
+
+// MARK: - The multi-byte sets with no escape sequences (P10-2; Table 0211 from v2.5.1)
+
+extension CharacterSetTests {
+    /// Table 0211 code, the IANA name of its bytes (KS X 1001 as EUC-KR: owner, 1 Dec), and test words.
+    static let multiByte: [(code: String, iana: String, words: String)] = [
+        ("GB 18030-2000", "GB18030", "测试中文"),
+        ("BIG-5", "Big5", "測試 許功蓋"),
+        ("KS X 1001", "EUC-KR", "시험"),
+        ("CNS 11643-1992", "EUC-TW", "測試"),
+    ]
+
+    @Test("Each multi-byte set reads its characters and writes the same bytes back", arguments: multiByte)
+    func multiByteRoundTrip(code: String, iana: String, words: String) throws {
+        let bytes = try #require(Self.wire(code, words).data(using: Self.encoding(iana)), "the test words fit \(iana)")
+        let message = try Parser().parse(bytes)
+        #expect(message.characterEncoding.wireValue == code)
+        #expect(message["OBX-5"] == words)
+        #expect(message.serialize() == bytes)
+        #expect(CharacterEncoding.from(mshField18: iana) == message.characterEncoding)
+        // GB 18030 covers all of Unicode; the others lack Thai.
+        #expect(message.characterEncoding.encodes("ก") == (code == "GB 18030-2000"))
+    }
+
+    @Test("Big5 trail bytes equal to the escape and component delimiters stay inside their characters")
+    func big5TrailBytes() throws {
+        // 許, 功 and 蓋 end in 0x5C (`\`); 么 (0xA4 0x5E) ends in `^`.
+        let bytes = try #require(Self.wire("BIG-5", "許功蓋^么").data(using: Self.encoding("Big5")))
+        #expect(bytes.contains(0x5C))
+        let message = try Parser().parse(bytes)
+        #expect(message["OBX-5.1"] == "許功蓋")
+        #expect(message["OBX-5.2"] == "么")
+        #expect(message.serialize() == bytes)
+    }
+
+    @Test("KS X 1001 is read as EUC-KR; an ISO-2022-KR designator is refused rather than misread")
+    func ksX1001ISO2022Refused() throws {
+        var bytes = Data(Self.wire("KS X 1001", "x").utf8)
+        bytes.replaceSubrange(bytes.lastIndex(of: UInt8(ascii: "x"))!...bytes.lastIndex(of: UInt8(ascii: "x"))!,
+                              with: [0x1B, 0x24, 0x29, 0x43, 0x0E, 0x3D, 0x43, 0x0F])
+        #expect(throws: ParseError.self) { try Parser().parse(bytes) }
+    }
+}

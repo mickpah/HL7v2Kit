@@ -99,7 +99,7 @@ but transparently fake). No real-world data sources.
 | `msh_with_z_only.hl7` | MSH + Z-segment | Heartbeat-style: MSH + ZTX only (no PID). Structurally non-conformant by design (ADR-019): it declares ADT^A01^ADT_A01 but carries none of EVN, PID and PV1, because the point is a message with nothing but MSH and one Z-segment; listed in `FixtureStructureConformanceTests.deliberatelyNonConformant` (2026-10-03, P8b-5) | N/A — synthetic from scratch |
 | `malformed_msh_too_short.hl7` | Malformed | MSH segment truncated to `MSH\|^~` — parser must throw `.invalidMSH("too short")` | N/A — synthetic |
 | `malformed_msh_no_field_sep_after_enc.hl7` | Malformed | Six characters before the second `\|` (MSH-2 holds four, or five with the truncation character) — `.invalidMSH("MSH-2 not followed by field separator")` | N/A — synthetic |
-| `malformed_unsupported_charset.hl7` | Malformed | MSH-18 = `GB18030` (unsupported) — `.unsupportedCharacterEncoding` | N/A — synthetic |
+| `malformed_unsupported_charset.hl7` | Malformed | MSH-18 = `KOI8-R` (not in Table 0211; `GB18030` is read from 3.45.0) — `.unsupportedCharacterEncoding` | N/A — synthetic |
 | `malformed_empty.hl7` | Malformed | Zero-byte file — `.emptyInput` | N/A — synthetic |
 | `edge_unicode_diacritics.hl7` | Edge | UTF-8 names with diacritics (García, José, Søren, Müller); EVN added 2026-10-03 (P8b-5) | N/A — synthetic |
 | `edge_repeating_pid3_identifiers.hl7` | Edge | PID-3 with 3 repetitions (MR + MC + NH) via `~`; EVN added 2026-10-03 (P8b-5) | N/A — synthetic |

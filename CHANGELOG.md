@@ -15,6 +15,12 @@ The entries are condensed; the git history carries the detail.
   bytes; `ISO IR6` reads as ASCII. `CharacterEncoding` gains a case for each (`iso8859_2` to
   `iso8859_9`, `iso8859_15`), named by its Table 0211 code or IANA name (`ISO-8859-5`). A byte
   a set leaves undefined (0xA5 in 8859/3) is refused as before. (#70)
+- **The multi-byte sets with no escape sequences**, from v2.5.1: `GB 18030-2000`, `BIG-5`,
+  `KS X 1001` (as EUC-KR; the print gives no byte form, and a message bearing ISO-2022-KR's
+  designator is refused rather than misread) and `CNS 11643-1992` (as EUC-TW), as
+  `CharacterEncoding.gb18030`, `big5`, `ksX1001` and `cns11643`. The message is decoded before it
+  is split, so a trail byte equal to a delimiter (Big5's 0x5C, `\`) stays inside its character.
+  (#70)
 
 ## [3.44.0]
 

@@ -70,8 +70,8 @@ struct ParseErrorTests {
 
     @Test("Unrecognised character set in MSH-18 throws .unsupportedCharacterEncoding (String)")
     func unsupportedCharsetFromString() {
-        let wire = "MSH|^~\\&|HIS|FAC|HOSP|FAC|20240101120000||ADT^A01|MSG|P|2.5.1||||||GB18030\r"
-        #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "GB18030")) {
+        let wire = "MSH|^~\\&|HIS|FAC|HOSP|FAC|20240101120000||ADT^A01|MSG|P|2.5.1||||||KOI8-R\r"
+        #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "KOI8-R")) {
             try Parser().parse(wire)
         }
     }

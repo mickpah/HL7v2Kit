@@ -7,3 +7,7 @@ API breakage: enumelement CharacterEncoding.iso8859_7 has been added as a new en
 API breakage: enumelement CharacterEncoding.iso8859_8 has been added as a new enum case
 API breakage: enumelement CharacterEncoding.iso8859_9 has been added as a new enum case
 API breakage: enumelement CharacterEncoding.iso8859_15 has been added as a new enum case
+API breakage: enumelement CharacterEncoding.gb18030 has been added as a new enum case
+API breakage: enumelement CharacterEncoding.big5 has been added as a new enum case
+API breakage: enumelement CharacterEncoding.ksX1001 has been added as a new enum case
+API breakage: enumelement CharacterEncoding.cns11643 has been added as a new enum case

@@ -37,7 +37,7 @@ struct CharacterEncodingTests {
     @Test("Unknown MSH-18 returns nil so caller can throw")
     func lookupUnknown() {
         #expect(CharacterEncoding.from(mshField18: "EBCDIC") == nil)
-        #expect(CharacterEncoding.from(mshField18: "GB18030") == nil)
+        #expect(CharacterEncoding.from(mshField18: "KOI8-R") == nil)
     }
 
     // MARK: - CharacterEncoding.detect(in:)
