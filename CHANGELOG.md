@@ -13,6 +13,8 @@ The entries are condensed; the git history carries the detail.
 - CI measures test coverage and fails when the line coverage of `Sources/HL7v2Kit`, generated
   code left out, falls below 97% (`scripts/check-coverage.sh`; 98.03% at 3.43.0). The fuzz step
   reuses the instrumented build.
+- The workflows pin each GitHub Action to a commit, the release named beside it: a moved tag
+  no longer changes what runs on the self-hosted runners.
 
 ## [3.43.0]
 
