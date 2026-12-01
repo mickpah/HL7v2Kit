@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.44.0]
+
 ### Added
 
 - The condition language's `anySegment(<ID>).<fieldref>`: every segment of that ID in the
