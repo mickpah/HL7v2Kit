@@ -18,6 +18,10 @@ import Foundation
 /// wraps a message body in `0x0B …body… 0x1C 0x0D`. ``MLLP/frame(_:)``
 /// applies this envelope; ``MLLPUnframer`` consumes incremental TCP
 /// byte chunks and yields complete frame bodies.
+///
+/// The markers are single bytes, so the body must not hold them. Every ASCII-compatible character
+/// set keeps them out of its characters; UTF-16 and UTF-32 do not (U+4E1C is `4E 1C` in UTF-16
+/// big-endian), so a message in either can end a frame early over MLLP.
 public enum MLLP {
     /// Vertical-Tab — frame start byte (precedes the message body).
     public static let startByte: UInt8 = 0x0B

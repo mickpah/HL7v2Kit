@@ -117,3 +117,66 @@ extension CharacterSetTests {
         #expect(throws: ParseError.self) { try Parser().parse(bytes) }
     }
 }
+
+// MARK: - UTF-16 and UTF-32 (Table 0211 on v2.5.1 to v2.7.1), and UNICODE as its bytes show (P10-3)
+
+extension CharacterSetTests {
+    /// The declared code, the byte form, and the byte-order mark the bytes start with (none, or the form's own).
+    static let wideForms: [(code: String, encoding: String.Encoding, bom: [UInt8])] = [
+        ("UNICODE UTF-16", .utf16BigEndian, []), ("UNICODE UTF-16", .utf16BigEndian, [0xFE, 0xFF]),
+        ("UNICODE UTF-16", .utf16LittleEndian, []), ("UNICODE UTF-16", .utf16LittleEndian, [0xFF, 0xFE]),
+        ("UNICODE UTF-32", .utf32BigEndian, []), ("UNICODE UTF-32", .utf32BigEndian, [0x00, 0x00, 0xFE, 0xFF]),
+        ("UNICODE UTF-32", .utf32LittleEndian, []), ("UNICODE UTF-32", .utf32LittleEndian, [0xFF, 0xFE, 0x00, 0x00]),
+    ]
+
+    @Test("UTF-16 and UTF-32 in either byte order, with or without a byte-order mark, read and write back", arguments: wideForms)
+    func wideRoundTrip(code: String, encoding: String.Encoding, bom: [UInt8]) throws {
+        let words = "Δοκιμή 测试 😀"
+        let body = try #require(Self.wire(code, words).data(using: encoding))
+        let message = try Parser().parse(Data(bom) + body)
+        #expect(message.characterEncoding.wireValue == code)
+        #expect(message["OBX-5"] == words)
+        #expect(message.serialize() == body)  // the byte order kept; a byte-order mark dropped, as UTF-8's is
+    }
+
+    @Test("A UTF-16 batch file is read through the same detection")
+    func wideBatch() throws {
+        let text = "FHS|^~\\&|SND|FAC\rBHS|^~\\&|SND|FAC\r" + Self.wire("UNICODE UTF-16", "Δοκιμή") + "BTS|1\rFTS|1\r"
+        let batch = try BatchParser().parse(try #require(text.data(using: .utf16LittleEndian)))
+        #expect(batch.batches.first?.messages.first?["OBX-5"] == "Δοκιμή")
+    }
+
+    @Test("UNICODE reads as its bytes show: UTF-8 when MSH is ASCII bytes, UTF-16 when it is UTF-16 (R1)")
+    func bareUnicode() throws {
+        let words = "Δοκιμή"
+        let utf8 = try Parser().parse(Data(Self.wire("UNICODE", words).utf8))
+        #expect(utf8.characterEncoding == .utf8)
+        #expect(utf8["OBX-5"] == words)
+        let utf16 = try Parser().parse(Data([0xFF, 0xFE]) + (try #require(Self.wire("UNICODE", words).data(using: .utf16LittleEndian))))
+        #expect(utf16.characterEncoding.wireValue == "UNICODE UTF-16")
+        #expect(utf16["OBX-5"] == words)
+    }
+
+    @Test("A declaration the bytes contradict is refused")
+    func wideMismatch() throws {
+        // The declaration is refused for itself, not left to fail later as garbage text, at either parity.
+        for text in ["x", "xy"] {
+            #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "UNICODE UTF-16")) {
+                try Parser().parse(Data(Self.wire("UNICODE UTF-16", text).utf8))
+            }
+            #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "UNICODE UTF-32")) {
+                try Parser().parse(Data(Self.wire("UNICODE UTF-32", text + "zz").utf8))
+            }
+        }
+        let latin1InUTF16 = try #require(Self.wire("8859/1", "x").data(using: .utf16BigEndian))
+        #expect(throws: ParseError.self) { try Parser().parse(latin1InUTF16) }
+        let utf32InUTF16 = try #require(Self.wire("UNICODE UTF-32", "x").data(using: .utf16BigEndian))
+        #expect(throws: ParseError.self) { try Parser().parse(utf32InUTF16) }
+    }
+
+    @Test("A NUL character in UTF-16 text is refused, as in every other set")
+    func wideNul() throws {
+        let bytes = try #require(Self.wire("UNICODE UTF-16", "a\u{0}b").data(using: .utf16BigEndian))
+        #expect(throws: ParseError.self) { try Parser().parse(bytes) }
+    }
+}

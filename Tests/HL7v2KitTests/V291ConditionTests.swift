@@ -195,9 +195,9 @@ struct V291ConditionTests {
     }
 
     /// CH02 2.13.9.18 p72: "Valid values for this field are specified in HL7 Table 0211". Only Appendix A prints UTF-16.
-    /// MSH-18's first repetition names the message's own character set, so the parser refuses a set it cannot read
-    /// before any validator runs. The table's finding is reached at a later repetition, which names an alternate set.
-    @Test("UNICODE UTF-16 at MSH-18 draws 0211 at a later repetition; as the first, the parser refuses it")
+    /// MSH-18's first repetition names the message's own character set. The parser reads UTF-16 since 3.45.0 (#70),
+    /// so the table's finding is reached at the first repetition too: v2.9.1's Table 0211 has no UTF-16 row.
+    @Test("UNICODE UTF-16 at MSH-18 draws 0211 on v2.9.1, at the first repetition or a later one")
     func characterSet() throws {
         func wire(_ value: String) -> String {
             "MSH|^~\\&|SND|FAC|RCV|FAC|20260930120000||ADT^A01^ADT_A01|MSG1|P|2.9.1||||||\(value)\r"
@@ -209,7 +209,7 @@ struct V291ConditionTests {
         #expect(try hits("UNICODE UTF-8~UNICODE UTF-32") == 1)
         #expect(try hits("UNICODE UTF-8") == 0)
         #expect(try hits("UNICODE UTF-8~8859/1") == 0)
-        #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "UNICODE UTF-16")) { try Parser().parse(wire("UNICODE UTF-16")) }
+        #expect(try hits("UNICODE UTF-16") == 1)
     }
 
     /// ADR-016, R37: DRG-11 (CH06 6.5.3.11 p51), DG1-25 (6.5.2.25 p47) and ARV-4 (CH03 3.4.14.4 p209) say "User-defined Table".

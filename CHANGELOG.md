@@ -21,6 +21,14 @@ The entries are condensed; the git history carries the detail.
   `CharacterEncoding.gb18030`, `big5`, `ksX1001` and `cns11643`. The message is decoded before it
   is split, so a trail byte equal to a delimiter (Big5's 0x5C, `\`) stays inside its character.
   (#70)
+- **UTF-16 and UTF-32** (`UNICODE UTF-16`, `UNICODE UTF-32`, Table 0211 on v2.5.1 to v2.7.1), in
+  either byte order, found by a byte-order mark or by the header's bytes, before the NUL check
+  that refuses them otherwise; written back in the order read, without the mark (as UTF-8's is
+  dropped). `CharacterEncoding.utf16BigEndian`, `utf16LittleEndian`, `utf32BigEndian` and
+  `utf32LittleEndian`. A message whose bytes contradict its MSH-18 is refused. The deprecated
+  `UNICODE` reads as its bytes show: UTF-8 when the header is ASCII bytes, UTF-16 or UTF-32 when it
+  is in that form. Over MLLP, UTF-16 and UTF-32 can carry the frame markers inside a character,
+  which the MLLP documentation now says. (#70)
 
 ## [3.44.0]
 

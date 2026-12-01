@@ -66,6 +66,10 @@ public struct Parser: Sendable {
             ? data.dropFirst(3)
             : data
         guard !payload.isEmpty else { throw ParseError.emptyInput }
+        // UTF-16 and UTF-32 carry NUL bytes in their ASCII characters, so they are found first (#70).
+        if let wide = CharacterEncoding.wideForm(of: payload) {
+            return try decodeWide(payload.dropFirst(wide.markLength), as: wide.encoding)
+        }
         if let nulIndex = payload.firstIndex(of: 0x00) {
             throw ParseError.truncatedMessage(
                 atByte: payload.distance(from: payload.startIndex, to: nulIndex)
@@ -73,6 +77,10 @@ public struct Parser: Sendable {
         }
         let probe = CharacterEncoding.iso8859_1.decode(payload) ?? ""
         let characterEncoding = try CharacterEncoding.detect(in: probe)
+        // UTF-16 or UTF-32 declared, but the header is ASCII bytes: the bytes are not in that form.
+        guard !characterEncoding.isWide else {
+            throw ParseError.unsupportedCharacterEncoding(declared: characterEncoding.wireValue)
+        }
         // The fit is checked here, not left to Foundation: its `.ascii` decode accepts a byte
         // above 0x7F in a binary linked against an older SDK (#16).
         guard let decoded = characterEncoding.decode(payload),
@@ -80,6 +88,24 @@ public struct Parser: Sendable {
             throw ParseError.unsupportedCharacterEncoding(declared: characterEncoding.wireValue)
         }
         return (decoded, characterEncoding)
+    }
+
+    /// A UTF-16 or UTF-32 payload, its byte-order mark removed (#70): MSH-18's first repetition must
+    /// name that form, or bare `UNICODE` (read as the bytes show, owner, 1 Dec); a NUL is refused.
+    private static func decodeWide(_ body: Data, as encoding: CharacterEncoding)
+        throws(ParseError) -> (decoded: String, characterEncoding: CharacterEncoding) {
+        guard let decoded = encoding.decode(body) else {
+            throw ParseError.unsupportedCharacterEncoding(declared: encoding.wireValue)
+        }
+        if let nul = decoded.unicodeScalars.firstIndex(of: "\u{0}") {
+            let bytesBefore = String(decoded.unicodeScalars[..<nul]).data(using: encoding.stringEncoding)?.count ?? 0
+            throw ParseError.truncatedMessage(atByte: bytesBefore)
+        }
+        let declared = CharacterEncoding.declaredName(in: decoded) ?? ""
+        let named = declared.trimmingCharacters(in: .whitespaces).uppercased() == "UNICODE"
+            || CharacterEncoding.from(mshField18: declared)?.wireValue == encoding.wireValue
+        guard named else { throw ParseError.unsupportedCharacterEncoding(declared: declared) }
+        return (decoded, encoding)
     }
 
     /// Parse a v2 message from an already-decoded string.

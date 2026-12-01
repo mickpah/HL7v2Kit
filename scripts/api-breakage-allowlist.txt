@@ -11,3 +11,7 @@ API breakage: enumelement CharacterEncoding.gb18030 has been added as a new enum
 API breakage: enumelement CharacterEncoding.big5 has been added as a new enum case
 API breakage: enumelement CharacterEncoding.ksX1001 has been added as a new enum case
 API breakage: enumelement CharacterEncoding.cns11643 has been added as a new enum case
+API breakage: enumelement CharacterEncoding.utf16BigEndian has been added as a new enum case
+API breakage: enumelement CharacterEncoding.utf16LittleEndian has been added as a new enum case
+API breakage: enumelement CharacterEncoding.utf32BigEndian has been added as a new enum case
+API breakage: enumelement CharacterEncoding.utf32LittleEndian has been added as a new enum case

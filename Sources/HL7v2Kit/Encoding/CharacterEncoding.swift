@@ -50,6 +50,15 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     /// `CNS 11643-1992`: Traditional Chinese (Taiwan), from v2.5.1, carried as EUC-TW, with no
     /// escape sequences.
     case cns11643
+    /// `UNICODE UTF-16` (v2.5.1 to v2.7.1), big-endian: the form a message arrives in, found by its
+    /// byte-order mark or by its header's bytes, is the form it is written back in (without the mark).
+    case utf16BigEndian
+    /// `UNICODE UTF-16`, little-endian.
+    case utf16LittleEndian
+    /// `UNICODE UTF-32` (v2.5.1 to v2.7.1), big-endian.
+    case utf32BigEndian
+    /// `UNICODE UTF-32`, little-endian.
+    case utf32LittleEndian
 
     /// `String.Encoding` used to encode and decode message bytes.
     public var stringEncoding: String.Encoding {
@@ -70,6 +79,10 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .big5: return Self.platform(.big5)
         case .ksX1001: return Self.platform(.EUC_KR)
         case .cns11643: return Self.platform(.EUC_TW)
+        case .utf16BigEndian: return .utf16BigEndian
+        case .utf16LittleEndian: return .utf16LittleEndian
+        case .utf32BigEndian: return .utf32BigEndian
+        case .utf32LittleEndian: return .utf32LittleEndian
         }
     }
 
@@ -138,6 +151,8 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .big5: return "BIG-5"
         case .ksX1001: return "KS X 1001"
         case .cns11643: return "CNS 11643-1992"
+        case .utf16BigEndian, .utf16LittleEndian: return "UNICODE UTF-16"
+        case .utf32BigEndian, .utf32LittleEndian: return "UNICODE UTF-32"
         }
     }
 
@@ -177,8 +192,18 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         switch trimmed.uppercased() {
-        case "UNICODE UTF-8", "UTF-8", "UTF8":
+        // UNICODE, deprecated as of v2.5, reads as its bytes show (owner, 1 Dec): from a name alone,
+        // UTF-8; the parser takes UTF-16 or UTF-32 when the bytes are in that form.
+        case "UNICODE UTF-8", "UTF-8", "UTF8", "UNICODE":
             return .utf8
+        case "UNICODE UTF-16", "UTF-16", "UTF-16BE":
+            return .utf16BigEndian
+        case "UTF-16LE":
+            return .utf16LittleEndian
+        case "UNICODE UTF-32", "UTF-32", "UTF-32BE":
+            return .utf32BigEndian
+        case "UTF-32LE":
+            return .utf32LittleEndian
         case "ASCII", "US-ASCII", "ISO IR6", "ISO-IR-6":
             return .ascii
         case "8859/1", "ISO-8859-1", "ISO 8859-1", "ISO-IR-100", "LATIN1", "LATIN-1":
@@ -200,6 +225,35 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         }
         return names
     }()
+
+    /// Whether this is UTF-16 or UTF-32, whose header is not ASCII bytes.
+    var isWide: Bool {
+        switch self {
+        case .utf16BigEndian, .utf16LittleEndian, .utf32BigEndian, .utf32LittleEndian: return true
+        default: return false
+        }
+    }
+
+    /// The UTF-16 or UTF-32 form of a wire buffer, and the length of its byte-order mark: by the mark,
+    /// or by `MSH`, `FHS` or `BHS` spelt in that form. `nil` for every ASCII-compatible buffer.
+    static func wideForm(of data: Data) -> (encoding: CharacterEncoding, markLength: Int)? {
+        let head = Array(data.prefix(12))
+        // UTF-32 little-endian's mark begins as UTF-16 little-endian's does, so it is tried first.
+        for (mark, encoding) in [([0xFF, 0xFE, 0x00, 0x00], utf32LittleEndian), ([0x00, 0x00, 0xFE, 0xFF], utf32BigEndian),
+                                 ([0xFE, 0xFF], utf16BigEndian), ([0xFF, 0xFE], utf16LittleEndian)] as [([UInt8], CharacterEncoding)]
+        where head.starts(with: mark) {
+            return (encoding, mark.count)
+        }
+        for encoding in [utf32LittleEndian, utf32BigEndian, utf16BigEndian, utf16LittleEndian] {
+            for header in ["MSH", "FHS", "BHS"] where header.data(using: encoding.stringEncoding).map({ head.starts(with: $0) }) == true {
+                return (encoding, 0)
+            }
+        }
+        return nil
+    }
+
+    /// MSH-18's first repetition as written, or `nil` when the text has no MSH or MSH-18.
+    static func declaredName(in text: String) -> String? { probeMSH18(text) }
 
     /// The multi-byte sets with no escape sequences, by their Table 0211 code and common names.
     private static let multiByteNames: [String: CharacterEncoding] = [
