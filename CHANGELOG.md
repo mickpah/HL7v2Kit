@@ -10,6 +10,11 @@ The entries are condensed; the git history carries the detail.
 
 ### Changed
 
+- A condition atom reads a run of spaces between its tokens as one space, in every atom. A
+  condition in a caller's grammar with a double space (`ZXY-1  populated`) was unreadable, so
+  it never fired (`SegmentGrammar.conditionIssues()` listed it); it now fires as written. Only
+  a segment-presence atom (`ORC  present`) read one before. A literal holding a space is still
+  two tokens, and rejected.
 - CI measures test coverage and fails when the line coverage of `Sources/HL7v2Kit`, generated
   code left out, falls below 97% (`scripts/check-coverage.sh`; 98.03% at 3.43.0). The fuzz step
   reuses the instrumented build.

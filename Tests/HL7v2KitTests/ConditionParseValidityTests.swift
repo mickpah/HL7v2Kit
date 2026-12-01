@@ -157,6 +157,8 @@ struct ConditionParseValidityTests {
         "associatedSegment(12345).ORC-1 = NW",
         // A segment-presence atom's ID is ASCII: a non-ASCII upper-case letter is not one.
         "ÄBC present",
+        // A run of spaces reads as one, so a literal holding one is still two tokens.
+        "PID-3 = A  B",
     ])
     func malformedConditionsReportErrors(condition: String) {
         #expect(!Validator.conditionParseErrors(condition).isEmpty)
@@ -186,6 +188,19 @@ struct ConditionParseValidityTests {
     ])
     func wellFormedConditionsParse(condition: String) {
         #expect(Validator.conditionParseErrors(condition).isEmpty)
+    }
+
+    @Test("A run of spaces between tokens reads as one, in every atom", arguments: [
+        ("PID-3  populated", "PID-3 populated"),
+        ("OBR-25  =  F", "OBR-25 = F"),
+        ("ORC  present", "ORC present"),
+        ("messageCode  in  (ORU,  OML)", "messageCode in (ORU, OML)"),
+        ("associatedSegment(ORC).ORC-1  =  NW", "associatedSegment(ORC).ORC-1 = NW"),
+    ])
+    func spacesBetweenTokens(spaced: String, single: String) {
+        let parsed = ConditionLanguage.parseAtom(spaced)
+        #expect((try? parsed.get()) != nil, "\(spaced): \(parsed)")
+        #expect(parsed == ConditionLanguage.parseAtom(single))
     }
 
     @Test("P12 S3-2: the parse cache gives the evaluator's own parse, an unreadable atom as nil", arguments: [

@@ -102,7 +102,9 @@ enum ConditionLanguage {
 
     /// Classify one atom, or return why it cannot be read.
     static func parseAtom(_ atom: String) -> Result<ConditionAtom, ConditionParseError> {
-        let trimmed = atom.trimmingCharacters(in: .whitespaces)
+        // A run of spaces between tokens reads as one, in every atom: a caller's double space
+        // would otherwise leave its condition unreadable, so it could never fire.
+        let trimmed = atom.trimmingCharacters(in: .whitespaces).split(separator: " ").joined(separator: " ")
 
         // ADR-010 segment-presence atom, recognised before the general
         // referent/predicate split. HL7 segment IDs are 3 ASCII uppercase

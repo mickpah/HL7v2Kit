@@ -62,7 +62,8 @@ public struct FieldGrammar: Sendable, Equatable, Hashable {
     ///
     /// Grammar: `<segmentID>-<index> <predicate>` where `<predicate>` is one
     /// of `populated`, `empty`, `= <value>`, or `!= <value>`. Examples:
-    /// `"PID-35 populated"`, `"ORC-1 = NW"`. Cross-segment references or
+    /// `"PID-35 populated"`, `"ORC-1 = NW"`. A run of spaces between tokens reads
+    /// as one. Cross-segment references or
     /// malformed predicates evaluate to "condition does not trigger" — the
     /// field is treated as optional. `nil` for fields with no condition;
     /// `.conditional` fields with no condition also fall through as
