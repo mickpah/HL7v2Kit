@@ -139,3 +139,56 @@ extension BaseProseRuleTests {
         }
     }
 }
+
+// MARK: - v2.9's readings on the earlier versions that print the same words (P09-3)
+
+extension BaseProseRuleTests {
+    /// SPM-11's definition: "If the specimen role value is "G" then the Grouped Specimen Count (SPM-13) must be valued".
+    @Test("SPM-13 is required when SPM-11 has a G repetition", arguments: ["2.5.1", "2.6", "2.7.1", "2.8.2"])
+    func groupedSpecimenCount(version: String) throws {
+        func missing(_ role: String, _ count: String) throws -> Int {
+            try Self.findings(.conditionalFieldMissing, at: "SPM", 13,
+                              in: [Self.segment("SPM", [1: "1", 4: "BLD^Blood^HL70487", 11: role, 13: count])],
+                              type: "OUL^R22^OUL_R22", version: version).count
+        }
+        #expect(try missing("G^Group^HL70369", "") == 1)
+        #expect(try missing("P^Patient^HL70369~G^Group^HL70369", "") == 1)
+        #expect(try missing("P^Patient^HL70369", "") == 0)
+        #expect(try missing("G^Group^HL70369", "3") == 0)
+    }
+
+    /// CH05 5.5.2.1: "If it is valued, the responding system is required to echo it back as the first field in the
+    /// query acknowledgment segment (QAK)"; the query definition segment is echoed back in the response.
+    @Test("QAK-1 is required when the echoed QPD-2 is valued", arguments: ["2.4", "2.5.1", "2.6", "2.7.1", "2.8.2"])
+    func queryTag(version: String) throws {
+        func missing(_ tag: String, _ echoed: String) throws -> Int {
+            try Self.findings(.conditionalFieldMissing, at: "QAK", 1,
+                              in: ["MSA|AA|1", Self.segment("QAK", [1: echoed, 2: "OK"]),
+                                   Self.segment("QPD", [1: "Q22^Find Candidates^HL7nnnn", 2: tag])],
+                              type: "RSP^K22^RSP_K21", version: version).count
+        }
+        #expect(try missing("Q0001", "") == 1)
+        #expect(try missing("Q0001", "Q0001") == 0)
+        #expect(try missing("", "") == 0)
+    }
+
+    static func orderNumbersMissing(type: String, version: String) throws -> [String] {
+        let lines = ["PID|1||1^^^H^MR||DOE^J", segment("OBR", [1: "1", 4: "C^Code^L"]), "OBX|1|ST|C^Code^L||x"]
+        return try [2, 3].flatMap {
+            try findings(.conditionalFieldMissing, at: "OBR", $0, in: lines, type: type, version: version)
+        }.map(\.location.pathDescription)
+    }
+
+    /// CH04 names ORU alone ("when results are transmitted in an ORU message ... the ORC is not required"), and
+    /// CH07 prints QRY/ORF withdrawn as of v2.7.
+    @Test("Without an ORC, OBR-2 and OBR-3 are required in an ORU, not in the withdrawn ORF", arguments: ["2.7.1", "2.8.2"])
+    func orderNumbersWithoutORC(version: String) throws {
+        #expect(try Self.orderNumbersMissing(type: "ORU^R01^ORU_R01", version: version) == ["OBR[1]-2", "OBR[1]-3"])
+        #expect(try Self.orderNumbersMissing(type: "ORF^R04^ORF_R04", version: version).isEmpty)
+    }
+
+    @Test("v2.6 defines ORF, and keeps it in the ORC-absent leg")
+    func orderNumbersORFOnV26() throws {
+        #expect(try Self.orderNumbersMissing(type: "ORF^R04^ORF_R04", version: "2.6") == ["OBR[1]-2", "OBR[1]-3"])
+    }
+}

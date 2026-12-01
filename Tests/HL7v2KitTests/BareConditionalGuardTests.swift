@@ -17,6 +17,8 @@
 // status, so OBX-5 stays bare there alone). OBR-14 is already registered
 // (P1-1: "not wire-decidable", conditional-completeness-audit.md's inventory
 // table) rather than newly found here.
+// P09 (#69): QAK-1 left the v2.4 to v2.7.1 sets, `QPD-2 populated` (CH05 5.5.2.1, v2.9's
+// reading on the versions that print the same words); v2.3 and v2.3.1 have no QPD.
 
 import Testing
 import Foundation
@@ -56,7 +58,7 @@ struct BareConditionalGuardTests {
         let expected: Set<String> = [
             "AIG-2", "AIL-2", "AIP-2", "AIS-2", "AIS-5",
             "ARQ-2", "ARQ-3", "ARQ-24", "AUT-6", "CSP-4",
-            "OBR-14", "OBR-22", "OBX-4", "PTH-6", "QAK-1", "QPD-2", "RGS-2",
+            "OBR-14", "OBR-22", "OBX-4", "PTH-6", "QPD-2", "RGS-2",
             "RXA-7", "RXA-11", "RXA-12", "RXD-5", "RXD-8", "RXD-13",
             "RXE-8", "RXE-10", "RXE-11", "RXE-13", "RXE-15", "RXE-16", "RXE-17", "RXE-18", "RXE-19", "RXE-22",
             "RXG-14", "RXO-5", "RXO-14", "RXO-15", "RXO-17",
@@ -71,7 +73,7 @@ struct BareConditionalGuardTests {
         let expected: Set<String> = [
             "AIG-2", "AIL-2", "AIP-2", "AIS-2", "AIS-5",
             "ARQ-2", "ARQ-3", "ARQ-24", "AUT-6", "CER-12", "CSP-4", "IAM-7",
-            "OBR-22", "OBR-48", "OBX-4", "PTH-6", "QAK-1", "QPD-2", "RGS-2",
+            "OBR-22", "OBR-48", "OBX-4", "PTH-6", "QPD-2", "RGS-2",
             "RXA-7", "RXA-11", "RXA-12", "RXD-5", "RXD-8", "RXD-13",
             "RXE-10", "RXE-11", "RXE-13", "RXE-15", "RXE-16", "RXE-17", "RXE-18", "RXE-19", "RXE-22",
             "RXG-14", "RXO-5", "RXO-14", "RXO-15", "RXO-17",
@@ -90,7 +92,7 @@ struct BareConditionalGuardTests {
             "DMI-2", "DMI-3", "DMI-4", "DMI-5", "GOL-22", "IAM-7", "IVC-23",
             "OBR-22", "OBR-48", "OBX-4", "OBX-22", "PRB-28",
             "PSL-10", "PSL-12", "PSL-13", "PSL-14", "PSL-15", "PSL-16", "PTH-6", "PTH-7",
-            "QAK-1", "QPD-2", "REL-1", "RGS-2",
+            "QPD-2", "REL-1", "RGS-2",
             "RXA-7", "RXA-12", "RXD-5", "RXD-8",
             "RXE-10", "RXE-11", "RXE-13", "RXE-15", "RXE-16", "RXE-17", "RXE-18", "RXE-19", "RXE-22",
             "RXG-14", "RXO-5", "RXO-14", "RXO-15", "RXO-17", "RXO-31",
@@ -118,7 +120,7 @@ struct BareConditionalGuardTests {
             "ADJ-7", "AIG-2", "AIL-2", "AIP-2", "AIS-2", "AIS-5", "ARQ-2", "ARQ-3", "ARQ-24",
             "AUT-6", "CER-12", "DG1-22", "DMI-2", "DMI-3", "DMI-4", "DMI-5", "GOL-22", "IAM-7",
             "IVC-23", "PRB-28", "PSL-10", "PSL-12", "PSL-13", "PSL-14", "PSL-15", "PSL-16",
-            "PTH-6", "PTH-7", "QAK-1", "QPD-2", "REL-1", "RGS-2",
+            "PTH-6", "PTH-7", "QPD-2", "REL-1", "RGS-2",
             "SCH-3", "SCH-24", "SCH-26", "TXA-11", "TXA-22",
         ]
         #expect(auditedP105a.isDisjoint(with: auditedP105b))

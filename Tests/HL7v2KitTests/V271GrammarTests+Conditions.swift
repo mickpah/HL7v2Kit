@@ -41,8 +41,10 @@ extension V271GrammarTests {
     /// the ORC, it must be present in the associated OBR and vice versa"), not v2.8.2's
     /// "either a placer or a filler id with an exception for ... 'Send Number'". The
     /// `messageCode not in (OUL, OPU, OPL)` gates kept by P10 ruling C5 are removed with
-    /// v2.6's (P8b-17): structure group spans scope the ORC/OBR peer.
-    static let p105aFromV26 = ["OBR-2", "OBR-3", "ORC-2", "ORC-3"]
+    /// v2.6's (P8b-17): structure group spans scope the ORC/OBR peer. OBR-2 and OBR-3 keep
+    /// v2.6's sentences but name ORU alone in the ORC-absent leg, as OBR-7 and OBR-25 do:
+    /// v2.7.1 withdraws QRY/ORF (P09, #69); they are in `p105aOwn`.
+    static let p105aFromV26 = ["ORC-2", "ORC-3"]
 
     /// v2.7.1's own readings. PRT: CH07 sections 7.3.4.5 and 7.3.4.8 to 7.3.4.10 name four
     /// fields ("Participation Person, Participation Organization, Participation Location, or
@@ -55,6 +57,8 @@ extension V271GrammarTests {
         "PRT-9": "PRT-5 empty AND PRT-8 empty AND PRT-10 empty",
         "PRT-10": "PRT-5 empty AND PRT-8 empty AND PRT-9 empty",
         "EQU-3": "messageCode = ESU",
+        "OBR-2": "OBR-3 empty AND ORC-2 empty AND ORC-3 empty OR ORC absent AND messageCode = ORU",
+        "OBR-3": "OBR-2 empty AND ORC-2 empty AND ORC-3 empty OR ORC absent AND messageCode = ORU",
     ]
 
     private static func grammarField(_ table: [String: SegmentGrammar], _ position: String) throws -> FieldGrammar {
@@ -169,7 +173,7 @@ extension V271GrammarTests {
         "AIS-4", "AIS-6", "AIS-9", "AIS-10", "ARQ-25", "SCH-1", "SCH-2", "SCH-27",
         "DG1-20", "DG1-21", "PR1-19", "PR1-20", "PD1-15", "PV2-1", "PV2-45", "PV2-47",
         "LRL-5", "LRL-6", "MFA-2", "MFE-2", "MFI-6", "PRA-1", "PRA-12", "STF-1", "ROL-4",
-        "PYE-3", "PYE-4", "PYE-5", "PYE-6", "TXA-3", "TXA-5", "TXA-7", "TXA-13", "IPR-8", "CON-20",
+        "PYE-3", "PYE-4", "PYE-5", "PYE-6", "TXA-3", "TXA-5", "TXA-7", "TXA-13", "IPR-8", "CON-20", "QAK-1",
     ]
 
     /// PID-35 and PID-36 print v2.6's "Conditionality Rule" sentences (CH03 section 3.4.2.35
@@ -197,7 +201,7 @@ extension V271GrammarTests {
         }
         let expected = Set(Self.p105bFromV282 + Self.p105bFromV26
                            + Array(Self.p105bOwnConditions.keys) + Array(Self.p105bOwnProhibitions.keys))
-        #expect(expected.count == 59)
+        #expect(expected.count == 60)
         #expect(conditioned == expected, "got \(conditioned.sorted())")
         #expect(Self.p105aSegments.isDisjoint(with: Self.p105bSegments))
 

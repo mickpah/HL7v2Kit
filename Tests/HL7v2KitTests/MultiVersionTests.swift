@@ -842,14 +842,16 @@ struct MultiVersionTests {
         #expect(table["ORC"]?.field(26)?.optionality == .conditional)
         // P4-7 (X-C12): placer-or-filler over both segments, Send Number exempt.
         // P8b-17: the OUL/OPU/OPL gate is gone; structure group spans scope the peer.
+        // P09 (#69): the ORC-absent leg names ORU alone, as v2.9: CH04 prints ORU, and ORF is
+        // withdrawn as of v2.7.
         #expect(table["ORC"]?.field(2)?.condition
             == "ORC-3 empty AND ORC-1 != SN AND OBR-2 empty AND OBR-3 empty OR ORC-3 empty AND ORC-1 != SN AND OBR absent")
         #expect(table["ORC"]?.field(3)?.condition
             == "ORC-2 empty AND ORC-1 != SN AND OBR-2 empty AND OBR-3 empty OR ORC-2 empty AND ORC-1 != SN AND OBR absent")
         #expect(table["OBR"]?.field(2)?.condition
-            == "OBR-3 empty AND ORC-2 empty AND ORC-3 empty AND ORC-1 != SN OR OBR-3 empty AND ORC absent AND messageCode in (ORU, ORF)")
+            == "OBR-3 empty AND ORC-2 empty AND ORC-3 empty AND ORC-1 != SN OR OBR-3 empty AND ORC absent AND messageCode = ORU")
         #expect(table["OBR"]?.field(3)?.condition
-            == "OBR-2 empty AND ORC-2 empty AND ORC-3 empty AND ORC-1 != SN OR OBR-2 empty AND ORC absent AND messageCode in (ORU, ORF)")
+            == "OBR-2 empty AND ORC-2 empty AND ORC-3 empty AND ORC-1 != SN OR OBR-2 empty AND ORC absent AND messageCode = ORU")
 
         // OBR: 5/6/14/15/27→W; 13 ST→CWE; 49 IS→CWE; 29 C→O (XOR dropped);
         // 10/16/28/32/33/34/35/50→B; 48 O→C; carried 2/3/7/25 conditions.
@@ -1024,8 +1026,9 @@ struct MultiVersionTests {
             // event context (fail-safe; documented in the register). EQU-3 left this
             // set in P10-5b: CH13 13.4.1.3 reads "required in the ESU message". RCP-4
             // left it in P10-7: CH05 5.5.6.4 reads "only valued when RCP-1 ... contains
-            // the value D" (a prohibition).
-            "QPD-2", "QAK-1", "SAC-3", "SAC-4",
+            // the value D" (a prohibition). QAK-1 left it in P09 (#69): CH05 5.5.2.1, "required
+            // to echo it back", `QPD-2 populated` as on v2.9.
+            "QPD-2", "SAC-3", "SAC-4",
             // v1.4 (master-file locations / patient-care / med-records batch):
             // location-relationship, pricing, goal/problem/pathway and transcription-
             // document fields conditional on the master-file / care / document event.

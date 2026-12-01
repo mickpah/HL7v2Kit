@@ -2041,8 +2041,8 @@ extension SegmentGrammarTable {
         version: "2.7.1",
         fields: [
             FieldGrammar(index: 1, name: "Set ID – OBR", dataType: "SI", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: "1..4"),
-            FieldGrammar(index: 2, name: "Placer Order Number", dataType: "EI", optionality: .conditional, repeatability: .single, condition: "OBR-3 empty AND ORC-2 empty AND ORC-3 empty OR ORC absent AND messageCode in (ORU, ORF)", prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
-            FieldGrammar(index: 3, name: "Filler Order Number", dataType: "EI", optionality: .conditional, repeatability: .single, condition: "OBR-2 empty AND ORC-2 empty AND ORC-3 empty OR ORC absent AND messageCode in (ORU, ORF)", prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
+            FieldGrammar(index: 2, name: "Placer Order Number", dataType: "EI", optionality: .conditional, repeatability: .single, condition: "OBR-3 empty AND ORC-2 empty AND ORC-3 empty OR ORC absent AND messageCode = ORU", prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
+            FieldGrammar(index: 3, name: "Filler Order Number", dataType: "EI", optionality: .conditional, repeatability: .single, condition: "OBR-2 empty AND ORC-2 empty AND ORC-3 empty OR ORC absent AND messageCode = ORU", prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
             FieldGrammar(index: 4, name: "Universal Service Identifier", dataType: "CWE", optionality: .required, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["9999"]),
             FieldGrammar(index: 5, name: "Priority", dataType: "", optionality: .withdrawn, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
             FieldGrammar(index: 6, name: "Requested Date/Time", dataType: "", optionality: .withdrawn, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
@@ -3078,7 +3078,7 @@ extension SegmentGrammarTable {
         name: "Query Acknowledgment",
         version: "2.7.1",
         fields: [
-            FieldGrammar(index: 1, name: "Query Tag", dataType: "ST", optionality: .conditional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: "32="),
+            FieldGrammar(index: 1, name: "Query Tag", dataType: "ST", optionality: .conditional, repeatability: .single, condition: "QPD-2 populated", prohibitedWhen: nil, variableColumns: false, table: nil, length: "32="),
             FieldGrammar(index: 2, name: "Query Response Status", dataType: "ID", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: "0208", length: "2..2", tables: ["0208"]),
             FieldGrammar(index: 3, name: "Message Query Name", dataType: "CWE", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["0471"]),
             FieldGrammar(index: 4, name: "Hit Count Total", dataType: "NM", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: "10="),
@@ -3767,7 +3767,7 @@ extension SegmentGrammarTable {
             FieldGrammar(index: 10, name: "Specimen Collection Site", dataType: "CWE", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["0543"]),
             FieldGrammar(index: 11, name: "Specimen Role", dataType: "CWE", optionality: .optional, repeatability: .multiple, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["0369"]),
             FieldGrammar(index: 12, name: "Specimen Collection Amount", dataType: "CQ", optionality: .optional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
-            FieldGrammar(index: 13, name: "Grouped Specimen Count", dataType: "NM", optionality: .conditional, repeatability: .single, condition: nil, prohibitedWhen: "SPM-11 empty OR noRepeat(SPM-11) = G", variableColumns: false, table: nil, length: "6=", prohibitedSeverity: .warning),
+            FieldGrammar(index: 13, name: "Grouped Specimen Count", dataType: "NM", optionality: .conditional, repeatability: .single, condition: "anyRepeat(SPM-11) = G", prohibitedWhen: "SPM-11 empty OR noRepeat(SPM-11) = G", variableColumns: false, table: nil, length: "6=", prohibitedSeverity: .warning),
             FieldGrammar(index: 14, name: "Specimen Description", dataType: "ST", optionality: .optional, repeatability: .multiple, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
             FieldGrammar(index: 15, name: "Specimen Handling Code", dataType: "CWE", optionality: .optional, repeatability: .multiple, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["0376"]),
             FieldGrammar(index: 16, name: "Specimen Risk Code", dataType: "CWE", optionality: .optional, repeatability: .multiple, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil, tables: ["0489"]),

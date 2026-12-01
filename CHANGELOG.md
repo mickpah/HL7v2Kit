@@ -20,6 +20,12 @@ The entries are condensed; the git history carries the detail.
   or OBR of the message holds the placer (filler) order number, a warning: the document answers
   every order of the message, and the print tells receivers to ignore TXA's value (CH09
   9.7.3.14 and 9.7.3.15, 9.6). (#69)
+- **Validation output changes: v2.9's readings on the earlier versions that print the same
+  words.** SPM-13 is required when SPM-11 has a `G` repetition, on v2.5.1 to v2.8.2. QAK-1 is
+  required when the echoed QPD-2 is valued, on v2.4 to v2.8.2: the RTB_R13 responses printed
+  in CH05, which send QAK-1 empty with QPD-2 valued, now draw it (defective by the print's
+  "required to echo it back"). OBR-2 and OBR-3's ORC-absent leg names ORU alone on v2.7.1 and
+  v2.8.2, as CH04 prints; ORF is withdrawn as of v2.7. (#69)
 - **Validation output changes: prose rules on fields printed `O`.** CON-20 is required when
   CON-11 is `B` (bypassed), on v2.5.1 to v2.9.1: printed `O`, read `C` from its definition.
   On v2.8.2 to v2.9.1, OMC-11, OMC-12 and OMC-13 are valued only for the answer types OMC-9
