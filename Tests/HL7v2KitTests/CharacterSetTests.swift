@@ -60,10 +60,12 @@ struct CharacterSetTests {
 
     @Test("The anonymiser writes an ISO 8859-5 message back in ISO 8859-5")
     func anonymiserKeepsTheSet() throws {
-        let bytes = try #require(Self.wire("8859/5", "Проверка").data(using: Self.encoding("ISO-8859-5")))
+        let text = Self.wire("8859/5", "x").replacingOccurrences(of: "C^Code^L", with: "C^Проверка^L")
+        let bytes = try #require(text.data(using: Self.encoding("ISO-8859-5")))
         let out = Anonymiser(key: 7).anonymise(try Parser().parse(bytes)).serialize()
         #expect(try Parser().parse(out).characterEncoding.wireValue == "8859/5")
-        #expect(String(data: out, encoding: Self.encoding("ISO-8859-5")) != nil)  // OBX-5's text is replaced
+        // The code's text is kept, so its ISO 8859-5 bytes are in the output; a UTF-8 fallback would differ.
+        #expect(out.firstRange(of: try #require("Проверка".data(using: Self.encoding("ISO-8859-5")))) != nil)
     }
 
     @Test("A byte the declared ISO 8859 set leaves undefined is refused")
@@ -115,6 +117,8 @@ extension CharacterSetTests {
         bytes.replaceSubrange(bytes.lastIndex(of: UInt8(ascii: "x"))!...bytes.lastIndex(of: UInt8(ascii: "x"))!,
                               with: [0x1B, 0x24, 0x29, 0x43, 0x0E, 0x3D, 0x43, 0x0F])
         #expect(throws: ParseError.self) { try Parser().parse(bytes) }
+        // The public decode refuses it for itself, not only the parser's ISO 2022 check.
+        #expect(CharacterEncoding.ksX1001.decode(Data([0x1B, 0x24, 0x29, 0x43, 0x0E, 0x3D, 0x43, 0x0F])) == nil)
     }
 }
 
@@ -144,6 +148,7 @@ extension CharacterSetTests {
         let text = "FHS|^~\\&|SND|FAC\rBHS|^~\\&|SND|FAC\r" + Self.wire("UNICODE UTF-16", "Δοκιμή") + "BTS|1\rFTS|1\r"
         let batch = try BatchParser().parse(try #require(text.data(using: .utf16LittleEndian)))
         #expect(batch.batches.first?.messages.first?["OBX-5"] == "Δοκιμή")
+        #expect(batch.batches.first?.messages.first?.characterEncoding == .utf16LittleEndian)
     }
 
     @Test("UNICODE reads as its bytes show: UTF-8 when MSH is ASCII bytes, UTF-16 when it is UTF-16 (R1)")
@@ -211,49 +216,101 @@ extension CharacterSetTests {
 
     static let iso2022JP = encoding("ISO-2022-JP")
 
-    @Test("ISO IR87 (JIS X 0208) as the first repetition reads as ISO-2022-JP and writes back (R3)")
-    func isoIR87() throws {
-        let bytes = try #require(Self.wire("ISO IR87", "検査").data(using: Self.iso2022JP))
-        #expect(bytes.firstRange(of: Data([0x1B, 0x24, 0x42])) != nil)  // ESC $ B
-        let message = try Parser().parse(bytes)
-        #expect(message.characterEncoding.wireValue == "ISO IR87")
-        #expect(message["OBX-5"] == "検査")
-        #expect(message.serialize() == bytes)
-        #expect(!message.characterEncoding.encodes("시"))
+    @Test("The ISO 2022 sets are withdrawn to their own sprint: ISO IR87, ISO IR159 and v2.3's JIS codes are refused (owner, 2 Dec)",
+          arguments: ["ISO IR87", "ISO IR159", "JIS X 0202", "JIS X 0208-1990", "JIS X 0212-1990", "ISO-2022-JP"])
+    func iso2022Withdrawn(code: String) throws {
+        #expect(CharacterEncoding.from(mshField18: code) == nil)
+        let bytes = try #require(Self.wire(code, "検査").data(using: Self.iso2022JP))
+        #expect(throws: ParseError.self) { try Parser().parse(bytes) }
     }
 
-    @Test("ISO IR87 as an alternate with MSH-20 ISO 2022-1994 reads as ISO-2022-JP (R3)")
-    func isoIR87Alternate() throws {
-        let text = "MSH|^~\\&|SND|FAC|RCV|FAC|20261201120000||ORU^R01^ORU_R01|P10|P|2.6||||||~ISO IR87||ISO 2022-1994\r"
-            + "PID|1||1^^^H^MR\rOBR|1|P1\rOBX|1|ST|C^Code^L||検査\r"
-        let message = try Parser().parse(try #require(text.data(using: Self.iso2022JP)))
-        #expect(message.characterEncoding.wireValue == "ISO IR87")
-        #expect(message["OBX-5"] == "検査")
-    }
-
-    @Test("ISO 2022 multi-byte designations in a message not read as ISO-2022-JP are refused, not misread")
-    func iso2022Unannounced() throws {
-        // ~ISO IR87 without MSH-20, and UTF-8 declared: the JIS bytes would collide with the delimiters.
-        for declared in ["~ISO IR87", "UNICODE UTF-8"] {
-            let bytes = try #require(Self.wire(declared, "検査").data(using: Self.iso2022JP))
-            #expect(throws: ParseError.self, "\(declared)") { try Parser().parse(bytes) }
+    @Test("ISO 2022 designations in any message are refused, not misread, on both parse paths")
+    func iso2022Refused() throws {
+        // ESC $ B (JIS X 0208), ESC ( J (JIS-Roman: 0x5C, 0x7E read as YEN SIGN, OVERLINE), ESC ( I (katakana; ﾜ is 0x5C).
+        let switches: [[UInt8]] = [[0x1B, 0x24, 0x42, 0x38, 0x21, 0x1B, 0x28, 0x42], [0x1B, 0x28, 0x4A, 0x41, 0x1B, 0x28, 0x42],
+                                   [0x1B, 0x28, 0x49, 0x5C, 0x1B, 0x28, 0x42]]
+        for declared in ["UNICODE UTF-8", "ASCII", "~ISO IR87", "ISO IR14"] {
+            for bytes in switches {
+                let data = Self.wire(declared, replacingXWith: bytes)
+                #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994"), "\(declared)") { try Parser().parse(data) }
+                let text = String(decoding: data, as: UTF8.self)
+                #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994"), "\(declared), text") { try Parser().parse(text) }
+            }
         }
     }
 
-    @Test("ISO IR159 (JIS X 0212) reads as ISO-2022-JP-1; v2.3's JIS X 0202 as ISO-2022-JP (R3)")
-    func isoIR159AndJISX0202() throws {
-        // 丂 (U+4E02) is in JIS X 0212, not JIS X 0208.
-        let jp1 = try #require(Self.wire("ISO IR159", "丂").data(using: Self.encoding("ISO-2022-JP-1")))
-        let supplementary = try Parser().parse(jp1)
-        #expect(supplementary.characterEncoding.wireValue == "ISO IR159")
-        #expect(supplementary["OBX-5"] == "丂")
-        #expect(supplementary.serialize() == jp1)
-        let v23 = try #require(Self.wire("JIS X 0202", "検査", version: "2.3").data(using: Self.iso2022JP))
-        #expect(try Parser().parse(v23)["OBX-5"] == "検査")
+    @Test("v2.3's JIS X 0201-1976 names ISO IR14")
+    func jisX0201v23() {
+        #expect(CharacterEncoding.from(mshField18: "JIS X 0201-1976") == .isoIR14)
     }
 
     @Test("JAS2020 (v2.3 only) stays refused: its byte form is not one the platform reads")
     func jas2020() {
         #expect(CharacterEncoding.from(mshField18: "JAS2020") == nil)
+    }
+}
+
+// MARK: - Review fixes (P10-6)
+
+extension CharacterSetTests {
+    @Test("encodes and encode hold to a true round trip: a character the platform would write as something else is refused")
+    func encodesRoundTrip() throws {
+        for (encoding, text) in [(CharacterEncoding.iso8859_3, "Œuvre"), (.iso8859_4, "Œ"), (.cns11643, "Ĳ"), (.big5, "①")] {
+            #expect(!encoding.encodes(text), "\(encoding.wireValue) \(text)")
+            #expect(encoding.encode(text) == nil, "\(encoding.wireValue) \(text)")
+        }
+        var message = try Parser().parse(try #require(Self.wire("8859/3", "Ĉiuĵaŭde").data(using: Self.encoding("ISO-8859-3"))))
+        #expect(throws: MessageEditError.self) { try message.set("Œuvre", at: try Path("OBX-5")) }
+    }
+
+    /// Each multi-byte set and UTF form, its words' bytes located in the data independently.
+    static let mapped: [(code: String, encoding: String.Encoding, bom: [UInt8], words: String)] = [
+        ("GB 18030-2000", encoding("GB18030"), [], "测试 😀"), ("BIG-5", encoding("Big5"), [], "測試許功"),
+        ("KS X 1001", encoding("EUC-KR"), [], "시험"), ("CNS 11643-1992", encoding("EUC-TW"), [], "測試"),
+        ("UNICODE UTF-16", .utf16LittleEndian, [0xFF, 0xFE], "Δοκιμή 😀"), ("UNICODE UTF-16", .utf16BigEndian, [], "測試"),
+        ("UNICODE UTF-32", .utf32BigEndian, [0x00, 0x00, 0xFE, 0xFF], "测试"),
+    ]
+
+    @Test("The source map gives each value's bytes in every multi-byte set and UTF form", arguments: mapped)
+    func sourceMapWidths(code: String, encoding: String.Encoding, bom: [UInt8], words: String) throws {
+        let data = Data(bom) + (try #require(Self.wire(code, words + "|after").data(using: encoding)))
+        let (message, map) = try Parser().parseWithSourceMap(data)
+        #expect(message["OBX-5"] == words)
+        let wordBytes = try #require(words.data(using: encoding))
+        let expected = try #require(data.firstRange(of: wordBytes))
+        #expect(map.range(of: WireLocation(segmentID: "OBX", segmentIndex: 1, fieldIndex: 5)) == expected.lowerBound - data.startIndex..<expected.upperBound - data.startIndex)
+        let after = try #require(map.range(of: WireLocation(segmentID: "OBX", segmentIndex: 1, fieldIndex: 6)))
+        #expect(after.count == (try #require("after".data(using: encoding))).count)
+        let utf16 = map.utf16Range(expected.lowerBound..<expected.upperBound)
+        let start = try #require(map.text.range(of: words))
+        #expect(utf16 == start.lowerBound.utf16Offset(in: map.text)..<start.upperBound.utf16Offset(in: map.text))
+    }
+
+    @Test("An MSH-18 edit keeps a UTF-16 message's byte order when it names that form or UNICODE")
+    func wideEditKeepsOrder() throws {
+        let bytes = Data([0xFF, 0xFE]) + (try #require(Self.wire("UNICODE UTF-16", "Δ").data(using: .utf16LittleEndian)))
+        for value in ["UNICODE UTF-16", "UNICODE"] {
+            var message = try Parser().parse(bytes)
+            try message.set(value, at: try Path("MSH-18"))
+            #expect(message.characterEncoding == .utf16LittleEndian, "\(value)")
+        }
+    }
+
+    @Test("The streaming batch parser refuses UTF-16 and UTF-32 by name, not as a truncated message")
+    func streamingRefusesWide() throws {
+        for (code, encoding) in [("UNICODE UTF-16", String.Encoding.utf16LittleEndian), ("UNICODE UTF-32", .utf32BigEndian)] {
+            var parser = StreamingBatchParser()
+            let data = try #require(Self.wire(code, "Δ").data(using: encoding))
+            #expect(throws: ParseError.unsupportedCharacterEncoding(declared: code)) { _ = try parser.feed(data) }
+        }
+    }
+
+    @Test("A byte-order mark alone is empty input; an unvalued MSH-18 over UTF-16 bytes reads as the bytes show")
+    func wideEdges() throws {
+        #expect(throws: ParseError.emptyInput) { try Parser().parse(Data([0xFF, 0xFE])) }
+        #expect(throws: ParseError.emptyInput) { try Parser().parse(Data([0x00, 0x00, 0xFE, 0xFF])) }
+        let unvalued = try Parser().parse(try #require(Self.wire("", "Δ").data(using: .utf16BigEndian)))
+        #expect(unvalued.characterEncoding == .utf16BigEndian)
+        #expect(unvalued["OBX-5"] == "Δ")
     }
 }

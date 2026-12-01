@@ -10,7 +10,7 @@ HL7v2Kit detects the declared charset on parse, decodes the bytes accordingly, a
 
 ## Supported charsets
 
-Every set HL7 Table 0211 names, on the versions that name it, except `JAS2020` (v2.3 only):
+Every set HL7 Table 0211 names, on the versions that name it, except the ISO 2022 sets (`ISO IR87`, `ISO IR159`, and v2.3's `JIS X 0202`, `JIS X 0208-1990`, `JIS X 0212-1990`) and `JAS2020` (v2.3 only):
 
 | MSH-18 (Table 0211 code) | ``CharacterEncoding`` case | Bytes |
 |---|---|---|
@@ -24,11 +24,9 @@ Every set HL7 Table 0211 names, on the versions that name it, except `JAS2020` (
 | `CNS 11643-1992` | ``CharacterEncoding/cns11643`` | EUC-TW |
 | `UNICODE UTF-16`, and `UNICODE` in that form | ``CharacterEncoding/utf16BigEndian``, ``CharacterEncoding/utf16LittleEndian`` | UTF-16, the byte order read |
 | `UNICODE UTF-32`, and `UNICODE` in that form | ``CharacterEncoding/utf32BigEndian``, ``CharacterEncoding/utf32LittleEndian`` | UTF-32, the byte order read |
-| `ISO IR14` | ``CharacterEncoding/isoIR14`` | JIS X 0201: ASCII below 0x80, half-width katakana at 0xA1 to 0xDF |
-| `ISO IR87` (v2.3: `JIS X 0202`) | ``CharacterEncoding/iso2022JP`` | ISO-2022-JP |
-| `ISO IR159` | ``CharacterEncoding/iso2022JP1`` | ISO-2022-JP-1 |
+| `ISO IR14` (v2.3: `JIS X 0201-1976`) | ``CharacterEncoding/isoIR14`` | JIS X 0201: ASCII below 0x80, half-width katakana at 0xA1 to 0xDF |
 
-The IANA names (`ISO-8859-5`, `EUC-KR`, `ISO-2022-JP`) are accepted as well, case-insensitively. If MSH-18 is absent, empty or the HL7 null `""` (or its first repetition is empty or `""`), the parser defaults to ``CharacterEncoding/utf8``, and so does an edit that sets it so. This departs from v2.5.1 section 2.15.9.18, which reads an unvalued MSH-18 as 7-bit ASCII; UTF-8 contains ASCII, so a conformant message decodes the same, and a message with no MSH-18 that holds non-ASCII text is accepted.
+The IANA names (`ISO-8859-5`, `EUC-KR`) are accepted as well, case-insensitively. If MSH-18 is absent, empty or the HL7 null `""` (or its first repetition is empty or `""`), the parser defaults to ``CharacterEncoding/utf8``, and so does an edit that sets it so. This departs from v2.5.1 section 2.15.9.18, which reads an unvalued MSH-18 as 7-bit ASCII; UTF-8 contains ASCII, so a conformant message decodes the same, and a message with no MSH-18 that holds non-ASCII text is accepted.
 
 Two readings the print leaves open: the print gives `KS X 1001` no byte form, so it is read as EUC-KR, and a message bearing ISO-2022-KR's designator is refused rather than misread; and JIS X 0201's YEN SIGN and OVERLINE at 0x5C and 0x7E are read as `\` and `~`, since the print requires the delimiters in 7-bit ASCII.
 
@@ -36,7 +34,7 @@ Two readings the print leaves open: the print gives `KS X 1001` no byte form, so
 
 MSH-18 repeats. The first repetition names the character set of the whole message; later repetitions name alternate character sets, used only in FT, ST and TX values (v2.9 section 2.14.9.18). HL7v2Kit decodes and writes the message in one set, keeps the later repetitions as data, and keeps HL7's `\C..\` and `\M..\` switching escapes verbatim, undecoded (the Validation article lists this), so `8859/1~ISO IR87` reads as ``CharacterEncoding/iso8859_1``.
 
-One alternate is read: when the first repetition is empty or ASCII, a later one names `ISO IR87` or `ISO IR159`, and MSH-20 is `ISO 2022-1994`, the message is read as ISO-2022-JP (or -1), whose switches are raw ISO 2022 escapes in the bytes (`ESC $ B`, back with `ESC ( B`). A message holding such escapes (`ESC $`) and not read that way is refused, since its 7-bit bytes would collide with the delimiters. An unrecognised first repetition throws, naming it. ``CharacterEncoding/from(mshField18:)`` maps one value; a repeated one maps to `nil`.
+A message holding ISO 2022 designations (`ESC $`, `ESC (`, `ESC )`) is refused under any set, naming `ISO 2022-1994`, since its 7-bit bytes would collide with the delimiters: the ISO 2022 sets and HL7's in-field switching are a later release's. An unrecognised first repetition throws, naming it. ``CharacterEncoding/from(mshField18:)`` maps one value; a repeated one maps to `nil`.
 
 ## How detection works
 
@@ -53,7 +51,7 @@ The snippet shows the steps; the parser itself converts ISO-8859-1 without `Stri
 
 ``Parser/parse(_:)-(Data)`` uses this internally:
 
-1. UTF-16 or UTF-32, whose header is not ASCII bytes, are found first: by a byte-order mark, or by `MSH`, `FHS` or `BHS` spelt in that form. MSH-18 must then name that form, or `UNICODE`.
+1. UTF-16 or UTF-32, whose header is not ASCII bytes, are found first: by a byte-order mark, or by `MSH`, `FHS` or `BHS` spelt in that form. MSH-18 must then name that form, `UNICODE`, or nothing. ``StreamingBatchParser``, which splits on single bytes, refuses them.
 2. Otherwise, ISO-8859-1 probe-decode the bytes and look up MSH-18 via ``CharacterEncoding/detect(in:)``.
 3. Re-decode the original bytes with the chosen charset.
 4. Parse the resulting String. Decoding comes first, as the print requires ("character position, not byte offset"), so a multi-byte trail byte equal to a delimiter byte (Big5's 0x5C) stays inside its character.

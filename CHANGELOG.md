@@ -29,18 +29,24 @@ The entries are condensed; the git history carries the detail.
   `UNICODE` reads as its bytes show: UTF-8 when the header is ASCII bytes, UTF-16 or UTF-32 when it
   is in that form. Over MLLP, UTF-16 and UTF-32 can carry the frame markers inside a character,
   which the MLLP documentation now says. (#70)
-- **The Japanese sets.** `ISO IR14` (JIS X 0201), read by hand: bytes below 0x80 as ASCII, so `\`
-  and `~` stay HL7's delimiters, and 0xA1 to 0xDF as half-width katakana. `ISO IR87` (JIS X 0208,
-  and v2.3's `JIS X 0202`) as ISO-2022-JP and `ISO IR159` (JIS X 0212) as ISO-2022-JP-1, whose
-  switches are raw ISO 2022 escapes, as the first MSH-18 repetition or as a later one with MSH-20
-  `ISO 2022-1994`. `CharacterEncoding.isoIR14`, `iso2022JP`, `iso2022JP1`. (#70)
+- **`ISO IR14`** (JIS X 0201; v2.3's `JIS X 0201-1976`), read by hand: bytes below 0x80 as
+  ASCII, so `\` and `~` stay HL7's delimiters, and 0xA1 to 0xDF as half-width katakana.
+  `CharacterEncoding.isoIR14`. The ISO 2022 sets (`ISO IR87`, `ISO IR159`, v2.3's JIS X 0202,
+  0208 and 0212 codes) stay refused, for a later release with HL7's in-field switching. (#70)
+- `Parser.sourceMap(of:)` gives each value's own bytes under the multi-byte sets, UTF-16 and UTF-32,
+  each character's length read from the input. `BatchParser` keeps a UTF-16 or UTF-32 batch's byte
+  order in its messages, and an MSH-18 edit naming the form keeps it too. (#70)
 
 ### Changed
 
-- **A message carrying ISO 2022 multi-byte designations (`ESC $`) but not read as ISO-2022-JP is
-  refused** with `unsupportedCharacterEncoding`: its 7-bit bytes would decode to the wrong
-  characters and collide with the delimiters. It was misread before. HL7's in-text `\C..\` and
-  `\M..\` switching stays undecoded, listed in the Validation article. (#70)
+- **A message carrying ISO 2022 designations (`ESC $`, `ESC (`, `ESC )`) is refused** on both parse
+  paths with `unsupportedCharacterEncoding(declared: "ISO 2022-1994")`: its 7-bit bytes would
+  decode to the wrong characters and collide with the delimiters. It was misread before. HL7's
+  in-text `\C..\` and `\M..\` switching stays undecoded, listed in the Validation article. (#70)
+- `CharacterEncoding.encode(_:)` and `encodes(_:)` hold to a true round trip: a character the
+  platform would write as another (`Œ` as `OE` under 8859/3) is refused, on edit and parse. The
+  streaming batch parser refuses UTF-16 and UTF-32 by name; a byte-order mark alone is
+  `emptyInput`. (#70)
 
 ## [3.44.0]
 

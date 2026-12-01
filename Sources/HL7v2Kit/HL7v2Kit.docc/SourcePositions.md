@@ -20,7 +20,7 @@ if let issue = Validator().validate(message).issues.first {
 }
 ```
 
-A range covers the bytes of the input as written: an escape sequence as its wire text, and an empty value as an empty range at its offset. Offsets count from the first byte of the `Data` as given, a byte-order mark included; for a `Data` whose `startIndex` is not zero, add `data.startIndex` before subscripting. They count one byte per character in ASCII and ISO 8859-1, and a character's UTF-8 length under UTF-8. ``SourceMap/text`` is the decoded text without a byte-order mark, and ``SourceMap/utf16Range(_:)`` converts a byte range to UTF-16 offsets in it, moving a bound inside a Unicode scalar back to its first byte.
+A range covers the bytes of the input as written: an escape sequence as its wire text, and an empty value as an empty range at its offset. Offsets count from the first byte of the `Data` as given, a byte-order mark included; for a `Data` whose `startIndex` is not zero, add `data.startIndex` before subscripting. They count the input's own bytes: one per character in the single-byte sets, a character's UTF-8 length under UTF-8, and under the multi-byte sets, UTF-16 and UTF-32 the length each character has in the input. ``SourceMap/text`` is the decoded text without a byte-order mark, and ``SourceMap/utf16Range(_:)`` converts a byte range to UTF-16 offsets in it, moving a bound inside a Unicode scalar back to its first byte.
 
 ## What a map is not
 

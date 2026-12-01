@@ -21,9 +21,11 @@ import Foundation
 /// non-streaming ``BatchParser`` instead.
 ///
 /// **Charset**. Each message is decoded by its own MSH-18, as
-/// ``Parser/parse(_:)-(Data)`` decodes it: UTF-8 when MSH-18 is absent, empty or `""`,
-/// ASCII or ISO 8859-1 when declared; an unrecognised value throws
-/// ``ParseError/unsupportedCharacterEncoding(declared:)``.
+/// ``Parser/parse(_:)-(Data)`` decodes it: UTF-8 when MSH-18 is absent, empty or `""`, and
+/// otherwise the ASCII-compatible set MSH-18 names; an unrecognised value throws
+/// ``ParseError/unsupportedCharacterEncoding(declared:)``. UTF-16 and UTF-32 are not read: the
+/// stream is split on single bytes, which they carry inside their characters, so a stream that
+/// starts in either throws that error naming the form (use ``BatchParser`` for them).
 public struct StreamingBatchParser: Sendable {
     public let options: ParserOptions
     /// The most bytes one message may hold, segment terminators excluded.
@@ -88,6 +90,14 @@ public struct StreamingBatchParser: Sendable {
     /// dropped up to the next MSH or batch marker.
     public mutating func feed(_ bytes: Data) throws(ParseError) -> [Message] {
         unread.append(contentsOf: bytes)
+        // UTF-16 and UTF-32 are not read here (#70): the stream is split on single bytes, which those
+        // forms carry inside their characters. Twelve bytes show a byte-order mark or a header in either.
+        if bytesConsumed == 0 {
+            guard unread.count >= 12 else { return [] }
+            if let wide = CharacterEncoding.wideForm(of: Data(unread.prefix(12))) {
+                throw ParseError.unsupportedCharacterEncoding(declared: wide.encoding.wireValue)
+            }
+        }
         return try read(finishing: false)
     }
 

@@ -16,5 +16,3 @@ API breakage: enumelement CharacterEncoding.utf16LittleEndian has been added as 
 API breakage: enumelement CharacterEncoding.utf32BigEndian has been added as a new enum case
 API breakage: enumelement CharacterEncoding.utf32LittleEndian has been added as a new enum case
 API breakage: enumelement CharacterEncoding.isoIR14 has been added as a new enum case
-API breakage: enumelement CharacterEncoding.iso2022JP has been added as a new enum case
-API breakage: enumelement CharacterEncoding.iso2022JP1 has been added as a new enum case

@@ -32,6 +32,10 @@ public struct SourceMap: Sendable {
     // The bytes of the input that `text` decodes (after any byte-order mark), and how.
     let textBytes: Range<Int>
     let characterEncoding: CharacterEncoding
+    // Under a multi-byte set, UTF-16 or UTF-32 (#70): each Unicode scalar's start in `text` as a UTF-8
+    // offset, and in the input as a byte offset from `textBytes.lowerBound`, in order, the end appended.
+    var scalarUTF8Starts: [Int]? = nil
+    var scalarByteStarts: [Int]? = nil
 
     /// Byte range in the input of the value at `location`, or nil when the parse produced no
     /// such value. An empty value has an empty range at its offset.
@@ -95,6 +99,16 @@ public struct SourceMap: Sendable {
     // offset comes from a table it builds once, on first use, safely across threads.
     private func utf16Offset(_ byte: Int) -> Int {
         let offset = byte - textBytes.lowerBound
+        if let byteStarts = scalarByteStarts, let utf8Starts = scalarUTF8Starts {
+            // The last scalar starting at or before `offset`: a bound inside one moves to its start.
+            var low = 0, high = byteStarts.count
+            while low < high {
+                let mid = (low + high) / 2
+                if byteStarts[mid] <= offset { low = mid + 1 } else { high = mid }
+            }
+            let utf8 = utf8Starts[max(low - 1, 0)]
+            return text.utf8.index(text.utf8.startIndex, offsetBy: utf8).utf16Offset(in: text)
+        }
         guard characterEncoding == .utf8 else { return offset }
         var index = text.utf8.index(text.utf8.startIndex, offsetBy: offset)
         while index.samePosition(in: text.unicodeScalars) == nil { index = text.utf8.index(before: index) }
@@ -168,8 +182,9 @@ extension Parser {
     ///
     /// It parses `data` first, so it throws what `parse(_:)` throws for the same input and options;
     /// ``parseWithSourceMap(_:)`` returns that message as well. Offsets count the bytes of `data`
-    /// as given: one per character in ASCII and ISO 8859-1, a character's UTF-8 length under
-    /// UTF-8. A segment's range is its line without the terminator.
+    /// as given: one per character in the single-byte sets, a character's UTF-8 length under UTF-8,
+    /// and under the multi-byte sets, UTF-16 and UTF-32 the length it has in the input. A
+    /// segment's range is its line without the terminator.
     ///
     /// Two messages in one `Data` are mapped as `parse(_:)` reads them: one message whose later
     /// header is a second `MSH` segment (`MSH[2]`), and the map covers all of it. To map each
@@ -203,9 +218,19 @@ extension SourceMap {
         let ascii = text.utf8.allSatisfy { $0 < 0x80 }
         let delimiters = [encoding.repetitionSeparator, encoding.componentSeparator, encoding.subcomponentSeparator]
             .compactMap(\.asciiValue)
-        let bytes = scanBytes && ascii && delimiters.count == 3 ? Array(text.utf8) : nil
-        let width: (Substring) -> Int = characterEncoding == .utf8 || ascii
-            ? { $0.utf8.count } : { $0.unicodeScalars.count }
+        let starts = SourceMap.scalarStarts(of: text, in: data, encoding: characterEncoding)
+        // Byte scanning reads a text byte as an input byte, which a multi-byte set or UTF form breaks.
+        let bytes = scanBytes && ascii && delimiters.count == 3 && starts == nil ? Array(text.utf8) : nil
+        let width: (Substring) -> Int
+        if let starts {
+            var byteAtUTF8 = [Int](repeating: 0, count: text.utf8.count + 1)
+            for (utf8, byte) in zip(starts.utf8, starts.bytes) { byteAtUTF8[utf8] = byte }
+            let base = text.utf8.startIndex
+            width = { byteAtUTF8[text.utf8.distance(from: base, to: $0.endIndex)]
+                      - byteAtUTF8[text.utf8.distance(from: base, to: $0.startIndex)] }
+        } else {
+            width = characterEncoding == .utf8 || ascii ? { $0.utf8.count } : { $0.unicodeScalars.count }
+        }
         let below: [(Substring) -> [Substring]] = [
             { Parser.repetitionSlices(of: $0, encoding: encoding) },
             { Parser.componentSlices(of: $0, encoding: encoding) },
@@ -242,6 +267,41 @@ extension SourceMap {
             segments.append(SourceMap.Node(range: range, children: fields))
         }
         self.init(text: text, segments: segments, segmentsByID: segmentsByID, segmentLocations: segmentLocations,
-                  textBytes: textBytes, characterEncoding: characterEncoding)
+                  textBytes: textBytes, characterEncoding: characterEncoding,
+                  scalarUTF8Starts: starts?.utf8, scalarByteStarts: starts?.bytes)
+    }
+
+    /// Under a multi-byte set, UTF-16 or UTF-32 (#70), where each scalar of `text` starts: as a UTF-8
+    /// offset in `text` and a byte offset in the input after its byte-order mark, the end appended.
+    /// Each character's length is read from its lead byte as the set defines it, so the input's own
+    /// bytes are measured, not a re-encoding. `nil` for the one-byte sets and UTF-8, and if the walk
+    /// does not end at the input's end.
+    static func scalarStarts(of text: String, in data: Data, encoding: CharacterEncoding) -> (utf8: [Int], bytes: [Int])? {
+        let mark = CharacterEncoding.wideForm(of: data)?.markLength ?? (data.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0)
+        let body = Array(data.dropFirst(mark))
+        let length: (Unicode.Scalar, Int) -> Int
+        switch encoding {
+        case .utf16BigEndian, .utf16LittleEndian: length = { scalar, _ in scalar.value > 0xFFFF ? 4 : 2 }
+        case .utf32BigEndian, .utf32LittleEndian: length = { _, _ in 4 }
+        case .gb18030:
+            length = { _, i in body[i] < 0x80 ? 1 : (i + 1 < body.count && (0x30...0x39).contains(body[i + 1]) ? 4 : 2) }
+        case .big5, .ksX1001: length = { _, i in body[i] < 0x80 ? 1 : 2 }
+        case .cns11643: length = { _, i in body[i] < 0x80 ? 1 : (body[i] == 0x8E ? 4 : 2) }
+        default: return nil
+        }
+        var utf8Starts: [Int] = [], byteStarts: [Int] = []
+        utf8Starts.reserveCapacity(text.unicodeScalars.count + 1)
+        byteStarts.reserveCapacity(text.unicodeScalars.count + 1)
+        var utf8 = 0, byte = 0
+        for scalar in text.unicodeScalars {
+            guard byte < body.count else { return nil }
+            utf8Starts.append(utf8)
+            byteStarts.append(byte)
+            utf8 += UTF8.width(scalar)
+            byte += length(scalar, byte)
+        }
+        utf8Starts.append(utf8)
+        byteStarts.append(byte)
+        return byte == body.count ? (utf8Starts, byteStarts) : nil
     }
 }

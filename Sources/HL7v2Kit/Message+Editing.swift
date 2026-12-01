@@ -159,7 +159,11 @@ extension Message {
             // refused here (#15).
             let first = fields[18].repetitions.first.map { Field(repetitions: [$0]) } ?? Field(repetitions: [])
             let declared = Serializer.serializeField(first, encoding: encodingCharacters)
-            if CharacterEncoding.isUnvalued(declared) {
+            if characterEncoding.isWide, characterEncoding.isNamed(by: declared) {
+                // A UTF-16 or UTF-32 message keeps its byte order: MSH-18 names its form, bare
+                // UNICODE or nothing, read as the bytes show (#70).
+                encoding = characterEncoding
+            } else if CharacterEncoding.isUnvalued(declared) {
                 encoding = .utf8
             } else if let known = CharacterEncoding.from(mshField18: declared) {
                 encoding = known

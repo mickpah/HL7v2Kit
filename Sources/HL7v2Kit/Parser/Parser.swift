@@ -68,7 +68,9 @@ public struct Parser: Sendable {
         guard !payload.isEmpty else { throw ParseError.emptyInput }
         // UTF-16 and UTF-32 carry NUL bytes in their ASCII characters, so they are found first (#70).
         if let wide = CharacterEncoding.wideForm(of: payload) {
-            return try decodeWide(payload.dropFirst(wide.markLength), as: wide.encoding)
+            let body = payload.dropFirst(wide.markLength)
+            guard !body.isEmpty else { throw ParseError.emptyInput }
+            return try decodeWide(body, as: wide.encoding)
         }
         if let nulIndex = payload.firstIndex(of: 0x00) {
             throw ParseError.truncatedMessage(
@@ -81,10 +83,10 @@ public struct Parser: Sendable {
         guard !characterEncoding.isWide else {
             throw ParseError.unsupportedCharacterEncoding(declared: characterEncoding.wireValue)
         }
-        // An ISO 2022 multi-byte designation (`ESC $`) outside ISO-2022-JP would decode to the wrong
-        // characters, its 7-bit bytes colliding with the delimiters: refused, not misread (#70).
-        guard characterEncoding.readsISO2022 || payload.firstRange(of: Data([0x1B, 0x24])) == nil else {
-            throw ParseError.unsupportedCharacterEncoding(declared: characterEncoding.wireValue)
+        // ISO 2022 switching (ISO IR87 and kin) would decode to the wrong characters, its 7-bit bytes
+        // colliding with the delimiters: refused by the scheme's name, not misread (#70).
+        guard !CharacterEncoding.holdsISO2022Designation(payload) else {
+            throw ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")
         }
         // The fit is checked here, not left to Foundation: its `.ascii` decode accepts a byte
         // above 0x7F in a binary linked against an older SDK (#16).
@@ -107,9 +109,7 @@ public struct Parser: Sendable {
             throw ParseError.truncatedMessage(atByte: bytesBefore)
         }
         let declared = CharacterEncoding.declaredName(in: decoded) ?? ""
-        let named = declared.trimmingCharacters(in: .whitespaces).uppercased() == "UNICODE"
-            || CharacterEncoding.from(mshField18: declared)?.wireValue == encoding.wireValue
-        guard named else { throw ParseError.unsupportedCharacterEncoding(declared: declared) }
+        guard encoding.isNamed(by: declared) else { throw ParseError.unsupportedCharacterEncoding(declared: declared) }
         return (decoded, encoding)
     }
 
@@ -124,6 +124,9 @@ public struct Parser: Sendable {
     /// set's ``CharacterEncoding/wireValue``: as bytes the same message would
     /// not decode, and serialised it would be written in UTF-8 (#16).
     public func parse(_ raw: String) throws(ParseError) -> Message {
+        guard !CharacterEncoding.holdsISO2022Designation(raw.utf8) else {
+            throw ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")
+        }
         let characterEncoding = try CharacterEncoding.detect(in: raw)
         guard characterEncoding.encodes(raw) else {
             throw ParseError.unsupportedCharacterEncoding(declared: characterEncoding.wireValue)

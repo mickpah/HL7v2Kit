@@ -144,8 +144,8 @@ public struct BatchParser: Sendable {
     /// the stream (the first MSH after any FHS / BHS) — all messages
     /// in a single batch file are expected to share the same charset.
     public func parse(_ data: Data) throws(ParseError) -> BatchFile {
-        let (decoded, _) = try Parser.decodeWirePayload(data)
-        return try parseString(decoded)
+        let (decoded, detected) = try Parser.decodeWirePayload(data)
+        return try parseString(decoded, wide: detected.isWide ? detected : nil)
     }
 
     /// Parse a batch from an already-decoded string.
@@ -153,7 +153,10 @@ public struct BatchParser: Sendable {
         try parseString(raw)
     }
 
-    private func parseString(_ raw: String) throws(ParseError) -> BatchFile {
+    /// `wide`: the UTF-16 or UTF-32 form the bytes were read in, which each message keeps where its
+    /// MSH-18 names that form, bare `UNICODE`, or nothing: from text alone it would take big-endian
+    /// or UTF-8 (#70).
+    private func parseString(_ raw: String, wide: CharacterEncoding? = nil) throws(ParseError) -> BatchFile {
         // The lines as `Parser` ends them under the same policy (#43): `\r\n`, `\n` and `\r`
         // under `.lenient`, `\r` alone under `.strict`.
         let lines = Parser.lineSlices(of: raw, policy: options.lineTerminator)
@@ -186,7 +189,10 @@ public struct BatchParser: Sendable {
         func closeMessage() throws(ParseError) {
             guard !currentMessageSegments.isEmpty else { return }
             let wire = currentMessageSegments.joined(separator: "\r") + "\r"
-            let message = try parser.parse(wire)
+            var message = try parser.parse(wire)
+            if let wide, wide.isNamed(by: CharacterEncoding.declaredName(in: wire) ?? "") {
+                message.characterEncoding = wide
+            }
             currentMessages.append(message)
             currentMessageSegments.removeAll(keepingCapacity: true)
         }
