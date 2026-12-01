@@ -8,6 +8,12 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Changed
+
+- CI measures test coverage and fails when the line coverage of `Sources/HL7v2Kit`, generated
+  code left out, falls below 97% (`scripts/check-coverage.sh`; 98.03% at 3.43.0). The fuzz step
+  reuses the instrumented build.
+
 ## [3.43.0]
 
 ### Changed

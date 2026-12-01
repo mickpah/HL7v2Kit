@@ -42,11 +42,16 @@ jobs:
         run: swift build -v
 
       - name: Test
-        run: swift test -v
+        run: swift test -v --enable-code-coverage
+
+      # Straight after the instrumented run, before a later test run writes its own profile.
+      - name: Coverage floor (library lines, generated code left out)
+        run: bash scripts/check-coverage.sh 97
 
       # Deterministic seed. The rehearsal reads `run:` only, hence the inline variable, not `env:`.
+      # The test step's flags, so the instrumented build is reused rather than rebuilt.
       - name: Fuzz tests
-        run: RUN_FUZZ_TESTS=1 swift test --filter FuzzTests
+        run: RUN_FUZZ_TESTS=1 swift test --enable-code-coverage --filter FuzzTests
 
       - name: Performance budgets (release build)
         run: RUN_PERF_TESTS=1 swift test -c release --filter Performance --no-parallel
