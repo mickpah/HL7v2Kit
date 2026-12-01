@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.45.0]
+
 ### Added
 
 - **More of Table 0211's character sets (MSH-18).** The ISO 8859 sets after part 1 (`8859/2` to
