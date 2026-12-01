@@ -183,7 +183,7 @@ Each line gives the reason. **Blocking** means the rule is decidable from the wi
 - **Rules read on v2.9 and not yet on earlier versions** that print the same words: DON-1 and DON-2 on v2.8.2 stay a bare `C` by ruling, though DON-3 to DON-33 there take their condition from the same sentence (CH04 p 165), so a v2.8.2 DPR without DON-1 or DON-2 draws nothing for them.
 - **Printed status**: a code-table row printed deprecated or backward compatible (v2.9 and v2.9.1) is accepted as any other code, and a structure row printed `B` (ROL, SID and UB1 among them) is read by its printed cardinality alone, except the required ROL of the CH12 participation groups (<doc:#Message-structures>); neither model keeps a status.
 - **HL7-EXT tables other than 0953** (11 on v2.9, 14 on v2.9.1) are open, though CH02C says they "function exactly like the HL7 Tables".
-- **MSH-18's first repetition**: the parser decodes UTF-8, ASCII and ISO 8859-1 only, so a first repetition naming another Table 0211 row (`UNICODE`, `8859/2` and the rest) throws ``ParseError/unsupportedCharacterEncoding(declared:)`` before validation; a later repetition is checked against the table.
+- **MSH-18's first repetition**: the parser decodes UTF-8, ASCII (`ASCII`, `ISO IR6`) and the ISO 8859 sets (`8859/1` to `8859/9`, `8859/15`) only, so a first repetition naming another Table 0211 row (`UNICODE`, `GB 18030-2000` and the rest) throws ``ParseError/unsupportedCharacterEncoding(declared:)`` before validation; a later repetition is checked against the table.
 
 ### Permanent
 

@@ -8,6 +8,14 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- **More of Table 0211's character sets (MSH-18).** The ISO 8859 sets after part 1 (`8859/2` to
+  `8859/9`, and `8859/15` from v2.6) are read, validated, edited and written back in their own
+  bytes; `ISO IR6` reads as ASCII. `CharacterEncoding` gains a case for each (`iso8859_2` to
+  `iso8859_9`, `iso8859_15`), named by its Table 0211 code or IANA name (`ISO-8859-5`). A byte
+  a set leaves undefined (0xA5 in 8859/3) is refused as before. (#70)
+
 ## [3.44.0]
 
 ### Added

@@ -8,11 +8,13 @@ import Foundation
 
 /// The HL7 v2 character sets HL7v2Kit can decode and re-emit.
 ///
-/// MSH-18 carries a free-form character-set name on the wire. Senders we
-/// care about for v0.1.0 use one of a small set of canonical strings; this
-/// type maps those strings to the `String.Encoding` used to convert between
-/// `Data` and `String`. Unrecognised declarations cause `Parser.parse(_:)`
-/// to throw `ParseError.unsupportedCharacterEncoding(declared:)`.
+/// MSH-18's first repetition names the message's character set from HL7 Table 0211; this type
+/// maps each code (and the common names it goes by) to the conversion between `Data` and `String`.
+/// Unrecognised declarations cause `Parser.parse(_:)` to throw
+/// `ParseError.unsupportedCharacterEncoding(declared:)`.
+///
+/// - Note: More of Table 0211 may become cases in a minor release (#70): switch with a `default`
+///   where a new set should not stop the build.
 public enum CharacterEncoding: Sendable, Equatable, Hashable {
     /// `UNICODE UTF-8` (or no MSH-18 declared). The default.
     case utf8
@@ -20,6 +22,24 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     case ascii
     /// `8859/1` / ISO-8859-1 / Latin-1. Common in legacy AU senders.
     case iso8859_1
+    /// `8859/2`, ISO-8859-2: Latin alphabet 2 (Central European).
+    case iso8859_2
+    /// `8859/3`, ISO-8859-3: Latin alphabet 3 (South European).
+    case iso8859_3
+    /// `8859/4`, ISO-8859-4: Latin alphabet 4 (North European).
+    case iso8859_4
+    /// `8859/5`, ISO-8859-5: Cyrillic.
+    case iso8859_5
+    /// `8859/6`, ISO-8859-6: Arabic.
+    case iso8859_6
+    /// `8859/7`, ISO-8859-7: Greek.
+    case iso8859_7
+    /// `8859/8`, ISO-8859-8: Hebrew.
+    case iso8859_8
+    /// `8859/9`, ISO-8859-9: Latin alphabet 5 (Turkish).
+    case iso8859_9
+    /// `8859/15`, ISO-8859-15: Latin alphabet 9 (Latin-1 with the euro sign), from v2.6.
+    case iso8859_15
 
     /// `String.Encoding` used to encode and decode message bytes.
     public var stringEncoding: String.Encoding {
@@ -27,7 +47,20 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .utf8: return .utf8
         case .ascii: return .ascii
         case .iso8859_1: return .isoLatin1
+        case .iso8859_2: return .isoLatin2
+        case .iso8859_3: return Self.platform(.isoLatin3)
+        case .iso8859_4: return Self.platform(.isoLatin4)
+        case .iso8859_5: return Self.platform(.isoLatinCyrillic)
+        case .iso8859_6: return Self.platform(.isoLatinArabic)
+        case .iso8859_7: return Self.platform(.isoLatinGreek)
+        case .iso8859_8: return Self.platform(.isoLatinHebrew)
+        case .iso8859_9: return Self.platform(.isoLatin5)
+        case .iso8859_15: return Self.platform(.isoLatin9)
         }
+    }
+
+    private static func platform(_ encoding: CFStringEncodings) -> String.Encoding {
+        String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(encoding.rawValue)))
     }
 
     /// Message bytes as text in this character set, or `nil` when Foundation cannot read them in
@@ -74,6 +107,15 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .utf8: return "UNICODE UTF-8"
         case .ascii: return "ASCII"
         case .iso8859_1: return "8859/1"
+        case .iso8859_2: return "8859/2"
+        case .iso8859_3: return "8859/3"
+        case .iso8859_4: return "8859/4"
+        case .iso8859_5: return "8859/5"
+        case .iso8859_6: return "8859/6"
+        case .iso8859_7: return "8859/7"
+        case .iso8859_8: return "8859/8"
+        case .iso8859_9: return "8859/9"
+        case .iso8859_15: return "8859/15"
         }
     }
 
@@ -88,6 +130,7 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .utf8: return true
         case .ascii: limit = 0x7F
         case .iso8859_1: limit = 0xFF
+        default: return text.canBeConverted(to: stringEncoding)
         }
         return !text.unicodeScalars.contains { $0.value > limit }
     }
@@ -114,14 +157,27 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         switch trimmed.uppercased() {
         case "UNICODE UTF-8", "UTF-8", "UTF8":
             return .utf8
-        case "ASCII", "US-ASCII":
+        case "ASCII", "US-ASCII", "ISO IR6", "ISO-IR-6":
             return .ascii
         case "8859/1", "ISO-8859-1", "ISO 8859-1", "ISO-IR-100", "LATIN1", "LATIN-1":
             return .iso8859_1
         default:
-            return nil
+            return iso8859Parts[trimmed.uppercased()]
         }
     }
+
+    /// The ISO 8859 sets after part 1, by their Table 0211 code (`8859/2`) and IANA names
+    /// (`ISO-8859-2`, `ISO 8859-2`).
+    private static let iso8859Parts: [String: CharacterEncoding] = {
+        let parts: [(Int, CharacterEncoding)] = [(2, .iso8859_2), (3, .iso8859_3), (4, .iso8859_4), (5, .iso8859_5),
+                                                 (6, .iso8859_6), (7, .iso8859_7), (8, .iso8859_8), (9, .iso8859_9),
+                                                 (15, .iso8859_15)]
+        var names: [String: CharacterEncoding] = [:]
+        for (part, encoding) in parts {
+            for name in ["8859/\(part)", "ISO-8859-\(part)", "ISO 8859-\(part)"] { names[name] = encoding }
+        }
+        return names
+    }()
 
     /// Detect the character set declared in MSH-18 of a v2 message header.
     ///
