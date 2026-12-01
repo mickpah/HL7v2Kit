@@ -153,3 +153,22 @@ jobs:
             exit 1
           fi
           echo "DocC built with no warnings."
+
+  # The two caches behind locks (`@unchecked Sendable`) are where the compiler's race checks stop.
+  # A race fails the run: the sanitiser exits non-zero even when every test passes.
+  thread-sanitiser:
+    name: Thread sanitiser
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS, ARM64, macos-current]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Select the newest Xcode
+        run: |
+          sw_vers
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | command grep -vi beta | sort -V | tail -1)/Contents/Developer"
+          echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          xcodebuild -version
+          swift --version
+      - name: Test under the thread sanitiser
+        run: swift test --sanitize=thread

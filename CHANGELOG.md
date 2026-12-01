@@ -19,6 +19,7 @@ The entries are condensed; the git history carries the detail.
 - CI fails on a public API break against the previous release (`scripts/check-api-breakage.sh`,
   SwiftPM's `diagnose-api-breaking-changes`); a deliberate break before 1.0 is listed in
   `scripts/api-breakage-allowlist.txt` beside its Migration row.
+- A CI job runs the tests under the thread sanitiser.
 
 ## [3.43.0]
 
