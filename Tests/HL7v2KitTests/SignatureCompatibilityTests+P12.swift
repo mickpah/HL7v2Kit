@@ -20,4 +20,11 @@ extension SignatureCompatibilityTests {
                                            .outsideTextType]
         _ = (alternates, scheme, reject, read, code, parse, issue, sets, faults)
     }
+
+    @Test("#74: Message.wireText(at:trailingEmptyParts:) and TrailingEmptyParts keep their signatures")
+    func trailingEmptyPartsSignatures() {
+        let read: (Message) -> (Path, TrailingEmptyParts) -> String? = Message.wireText(at:trailingEmptyParts:)
+        let cases: [TrailingEmptyParts] = [.kept, .omitted]
+        _ = (read, cases)
+    }
 }

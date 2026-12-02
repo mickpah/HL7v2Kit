@@ -10,6 +10,11 @@ The entries are condensed; the git history carries the detail.
 
 ### Added
 
+- `Message.wireText(at:trailingEmptyParts:)` with `TrailingEmptyParts` (`.kept`, `.omitted`): a place's text with its
+  trailing empty components and subcomponents left out at every level, as HL7 v2 reads them (v2.3 CH02 2.10), so
+  `^F^` and `A&B&^C` give `^F` and `A&B^C`; escapes stay as written, the HL7 null is a value, repetitions stay as
+  written. `wireText(at:)` and serialising are unchanged. (#74)
+
 - **The ISO 2022 sets and switching to MSH-18's alternate sets** (#73): a message switching with the ISO 2022
   escapes (MSH-20 `ISO 2022-1994`) is read in every set HL7 lists for switching (v2.5.1 CH02 2.7.2): JIS X 0208,
   JIS X 0212, JIS-Roman and katakana, and the ISO 8859 parts, under ASCII, an ISO 8859 part, `ISO IR14` or an ISO

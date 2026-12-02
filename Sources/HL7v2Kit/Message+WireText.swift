@@ -57,4 +57,52 @@ extension Message {
         guard subcomponentIndex >= 1, subcomponentIndex <= component.subcomponents.count else { return nil }
         return EscapeSequences.wireForm(of: component.subcomponents[subcomponentIndex - 1], encoding: encoding)
     }
+
+    /// The text at `path`, as ``wireText(at:)`` gives it, or with its trailing empty components and subcomponents left
+    /// out at every level (#74): `^F^` and `A&B&^C` give `^F` and `A&B^C`, the text HL7 v2 reads them as ("components
+    /// that are not present at the end of a field need not be represented by component separators ... the two data
+    /// fields are equivalent", v2.3 CH02 2.10). Escapes stay as written, so an escaped separator (`F\S\`) is kept, the
+    /// HL7 null `""` is a value, and repetitions stay as written (`F~` keeps its repetition). A subcomponent, MSH-1 and
+    /// MSH-2 read as ``wireText(at:)`` reads them. Compare two places' text this way to tell whether they hold the
+    /// same value. `nil` where ``wireText(at:)`` gives `nil`.
+    public func wireText(at path: Path, trailingEmptyParts: TrailingEmptyParts) -> String? {
+        guard trailingEmptyParts == .omitted, path.subcomponent == nil else { return wireText(at: path) }
+        guard !path.repetitionWildcard, let segment = segment(at: path), let field = segment.field(path.field) else { return nil }
+        if path.field <= 2, Parser.isSeparatorSegment(segment.segmentID) { return wireText(at: path) }
+        let encoding = encodingCharacters
+        guard let componentIndex = path.component else {
+            let repetitions = field.repetitions.map(Self.omittingTrailingEmptyParts)
+            guard let index = path.repetition else { return Serializer.serializeField(Field(repetitions: repetitions), encoding: encoding) }
+            guard index >= 1, index <= repetitions.count else { return nil }
+            return Serializer.serializeRepetition(repetitions[index - 1], encoding: encoding)
+        }
+        let repetitionIndex = path.repetition ?? 1
+        guard repetitionIndex >= 1, repetitionIndex <= field.repetitions.count else { return nil }
+        let components = field.repetitions[repetitionIndex - 1].components
+        guard componentIndex >= 1, componentIndex <= components.count else { return nil }
+        return Serializer.serializeComponent(Self.omittingTrailingEmptyParts(components[componentIndex - 1]), encoding: encoding)
+    }
+
+    // A repetition without its trailing empty components, each without its trailing empty subcomponents.
+    static func omittingTrailingEmptyParts(_ repetition: Repetition) -> Repetition {
+        var components = repetition.components.map(omittingTrailingEmptyParts)
+        while components.count > 1, components[components.count - 1].isEmpty { components.removeLast() }
+        return Repetition(components: components)
+    }
+
+    static func omittingTrailingEmptyParts(_ component: Component) -> Component {
+        var subcomponents = component.subcomponents
+        while subcomponents.count > 1, subcomponents[subcomponents.count - 1].value.isEmpty { subcomponents.removeLast() }
+        return Component(subcomponents: subcomponents)
+    }
+}
+
+/// Whether ``Message/wireText(at:trailingEmptyParts:)`` keeps a place's trailing empty components and subcomponents
+/// (#74).
+public enum TrailingEmptyParts: Sendable, Equatable, Hashable {
+    /// As written: what ``Message/wireText(at:)`` gives.
+    case kept
+    /// Left out at every level, as HL7 v2 reads them (v2.3 CH02 2.10).
+    case omitted
+
 }
