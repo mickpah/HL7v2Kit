@@ -44,6 +44,28 @@ struct TrailingDelimiterTests {
         #expect(null.values(at: try Path("PID[*]-8[*]")) == ["\"\""])
     }
 
+    @Test("The HL7 null in a later part is a value; separators alone read as an empty field does")
+    func laterNullAndSeparatorsAlone() throws {
+        for written in ["F^\"\"", "F&\"\"", "&F"] {
+            #expect(try Self.message(pid8: written)["PID-8"] == nil, "\(written)")
+        }
+        for written in ["^^", "&", ""] {
+            let message = try Self.message(pid8: written)
+            #expect(message["PID-8"] == "", "\(written)")
+            #expect(message.firstSegment(PID.self)?.administrativeSex == "", "\(written)")
+            #expect(message.values(at: try Path("PID[*]-8[*]")).isEmpty, "\(written)")
+        }
+    }
+
+    @Test("OBX-2 written with a trailing separator names its type: the effective type and the format check follow it")
+    func observationType() throws {
+        let message = try Parser().parse("MSH|^~\\&|A|B|C|D|20260101||ORU^R01|1|P|2.5.1\rOBX|1|NM^|X||abc\r")
+        let obx = message.segments[1]
+        #expect(DataTypeGrammarTable.effectiveDataType(in: obx, field: 5, repetition: 1, version: .v2_5_1) == "NM")
+        let formats = Validator().validate(message).issues.filter { $0.location.segmentID == "OBX" && $0.location.fieldIndex == 5 }
+        #expect(formats.map(\.code).contains(.valueFormatInvalid(dataType: "NM")))
+    }
+
     @Test("Typed accessors read through the same rule")
     func typedAccessor() throws {
         let message = try Self.message(pid8: "F^")

@@ -277,24 +277,23 @@ extension Validator {
     /// written, so a non-canonical `\X41\` counts 3 (#13); a value built in code on its
     /// encoding. `nil` for an empty
     /// repetition or the HL7 null `""`, which has no length (v2.8.2 section
-    /// 2.5.5.0 note); a `""` subcomponent inside a composite counts as empty.
+    /// 2.5.5.0 note); a `""` subcomponent inside a composite counts as empty. A
+    /// separator before trailing empty parts does not count: they are not present,
+    /// and `F^` is the same value as `F` (v2.3 CH02 2.10 b) 5) iv) and 6); #71).
     static func occupiedLength(_ repetition: Repetition, encoding: EncodingCharacters) -> Int? {
-        let characters = repetition.components.reduce(0) { total, component in
-            total + component.subcomponents.reduce(0) { $0 + encodedLength($1, encoding: encoding) }
-        }
-        guard characters > 0 else { return nil }
-        let separators = max(repetition.components.count - 1, 0)
-            + repetition.components.reduce(0) { $0 + max($1.subcomponents.count - 1, 0) }
-        return characters + separators
+        let lengths = repetition.components.map { occupiedLength($0.subcomponents[...], encoding: encoding) }
+        guard let last = lengths.lastIndex(where: { $0 != nil }) else { return nil }
+        return lengths[...last].reduce(last) { $0 + ($1 ?? 0) }
     }
 
     /// ``occupiedLength(_:encoding:)`` of one component holding `subcomponents` (a whole
     /// component, its admitted prefix, or a single subcomponent), without building a
-    /// repetition: their characters plus the subcomponent separators between them.
+    /// repetition: their characters plus the subcomponent separators between them, none
+    /// before trailing empty subcomponents.
     static func occupiedLength(_ subcomponents: ArraySlice<Subcomponent>, encoding: EncodingCharacters) -> Int? {
-        let characters = subcomponents.reduce(0) { $0 + encodedLength($1, encoding: encoding) }
-        guard characters > 0 else { return nil }
-        return characters + max(subcomponents.count - 1, 0)
+        let lengths = subcomponents.map { encodedLength($0, encoding: encoding) }
+        guard let last = lengths.lastIndex(where: { $0 > 0 }) else { return nil }
+        return lengths[...last].reduce(last, +)
     }
 
     /// Characters one value occupies on the wire, escape characters not counted; 0 for the

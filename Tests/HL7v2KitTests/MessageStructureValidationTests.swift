@@ -740,6 +740,12 @@ struct MessageStructureValidationTests {
         #expect(try structureIssues(Self.wire("ORU^R01^ORU_R01", body)).map(\.code) == [.messageStructureNotModelled(structure: "ORU_R01")])
     }
 
+    @Test("DSC-1 written with a trailing separator is populated, so the message is a fragment (#71)")
+    func dscPointerTrailingSeparator() throws {
+        let body = [Self.pid, "OBR|1||F1|GLU^Glucose", "OBX|1|NM|GLU^Glucose||5.4", "DSC|CP001^", "ZIN|x"]
+        #expect(try structureIssues(Self.wire("ORU^R01^ORU_R01", body)).map(\.code) == [.messageStructureNotModelled(structure: "ORU_R01")])
+    }
+
     @Test("An empty MSH-9 gets a clear info issue")
     func emptyMSH9() throws {
         let issues = try structureIssues(Self.wire("", [Self.pid]))

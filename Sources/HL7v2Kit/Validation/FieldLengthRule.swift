@@ -67,7 +67,8 @@ enum PrintedLength: Equatable, Sendable {
 /// How one printed LEN cell constrains a field occurrence.
 enum FieldLengthRule: Equatable, Sendable {
     /// Pre-v2.7 maximum length: the characters one occurrence may occupy,
-    /// component and subcomponent separators included (v2.3.1 §2.6.2).
+    /// component and subcomponent separators included (v2.3.1 §2.6.2), none before
+    /// trailing empty parts (v2.3 §2.10).
     case maximum(Int)
     /// v2.7+ normative length `m..n`, or `m..` with no upper bound (v2.8.2 §2.5.5.0).
     case range(min: Int, max: Int?)

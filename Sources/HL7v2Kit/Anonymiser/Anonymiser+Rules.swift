@@ -55,9 +55,15 @@ extension Anonymiser {
 
     /// OBX-5 when it holds text (TX, FT, ST) or encapsulated data (ED); a number, code or date
     /// is kept. Under a key each repetition is replaced, and an ED keeps its type and encoding,
-    /// its data becoming `[REDACTED]` (Base64-encoded when ED-4 says Base64).
+    /// its data becoming `[REDACTED]` (Base64-encoded when ED-4 says Base64). An OBX-2 that reads
+    /// as no type (absent, empty, the HL7 null `""`, or structured) fails closed: a populated
+    /// OBX-5 is redacted as text.
     func redactObservationValue(_ fields: inout [Field], valueType: String?) {
-        guard let valueType, ["TX", "FT", "ST", "ED"].contains(valueType.uppercased()) else { return }
+        guard let valueType, !valueType.isEmpty, valueType != "\"\"" else {
+            guard fields.indices.contains(5), isPopulated(fields[5]) else { return }
+            return redactObservationValue(&fields, valueType: "TX")
+        }
+        guard ["TX", "FT", "ST", "ED"].contains(valueType.uppercased()) else { return }
         guard keyed else { return replace(&fields, 5, with: .scalar("[REDACTED]")) }
         redactEach(&fields, 5) { repetition in
             valueType.uppercased() == "ED"

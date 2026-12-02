@@ -108,14 +108,13 @@ public struct Path: Sendable, Equatable, Hashable {
     /// or both, as ``init(_:)`` reads `[*]` (#72): `PID[2]-3[1].1` with both is `PID[*]-3[*].1`,
     /// for ``Message/values(at:)``. A segment wildcard replaces the occurrence and a repetition
     /// wildcard the repetition; `false` keeps the path's own, a wildcard included. Throws
-    /// ``PathError/invalidIndex(_:)`` where the string parser could not produce the result: a
-    /// repetition wildcard on a segment alone, which names no field, or a subcomponent without a
-    /// component.
+    /// ``PathError/invalidIndex(_:)`` where the string parser would refuse the result's parts:
+    /// an index below 1, a negative field, a segment alone (field 0) with a repetition, a
+    /// repetition wildcard, a component or a subcomponent, or a subcomponent without a component.
+    /// The segment ID is kept as the path holds it and not checked: a lenient parse can keep an
+    /// ID the string form refuses, and a path from ``Message/populatedPaths()`` carries it.
     public func withWildcards(segment: Bool = false, repetition: Bool = false) throws(PathError) -> Path {
-        guard !(repetition && isSegmentOnly), subcomponent == nil || component != nil else {
-            throw PathError.invalidIndex(description)
-        }
-        return Path(segmentID: segmentID,
+        let result = Path(segmentID: segmentID,
                     segmentIndex: segment ? nil : segmentIndex,
                     segmentWildcard: segment || segmentWildcard,
                     field: field,
@@ -123,6 +122,14 @@ public struct Path: Sendable, Equatable, Hashable {
                     repetitionWildcard: repetition || repetitionWildcard,
                     component: component,
                     subcomponent: subcomponent)
+        let indices = [result.segmentIndex, result.repetition, result.component, result.subcomponent].compactMap { $0 }
+        let segmentAlone = result.repetition == nil && !result.repetitionWildcard && result.component == nil
+            && result.subcomponent == nil
+        guard result.field >= 0, indices.allSatisfy({ $0 >= 1 }), result.subcomponent == nil || result.component != nil,
+              !result.isSegmentOnly || segmentAlone else {
+            throw PathError.invalidIndex(result.description)
+        }
+        return result
     }
 
     /// True when the path names a segment and no field (`PID`, `OBX[3]`). Such a path holds no

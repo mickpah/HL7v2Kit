@@ -180,7 +180,7 @@ public struct ValidationOptions: Sendable {
     /// Severity for ``IssueCode/fieldLengthOutOfRange(length:actual:)`` against a
     /// pre-v2.7 maximum length (v2.3 to v2.6, a plain-integer LEN cell), measured
     /// per repetition with component and subcomponent separators counted (v2.3.1
-    /// section 2.6.2). `.warning` by default; `nil` leaves it unchecked. The spec
+    /// section 2.6.2), none before trailing empty parts (v2.3 section 2.10). `.warning` by default; `nil` leaves it unchecked. The spec
     /// lets a site agreement change the length, "such as a conformance profile ...
     /// it shall not render the implementation non-conformant" (v2.5.1 section
     /// 2.5.3.2; v2.3.1 section 2.6.2 "often negotiated on a site-specific basis"),

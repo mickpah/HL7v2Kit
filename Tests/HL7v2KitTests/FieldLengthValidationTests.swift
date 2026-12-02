@@ -137,6 +137,28 @@ struct FieldLengthValidationTests {
         #expect(Validator.occupiedLength(try #require(pid.field(5)).repetitions[0], encoding: encoding) == nil)
     }
 
+    @Test("occupiedLength counts no trailing separator: a trailing empty part is not present (v2.3 CH02 2.10)")
+    func occupiedTrailing() throws {
+        let cases: [(written: String, length: Int?)] = [
+            ("F^", 1), ("F^^", 1), ("F&", 1), ("F&^", 1), ("A&^B", 3), ("F^\"\"", 1),
+            ("^F", 2), ("A^^B", 4), ("A&&B", 4), ("A^&^B", 4), ("^^", nil), ("&", nil),
+        ]
+        for (written, length) in cases {
+            let message = try Parser().parse(msh231() + "PID|1||\(written)\r")
+            let pid = try #require(message.segments.first { $0.segmentID == "PID" })
+            let repetition = try #require(pid.field(3)?.first)
+            #expect(Validator.occupiedLength(repetition, encoding: message.encodingCharacters) == length, "\(written)")
+        }
+    }
+
+    @Test("A one-character field written with a trailing separator is within its length; two characters are not")
+    func trailingSeparatorWithinLength() throws {
+        let header = "MSH|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.5.1\r"
+        #expect(try lengthIssues(header + "PID|1||X^^^H^MR||Y^Z||19800101|F^\r").filter { $0.location.fieldIndex == 8 }.isEmpty)
+        #expect(try lengthIssues(header + "PID|1||X^^^H^MR||Y^Z||19800101|FF^\r").filter { $0.location.fieldIndex == 8 }.map(\.code)
+                == [.fieldLengthOutOfRange(length: "1", actual: 2)])
+    }
+
     // v2.8.2 section 2.7: "all the characters inside the escape (all between the opening and
     // closing \, not including the \ symbols themselves) count towards the length. This applies
     // to all the escape sequences, including the formatting ones." The pre-v2.7 texts say nothing

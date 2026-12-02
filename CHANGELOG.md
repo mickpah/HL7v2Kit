@@ -11,17 +11,29 @@ The entries are condensed; the git history carries the detail.
 ### Added
 
 - `Path.withWildcards(segment:repetition:)`: a path with every segment occurrence, every
-  repetition or both named, made from its parts and validated as `Path(_:)` validates
-  (`PID[2]-3[1].1` with both is `PID[*]-3[*].1`). (#72)
+  repetition or both named, made from its parts (`PID[2]-3[1].1` with both is
+  `PID[*]-3[*].1`). It refuses the parts `Path(_:)` refuses (an index below 1, a segment alone
+  carrying a field's parts, a subcomponent without a component) and keeps the segment ID as the
+  path holds it. (#72)
 
 ### Changed
 
 - **Trailing component and subcomponent separators are no value**, as HL7 v2 reads them (v2.3
   CH02 2.10, "the two data fields are equivalent"; from v2.5.1, 2.6.1 and 2.6.2).
   `Repetition.stringValue` and `Component.stringValue`, and through them the path subscript,
-  `values(at:)` and the typed accessors, read `F^`, `F^^` and `F&` as `F`, where they gave nil;
-  `^F` stays structured and the HL7 null `""` stays a value. `wireText(at:)` and serialising keep
-  what was written. No validation output moves on the printed examples or the fixtures. (#71)
+  `values(at:)` and the typed accessors, read `F^`, `F^^` and `F&` as `F`, where they gave nil
+  (`values(at:)` gave `[]`); separators alone (`^^`, `&`) read `""`, as an empty field does; `^F`
+  stays structured and the HL7 null `""` stays a value. `wireText(at:)` and serialising keep what
+  was written. The validator reads the same way: OBX-2 written `NM^` names NM for OBX-5's format
+  check, and a DSC-1 or MSH-14 written `X^` marks a fragment. The field and component length
+  checks count no separator before trailing empty parts, so PID-8 written `F^` (LEN 1) is within
+  its length. No finding moves on the printed examples or the fixtures. (#71)
+
+### Fixed
+
+- **The anonymiser fails closed on OBX-5.** An OBX-2 that reads as no type (absent, empty, the
+  HL7 null `""`, or structured, such as `TX^X`) left a populated OBX-5 in clear; it is now
+  redacted as text. Until #71, OBX-2 written `TX^` was among them.
 
 ## [3.45.0]
 

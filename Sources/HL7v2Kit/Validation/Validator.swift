@@ -1318,9 +1318,8 @@ public struct Validator: Sendable {
     /// normalising trailing empty components/subcomponents (`A^B` and
     /// `A^B^^` carry the same value) and dropping empty repetitions.
     /// Returns `nil` when the field is absent or entirely empty.
-    /// `Repetition.stringValue` cannot be used here — it has
-    /// strict-scalar semantics and returns `nil` for multi-component
-    /// values. Repetition-aware since M8-B2: the XCN pair
+    /// `Repetition.stringValue` cannot be used here — it returns `nil`
+    /// when a component after the first holds a value (`A^B`). Repetition-aware since M8-B2: the XCN pair
     /// (ORC-12/OBR-16) repeats, and "both must contain the same value"
     /// covers every repetition. M8-B1/B2.
     private func flattenedField(_ field: Field?, version: Version) -> String? {

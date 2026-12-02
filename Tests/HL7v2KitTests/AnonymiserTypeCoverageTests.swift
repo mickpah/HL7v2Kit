@@ -146,6 +146,20 @@ struct AnonymiserTypeCoverageTests {
         }
     }
 
+    @Test("OBX-5 is redacted when OBX-2 reads as no type (absent, empty, the HL7 null or structured), or as text with a trailing separator", arguments: [true, false])
+    func observationTypeUnreadable(keyed: Bool) throws {
+        for type in ["", "\"\"", "TX^X", "^TX", "TX^", "ST&"] {
+            let wire = Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1\rOBX|1|\(type)|C^Code^L||MKRTEXT\r"
+            let text = try Self.anonymised(wire, keyed: keyed).wireText(at: try Path("OBX-5")) ?? ""
+            #expect(text == "[REDACTED]", "'\(type)' keyed \(keyed): \(text)")
+        }
+        // A number is kept; an OBX-5 left empty stays empty (fail closed adds no value).
+        let number = Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1\rOBX|1|NM|C^Code^L||42\r"
+        #expect(try Self.anonymised(number, keyed: keyed).wireText(at: try Path("OBX-5")) == "42")
+        let empty = Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1\rOBX|1|TX^X|C^Code^L\r"
+        #expect(try Self.anonymised(empty, keyed: keyed).wireText(at: try Path("OBX-5")) ?? "" == "")
+    }
+
     @Test("Fields identifying on some versions and not others are replaced on every version", arguments: [true, false])
     func acrossVersions(keyed: Bool) throws {
         for (version, segment, field) in [(Version.v2_4, "CTD", 7), (.v2_4, "PRA", 6), (.v2_9_1, "RXA", 10), (.v2_9_1, "RXO", 14),

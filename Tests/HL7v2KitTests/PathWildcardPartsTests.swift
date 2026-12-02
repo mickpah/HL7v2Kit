@@ -35,5 +35,16 @@ struct PathWildcardPartsTests {
         #expect(throws: PathError.self) { try Path(segmentID: "OBX", segmentIndex: 3).withWildcards(repetition: true) }
         // A subcomponent without a component, which only the memberwise initialiser builds.
         #expect(throws: PathError.self) { try Path(segmentID: "PID", field: 3, subcomponent: 2).withWildcards(segment: true) }
+        // An index below 1, which the string parser refuses.
+        #expect(throws: PathError.self) { try Path(segmentID: "PID", segmentIndex: 0, field: 3, component: 1).withWildcards(repetition: true) }
+        #expect(throws: PathError.self) { try Path(segmentID: "PID", field: 3, component: 0).withWildcards(segment: true) }
+        #expect(throws: PathError.self) { try Path(segmentID: "PID", field: -1).withWildcards(segment: true) }
+        // A segment alone (field 0) carrying a component: its text would drop the component.
+        #expect(throws: PathError.self) { try Path(segmentID: "PID", field: 0, component: 1).withWildcards(segment: true) }
+    }
+
+    @Test("A held occurrence of 0 is no fault when the segment wildcard replaces it")
+    func replacedIndex() throws {
+        #expect(try Path(segmentID: "PID", segmentIndex: 0, field: 3).withWildcards(segment: true) == Path("PID[*]-3"))
     }
 }

@@ -46,7 +46,7 @@ import Foundation
 ///   death; fields a type rule reaches on some versions only (CTD-7, PRA-6, RXA-10, RXO-14, FT1-2,
 ///   CER-12); birth places, the patient's county and place of worship, an employer (XON), a military
 ///   unit and station and IN1's pre-admission certification, which become `[REDACTED]` whole; PID's
-///   last update facility; free-text OBX-5 and NTE-3; and every field of GSP, GSR and GSC (gender and
+///   last update facility; free-text OBX-5, or an OBX-5 whose OBX-2 reads as no type, and NTE-3; and every field of GSP, GSR and GSC (gender and
 ///   sex) but the set ID, the action code, GSR-8 (the acquisition date) and GSC's context and
 ///   evidence, a coded value there becoming `[REDACTED]` whole, its coding system included.
 ///
