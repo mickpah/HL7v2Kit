@@ -1,5 +1,0 @@
-API breakage: enumelement CharacterEncoding.isoIR87 has been added as a new enum case
-API breakage: enumelement CharacterEncoding.isoIR159 has been added as a new enum case
-API breakage: enumelement CharacterEncoding.jisX0202 has been added as a new enum case
-API breakage: enumelement ParseError.characterSetFault has been added as a new enum case
-API breakage: enumelement IssueCode.characterSetFault has been added as a new enum case
