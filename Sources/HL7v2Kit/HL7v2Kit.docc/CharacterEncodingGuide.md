@@ -101,5 +101,7 @@ A value may switch to the alternate sets MSH-18's later repetitions name, by the
 
 Delimiters are read only in the basic set, so a JIS X 0208 byte equal to `|` stays inside its character, and JIS-Roman's 0x5C and 0x7E read as `¥` and `‾`. ``Message/alternateCharacterSets`` and ``Message/characterSetSwitching`` read MSH-18 and MSH-20 as they stand.
 
+Every parse path reads a switched message: `Parser.parse(_:)` from bytes, and from a String, which is read as the bytes its escapes spell (every scalar below U+0100) or, when already decoded, against the default set and its alternates; ``BatchParser``, each fault on its own message; and ``StreamingBatchParser``, whatever its chunks. ``SourceMap`` ranges are byte-exact, a value's escapes included.
+
 A message that breaks the switching rules (a value left switched at a delimiter, a set MSH-18 does not name, an alternate switched to without MSH-20's scheme, a byte above 0x7F under a 7-bit set, a code the set does not define, the message ending switched) is read as ``CharacterSetFault`` says, and ``Validator`` reports ``IssueCode/characterSetFault(_:)``; under ``ParserOptions/strict`` the parser refuses it with ``ParseError/characterSetFault(_:atByte:)``. A missing return before `^`, `\` or `&`, which are also bytes of JIS X 0208, cannot be seen.
 

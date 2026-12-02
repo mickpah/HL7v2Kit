@@ -211,7 +211,8 @@ extension SourceMap {
     /// test that the two agree.
     init(mapping data: Data, encoding: EncodingCharacters, policy: LineTerminatorPolicy,
          scanBytes: Bool = true) throws(ParseError) {
-        var (text, characterEncoding) = try Parser.decodeWirePayload(data)
+        var switchedWidths: [Int]? = nil
+        var (text, characterEncoding) = try Parser.decodeWirePayload(data) { _ in } widths: { switchedWidths = $0 }
         // A string Foundation bridged would make each `utf16Range` call walk the text.
         text.makeContiguousUTF8()
         // In ASCII text a character is a byte, in a line too: no line holds a "\r\n". With ASCII
@@ -220,7 +221,13 @@ extension SourceMap {
         let ascii = text.utf8.allSatisfy { $0 < 0x80 }
         let delimiters = [encoding.repetitionSeparator, encoding.componentSeparator, encoding.subcomponentSeparator]
             .compactMap(\.asciiValue)
-        let starts = try SourceMap.scalarStarts(of: text, in: data, encoding: characterEncoding)
+        // A switched message's byte widths come from the state machine that read it (#73).
+        let starts: (utf8: [Int], bytes: [Int])?
+        if let switchedWidths {
+            starts = SourceMap.starts(of: text, widths: switchedWidths)
+        } else {
+            starts = try SourceMap.scalarStarts(of: text, in: data, encoding: characterEncoding)
+        }
         // Byte scanning reads a text byte as an input byte, which a multi-byte set or UTF form breaks.
         let bytes = scanBytes && ascii && delimiters.count == 3 && starts == nil ? Array(text.utf8) : nil
         let width: (Substring) -> Int
@@ -280,6 +287,16 @@ extension SourceMap {
     /// as €, one byte; EUC-TW reads 0x80 to 0x9F as one). `nil` for the one-byte sets and UTF-8;
     /// throws ``ParseError/unsupportedCharacterEncoding(declared:)`` rather than give wrong offsets
     /// if the walk cannot follow the input.
+    /// The UTF-8 and byte start of each Unicode scalar of `text`, and the end, from each scalar's byte width (#73).
+    static func starts(of text: String, widths: [Int]) -> (utf8: [Int], bytes: [Int]) {
+        var utf8Starts: [Int] = [0], byteStarts: [Int] = [0]
+        for (scalar, width) in zip(text.unicodeScalars, widths) {
+            utf8Starts.append(utf8Starts[utf8Starts.count - 1] + UTF8.width(scalar))
+            byteStarts.append(byteStarts[byteStarts.count - 1] + width)
+        }
+        return (utf8Starts, byteStarts)
+    }
+
     static func scalarStarts(of text: String, in data: Data, encoding: CharacterEncoding)
         throws(ParseError) -> (utf8: [Int], bytes: [Int])? {
         let mark = CharacterEncoding.wideForm(of: data)?.markLength ?? (data.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0)

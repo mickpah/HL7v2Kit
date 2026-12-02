@@ -24,12 +24,7 @@ extension Message {
     /// Whether `text` can be written in this message's character sets: the default, or for a one-byte or ISO 2022
     /// default, any set MSH-18's repetitions name for switching (#73).
     func canWrite(_ text: String) -> Bool {
-        if characterEncoding.encodes(text) { return true }
-        guard ISO2022.switches(under: characterEncoding) else { return false }
-        let sets = ([characterEncoding] + alternateCharacterSets).flatMap(ISO2022.sets(declaredBy:))
-        return text.unicodeScalars.allSatisfy { scalar in
-            characterEncoding.encodes(String(scalar)) || sets.contains { ISO2022.holds(scalar, in: $0) }
-        }
+        ISO2022.canWrite(text, defaultSet: characterEncoding, alternates: alternateCharacterSets)
     }
 }
 

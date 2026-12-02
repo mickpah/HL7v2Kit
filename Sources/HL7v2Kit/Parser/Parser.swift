@@ -77,7 +77,8 @@ public struct Parser: Sendable {
     /// entry points cannot drift (pinned by the BatchParserTests R5-C3
     /// rows).
     static func decodeWirePayload(_ data: Data, rejectFaults: Bool = false,
-                                  faults: ([(fault: CharacterSetFault, scalar: Int)]) -> Void = { _ in })
+                                  faults: ([(fault: CharacterSetFault, scalar: Int)]) -> Void = { _ in },
+                                  widths: ([Int]) -> Void = { _ in })
         throws(ParseError) -> (decoded: String, characterEncoding: CharacterEncoding) {
         guard !data.isEmpty else { throw ParseError.emptyInput }
         let payload: Data = data.starts(with: [0xEF, 0xBB, 0xBF])
@@ -113,6 +114,7 @@ public struct Parser: Sendable {
         if switched || ISO2022.base(of: characterEncoding) != characterEncoding {
             let reading = try readSwitched(payload, probe: probe, defaultSet: characterEncoding, rejectFaults: rejectFaults)
             faults(reading.faults)
+            widths(reading.widths)
             return (reading.text, characterEncoding)
         }
         // The fit is checked here, not left to Foundation: its `.ascii` decode accepts a byte
@@ -128,7 +130,7 @@ public struct Parser: Sendable {
     /// the sets MSH-18's repetitions name; an escape HL7 does not list, or any under a multi-byte or Unicode default,
     /// is refused by the scheme's name (owner, 2 Dec). Faults are refused under `rejectFaults`, else returned.
     private static func readSwitched(_ payload: Data, probe: String, defaultSet: CharacterEncoding, rejectFaults: Bool)
-        throws(ParseError) -> (text: String, faults: [(fault: CharacterSetFault, scalar: Int)]) {
+        throws(ParseError) -> (text: String, faults: [(fault: CharacterSetFault, scalar: Int)], widths: [Int]) {
         guard ISO2022.switches(under: defaultSet) else {
             throw ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")
         }
@@ -166,7 +168,7 @@ public struct Parser: Sendable {
             let index = (starts.lastIndex { $0 <= item.byte }) ?? 0
             return (item.fault, index)
         }
-        return (reading.text, located)
+        return (reading.text, located, reading.scalarWidths)
     }
 
     /// Where Unicode scalar `index` of a decoded message lies: its segment (by ID and occurrence) and field (#73).
@@ -228,14 +230,30 @@ public struct Parser: Sendable {
     /// `parse(_ data: Data)`. So does text the declared character set cannot
     /// encode (an `é` under `ASCII`, a `€` under `8859/1`), with the declared
     /// set's ``CharacterEncoding/wireValue``: as bytes the same message would
-    /// not decode, and serialised it would be written in UTF-8 (#16).
+    /// not decode, and serialised it would be written in UTF-8 (#16). Text an
+    /// alternate set MSH-18 names can write is accepted, and a String spelling
+    /// ISO 2022 escapes (every scalar below U+0100) is read as the bytes it
+    /// spells, as ``parse(_:)-(Data)`` reads them (#73).
     public func parse(_ raw: String) throws(ParseError) -> Message {
-        guard !CharacterEncoding.holdsISO2022Designation(raw.utf8) else {
-            throw ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")
+        // A String spelling ISO 2022 escapes reads as the bytes it spells, every scalar below 0x100 (owner, 2 Dec).
+        if CharacterEncoding.holdsISO2022Designation(raw.utf8) {
+            guard raw.unicodeScalars.allSatisfy({ $0.value < 0x100 }) else {
+                throw ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")
+            }
+            return try parse(Data(raw.unicodeScalars.map { UInt8($0.value) }))
         }
-        let characterEncoding = try CharacterEncoding.detect(in: raw)
-        guard characterEncoding.encodes(raw) else {
+        var characterEncoding = try CharacterEncoding.detect(in: raw)
+        // Decoded text is read as is, against the default set and the alternates MSH-18 names (#73).
+        let alternates = CharacterEncoding.alternateNames(in: raw).compactMap(CharacterEncoding.from(mshField18:))
+        guard ISO2022.canWrite(raw, defaultSet: characterEncoding, alternates: alternates) else {
             throw ParseError.unsupportedCharacterEncoding(declared: characterEncoding.wireValue)
+        }
+        // Text only an alternate writes, under an unvalued first repetition, is a switched message: ASCII is its
+        // default (2.15.9.18 b; owner, 2 Dec), as on the Data path.
+        if characterEncoding == .utf8, CharacterEncoding.declaredName(in: raw).map(CharacterEncoding.isUnvalued) == true,
+           !alternates.isEmpty, !raw.unicodeScalars.allSatisfy(\.isASCII),
+           ISO2022.canWrite(raw, defaultSet: .ascii, alternates: alternates) {
+            characterEncoding = .ascii
         }
         return try parse(raw, characterEncoding: characterEncoding)
     }

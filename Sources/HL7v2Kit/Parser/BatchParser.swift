@@ -144,8 +144,9 @@ public struct BatchParser: Sendable {
     /// the stream (the first MSH after any FHS / BHS) — all messages
     /// in a single batch file are expected to share the same charset.
     public func parse(_ data: Data) throws(ParseError) -> BatchFile {
-        let (decoded, detected) = try Parser.decodeWirePayload(data)
-        return try parseString(decoded, wide: detected.isWide ? detected : nil)
+        var faults: [(fault: CharacterSetFault, scalar: Int)] = []
+        let (decoded, detected) = try Parser.decodeWirePayload(data, rejectFaults: options.rejectCharacterSetFaults) { faults = $0 }
+        return try parseString(decoded, wide: detected.isWide ? detected : nil, faults: faults)
     }
 
     /// Parse a batch from an already-decoded string.
@@ -156,12 +157,14 @@ public struct BatchParser: Sendable {
     /// `wide`: the UTF-16 or UTF-32 form the bytes were read in, which each message keeps where its
     /// MSH-18 names that form, bare `UNICODE`, or nothing: from text alone it would take big-endian
     /// or UTF-8 (#70).
-    private func parseString(_ raw: String, wide: CharacterEncoding? = nil) throws(ParseError) -> BatchFile {
+    private func parseString(_ raw: String, wide: CharacterEncoding? = nil,
+                             faults: [(fault: CharacterSetFault, scalar: Int)] = []) throws(ParseError) -> BatchFile {
         // The lines as `Parser` ends them under the same policy (#43): `\r\n`, `\n` and `\r`
         // under `.lenient`, `\r` alone under `.strict`.
-        let lines = Parser.lineSlices(of: raw, policy: options.lineTerminator)
-            .filter { !$0.isEmpty }
-            .map(String.init)
+        let slices = Parser.lineSlices(of: raw, policy: options.lineTerminator).filter { !$0.isEmpty }
+        let lines = slices.map(String.init)
+        // Each switching fault a lenient read passed, by line and scalar within it (#73).
+        let faultsByLine = Self.faultsByLine(faults, in: raw, lines: slices)
         guard !lines.isEmpty else { throw ParseError.emptyInput }
         // Under `.strict` a line feed standing as a terminator is rejected as `Parser` rejects
         // it. `Parser` checks each message's lines against the message's own separator; here,
@@ -184,12 +187,24 @@ public struct BatchParser: Sendable {
         var currentBHS: String? = nil
         var currentMessages: [Message] = []
         var currentMessageSegments: [String] = []
+        var currentMessageLines: [Int] = []
         let parser = Parser(options: options)
 
         func closeMessage() throws(ParseError) {
             guard !currentMessageSegments.isEmpty else { return }
             let wire = currentMessageSegments.joined(separator: "\r") + "\r"
             var message = try parser.parse(wire)
+            // A fault's place in the message: the scalars of the lines before its own, each with its `\r`.
+            var before = 0
+            for (line, position) in zip(currentMessageSegments, currentMessageLines) {
+                for (fault, offset) in faultsByLine[position] ?? [] {
+                    message.characterSetFaults.append(CharacterSetFaultRecord(
+                        fault: fault, location: Parser.location(ofScalar: before + offset, in: wire,
+                                                                fieldSeparator: message.encodingCharacters.fieldSeparator)))
+                }
+                before += line.unicodeScalars.count + 1
+            }
+            currentMessageLines.removeAll(keepingCapacity: true)
             if let wide {
                 // Every message of a UTF-16 or UTF-32 batch is in that form, as `Parser.parse(_:)`
                 // would refuse its bytes alone if its MSH-18 named another set.
@@ -262,13 +277,37 @@ public struct BatchParser: Sendable {
             case "MSH":
                 try closeMessage()
                 currentMessageSegments.append(line)
+                currentMessageLines.append(position)
             default:
                 currentMessageSegments.append(line)
+                currentMessageLines.append(position)
             }
         }
         try closeBatch()
 
         return BatchFile(fileHeader: fileHeader, batches: batches, fileTrailer: fileTrailer,
                          envelopeOrderFindings: findings)
+    }
+
+    /// Each fault, keyed by the index (among `lines`, slices of `raw`) of the line holding its scalar, with the
+    /// scalar's offset in that line. A fault on a line terminator goes to the line it ends (#73).
+    static func faultsByLine(_ faults: [(fault: CharacterSetFault, scalar: Int)], in raw: String,
+                             lines: [Substring]) -> [Int: [(CharacterSetFault, Int)]] {
+        guard !faults.isEmpty else { return [:] }
+        var starts: [Int] = []
+        var position = 0
+        var previous = raw.startIndex
+        for line in lines {
+            position += raw.unicodeScalars.distance(from: previous, to: line.startIndex)
+            starts.append(position)
+            previous = line.startIndex
+        }
+        var byLine: [Int: [(CharacterSetFault, Int)]] = [:]
+        for (fault, scalar) in faults {
+            guard let line = starts.lastIndex(where: { $0 <= scalar }) else { continue }
+            let length = lines[line].unicodeScalars.count
+            byLine[line, default: []].append((fault, min(scalar - starts[line], length)))
+        }
+        return byLine
     }
 }

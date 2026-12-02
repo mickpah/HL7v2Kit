@@ -234,7 +234,7 @@ extension CharacterSetTests {
         #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "ISO-2022-JP")) { try Parser().parse(bytes) }
     }
 
-    @Test("ISO 2022 designations: read on the Data path under a one-byte default (an unvalued first repetition is ASCII), refused under UTF-8 and, for now, on the String path")
+    @Test("ISO 2022 designations: read on both parse paths under a one-byte default (an unvalued first repetition is ASCII), refused under UTF-8")
     func iso2022Designations() throws {
         // ESC $ B (JIS X 0208), ESC ( J (JIS-Roman), ESC ( I (katakana; ﾜ is 0x5C).
         let kanji = try #require(String(data: Data([0x1B, 0x24, 0x42, 0x38, 0x21, 0x1B, 0x28, 0x42]), encoding: Self.iso2022JP))
@@ -247,8 +247,9 @@ extension CharacterSetTests {
             }
             let utf8 = Self.wire("UNICODE UTF-8", replacingXWith: bytes)
             #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")) { try Parser().parse(utf8) }
+            // A String spelling the escapes reads as the bytes it spells (owner, 2 Dec).
             let text = String(decoding: Self.wire("ASCII", replacingXWith: bytes), as: UTF8.self)
-            #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")) { try Parser().parse(text) }
+            #expect(try Parser().parse(text)["OBX-5"] == value)
         }
         // An unvalued first repetition is ASCII when the message switches (2.15.9.18 b; owner, 2 Dec), UTF-8 otherwise (#17).
         #expect(try Parser().parse(Self.wire("~ISO IR87", replacingXWith: switches[0].0)).characterEncoding == .ascii)

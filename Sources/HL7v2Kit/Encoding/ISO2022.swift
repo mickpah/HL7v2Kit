@@ -221,6 +221,17 @@ enum ISO2022 {
         }
     }
 
+    /// Whether `text` can be written under `defaultSet`, or for a one-byte or ISO 2022 default, in any set it or
+    /// `alternates` make available for switching.
+    static func canWrite(_ text: String, defaultSet: CharacterEncoding, alternates: [CharacterEncoding]) -> Bool {
+        if defaultSet.encodes(text) { return true }
+        guard switches(under: defaultSet) else { return false }
+        let sets = ([defaultSet] + alternates).flatMap(sets(declaredBy:))
+        return text.unicodeScalars.allSatisfy { scalar in
+            defaultSet.encodes(String(scalar)) || sets.contains { holds(scalar, in: $0) }
+        }
+    }
+
     /// Whether switching is read under `encoding` as MSH-18's first repetition: a one-byte set or an ISO 2022 set.
     static func switches(under encoding: CharacterEncoding) -> Bool {
         encoding == .ascii || encoding == .isoIR87 || encoding == .isoIR159 || encoding == .jisX0202 || !sets(declaredBy: encoding).isEmpty

@@ -15,7 +15,10 @@ The entries are condensed; the git history carries the detail.
   JIS X 0212, JIS-Roman and katakana, and the ISO 8859 parts, under ASCII, an ISO 8859 part, `ISO IR14` or an ISO
   2022 set as MSH-18's first repetition. Delimiters are read only in the basic set, so a JIS X 0208 byte equal to
   `|` stays inside its character. `CharacterEncoding` gains `isoIR87` (`ISO IR87`, v2.3's `JIS X 0208-1990`),
-  `isoIR159` (`ISO IR159`, `JIS X 0212-1990`) and `jisX0202` (v2.3's `JIS X 0202`).
+  `isoIR159` (`ISO IR159`, `JIS X 0212-1990`) and `jisX0202` (v2.3's `JIS X 0202`). Every parse path reads them:
+  `Parser.parse(_:)` from bytes and from a String (one spelling the escapes is read as the bytes it spells; decoded
+  text is checked against the default set and its alternates), `BatchParser`, `StreamingBatchParser`, and source
+  maps, byte-exact over switched values.
 - `Message.alternateCharacterSets` and `Message.characterSetSwitching` (with `CharacterSetSwitching`), read from
   MSH-18 and MSH-20 as they stand.
 - `CharacterSetFault`: a message that breaks the switching rules (a value left switched at a delimiter, a set
