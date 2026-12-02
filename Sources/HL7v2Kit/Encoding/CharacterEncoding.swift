@@ -317,9 +317,18 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         }
     }
 
-    /// The UTF-16 or UTF-32 form of a wire buffer, and the length of its byte-order mark: by the mark,
-    /// or by `MSH`, `FHS` or `BHS` spelt in that form. `nil` for every ASCII-compatible buffer.
-    static func wideForm(of data: Data) -> (encoding: CharacterEncoding, markLength: Int)? {
+    /// The UTF-16 or UTF-32 form of input bytes, and the length in bytes of its byte-order mark (2 or 4, or 0
+    /// where it has none): the code-unit form ``Parser/parse(_:)-(Data)`` and
+    /// ``Parser/messageRanges(inCarried:)`` read it in. Found by the mark, or, without one, by `MSH`, `FHS` or
+    /// `BHS` spelt in that form at the start. `nil` for one-byte input, every ASCII-compatible set and UTF-8
+    /// included (a UTF-8 mark, `EF BB BF`, is not reported).
+    ///
+    /// With ``decode(_:)`` it reads wide input the parser does not (#78): the text of a message that does not
+    /// parse, `encoding.decode(data.dropFirst(markLength))`, without the NUL between letters a one-byte read
+    /// gives; the line a byte offset falls on, by decoding the bytes before it, so a CRLF counts once and a code
+    /// unit holding 0x0D (U+010D) is no line break; and whether the content starts with a message, by its
+    /// decoded start.
+    public static func wideForm(of data: Data) -> (encoding: CharacterEncoding, markLength: Int)? {
         let head = Array(data.prefix(12))
         // UTF-32 little-endian's mark begins as UTF-16 little-endian's does, so it is tried first.
         for (mark, encoding) in [([0xFF, 0xFE, 0x00, 0x00], utf32LittleEndian), ([0x00, 0x00, 0xFE, 0xFF], utf32BigEndian),

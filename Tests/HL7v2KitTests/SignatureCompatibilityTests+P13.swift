@@ -12,4 +12,10 @@ extension SignatureCompatibilityTests {
             = Segment.wireText(field:repetition:encoding:trailingEmptyParts:)
         _ = read
     }
+
+    @Test("#78: CharacterEncoding.wideForm(of:) keeps its signature")
+    func wideFormSignature() {
+        let read: (Data) -> (encoding: CharacterEncoding, markLength: Int)? = CharacterEncoding.wideForm(of:)
+        _ = read
+    }
 }

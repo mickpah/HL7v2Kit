@@ -54,7 +54,7 @@ The snippet shows the steps; the parser itself converts ISO-8859-1 without `Stri
 
 ``Parser/parse(_:)-(Data)`` uses this internally:
 
-1. UTF-16 or UTF-32, whose header is not ASCII bytes, are found first: by a byte-order mark, or by `MSH`, `FHS` or `BHS` spelt in that form. MSH-18 must then name that form, `UNICODE`, or nothing. ``StreamingBatchParser``, which splits on single bytes, refuses them.
+1. UTF-16 or UTF-32, whose header is not ASCII bytes, are found first: by a byte-order mark, or by `MSH`, `FHS` or `BHS` spelt in that form. MSH-18 must then name that form, `UNICODE`, or nothing. ``StreamingBatchParser``, which splits on single bytes, refuses them. ``CharacterEncoding/wideForm(of:)`` gives the form and the mark's length, so input the parser refuses can still be read as text with ``CharacterEncoding/decode(_:)``.
 2. Otherwise, ISO-8859-1 probe-decode the bytes and look up MSH-18 via ``CharacterEncoding/detect(in:)``.
 3. Re-decode the original bytes with the chosen charset.
 4. Parse the resulting String. Decoding comes first, as the print requires ("character position, not byte offset"), so a multi-byte trail byte equal to a delimiter byte (Big5's 0x5C) stays inside its character.

@@ -14,6 +14,11 @@ The entries are condensed; the git history carries the detail.
   segment in hand, with `.omitted` what `Message.wireText(at:trailingEmptyParts: .omitted)` gives for the same place
   (`F^` and `^F^` give `F` and `^F`), with `.kept` what `wireText(field:repetition:encoding:)` gives; no scan of a
   message per read.
+- **`CharacterEncoding.wideForm(of:)` is public** (#78): the UTF-16 or UTF-32 form of input bytes and the length of
+  its byte-order mark, as `parse(_:)` and `messageRanges(inCarried:)` read it; `nil` for one-byte input. With
+  `decode(_:)` a caller reads wide input that does not parse without NULs between the letters, finds the line of a
+  byte offset (a CRLF once, a code unit holding 0x0D no break), and tells content that starts with a message from
+  content with text before it.
 - **`anyInGroup(<ID>).<fieldref>` in the condition language** (#76): every segment of that ID in the group occurrence
   the rule's segment stands in, its nested groups included. The v2.8.2 OBR-32 and OBR-35 prohibitions read it outside
   an MDM, so in an EHC_E13 REQUEST with several RESPONSE groups a TXA-22 or TXA-11 valued in any of them flags the OBR
