@@ -19,6 +19,7 @@ extension Validator {
         let encoding = message.characterEncoding
         guard encoding != .utf8 else { return }
         var occurrenceBySegmentID: [String: Int] = [:]
+        var needsAlternate = false
         for segment in message.segments {
             let occurrence = (occurrenceBySegmentID[segment.segmentID] ?? 0) + 1
             occurrenceBySegmentID[segment.segmentID] = occurrence
@@ -27,7 +28,10 @@ extension Validator {
                 let fits = field.repetitions.allSatisfy { repetition in
                     repetition.components.allSatisfy { component in
                         component.subcomponents.allSatisfy {
-                            message.canWrite(EscapeSequences.wireForm(of: $0, encoding: message.encodingCharacters))
+                            let wire = EscapeSequences.wireForm(of: $0, encoding: message.encodingCharacters)
+                            guard message.canWrite(wire) else { return false }
+                            if !needsAlternate, !encoding.encodes(wire) { needsAlternate = true }
+                            return true
                         }
                     }
                 }
@@ -41,6 +45,14 @@ extension Validator {
                     message: "\(location.pathDescription) holds a character the message's character set (\(encoding.wireValue)) cannot encode; serialize() would write the whole message as UTF-8."
                 ))
             }
+        }
+        // #73: a value only an alternate set writes, while switching is not declared (a message built in code; a parsed
+        // one carries the fault from its parse).
+        if needsAlternate, ISO2022.base(of: encoding) == encoding, message.characterSetSwitching != .iso2022,
+           !message.characterSetFaults.contains(where: { $0.fault == .undeclaredScheme }) {
+            let location = IssueLocation(segmentID: "MSH", segmentIndex: 1, fieldIndex: 20)
+            issues.append(ValidationIssue(severity: .error, code: .characterSetFault(.undeclaredScheme), location: location,
+                                          message: "\(location.pathDescription): \(Self.describe(.undeclaredScheme))"))
         }
     }
 

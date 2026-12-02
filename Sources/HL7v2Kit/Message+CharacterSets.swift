@@ -26,6 +26,15 @@ extension Message {
     func canWrite(_ text: String) -> Bool {
         ISO2022.canWrite(text, defaultSet: characterEncoding, alternates: alternateCharacterSets)
     }
+
+    /// ``canWrite(_:)``, counting the alternates only when switching is declared: the default is itself an ISO 2022 set,
+    /// or MSH-20 names the scheme. What an edit may leave in the message (#73).
+    func canWriteDeclared(_ text: String, defaultSet: CharacterEncoding? = nil, alternates: [CharacterEncoding]? = nil,
+                          switching: CharacterSetSwitching?? = nil) -> Bool {
+        let defaultSet = defaultSet ?? characterEncoding
+        let declared = ISO2022.base(of: defaultSet) != defaultSet || (switching ?? characterSetSwitching) == .iso2022
+        return ISO2022.canWrite(text, defaultSet: defaultSet, alternates: declared ? alternates ?? alternateCharacterSets : [])
+    }
 }
 
 /// A character-set switching fault a lenient parse read past, where it lies.

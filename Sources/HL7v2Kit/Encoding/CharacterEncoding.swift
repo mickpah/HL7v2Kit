@@ -154,6 +154,7 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     /// when it holds a character the set cannot write (see ``encodes(_:)``). ISO 8859-1 writes
     /// each character up to U+00FF as the byte of its value, by hand, as ``decode(_:)`` reads it.
     public func encode(_ text: String) -> Data? {
+        if ISO2022.base(of: self) != self { return ISO2022.encode(text, defaultSet: self, alternates: []) }
         if self == .isoIR14 {
             var bytes: [UInt8] = []
             for scalar in text.unicodeScalars {

@@ -32,9 +32,10 @@ public enum MessageEditError: Error, Equatable, Sendable {
     /// not be serialised in it.
     case unsupportedCharacterEncoding(declared: String)
     /// The edit would put a character into the message that its character set cannot encode:
-    /// the new value, or, for an MSH-18 edit, a value already in the message. Serialising it
-    /// would re-encode the whole message. The value is not named, so the error carries no
-    /// message content.
+    /// the new value, or, for an MSH-18 or MSH-20 edit, a value already in the message. Serialising it
+    /// would re-encode the whole message. The alternate sets MSH-18 names count when switching is
+    /// declared (an ISO 2022 first repetition, or MSH-20 naming `ISO 2022-1994`; #73). The value is
+    /// not named, so the error carries no message content.
     case characterNotEncodable(CharacterEncoding)
 }
 
@@ -76,6 +77,8 @@ extension Message {
     /// - The segment occurrence must exist. A wildcard path is refused, and so are fields 1
     ///   and 2 of MSH, BHS and FHS, which hold the delimiters. An edit may create nodes up to
     ///   index 9,999; an existing node at any index stays writable.
+    /// - A value an alternate set writes is taken when switching is declared (#73), and an edit to
+    ///   MSH-18 or MSH-20 that would leave a value no declared set can write is refused.
     /// - An edit to MSH-12 or MSH-18 of the message header re-reads `version` or
     ///   `characterEncoding`, as the parser does with default options (a version override, or a stricter parser's
     ///   refusal, is not applied); an unknown character set is refused.
@@ -83,7 +86,7 @@ extension Message {
     /// - Throws: ``MessageEditError``; the message is then unchanged.
     public mutating func set(_ value: String, at path: Path) throws(MessageEditError) {
         let index = try editTarget(path)
-        guard characterEncoding.encodes(value) else {
+        guard canWriteDeclared(value) else {
             throw MessageEditError.characterNotEncodable(characterEncoding)
         }
         var fields = segments[index].fields
@@ -110,7 +113,7 @@ extension Message {
         guard let position = path.repetition, path.component == nil else {
             throw MessageEditError.notARepetition(path)
         }
-        guard characterEncoding.encodes(value) else {
+        guard canWriteDeclared(value) else {
             throw MessageEditError.characterNotEncodable(characterEncoding)
         }
         var fields = segments[index].fields
@@ -153,7 +156,13 @@ extension Message {
         let id = segments[index].segmentID
         let header = index == 0 && id == "MSH"
         var encoding = characterEncoding
-        if header && field == 18 {
+        // The alternates and the scheme the edit leaves, which every value must still be written in (#73).
+        let alternates = header && field == 18
+            ? fields[18].repetitions.dropFirst().compactMap { $0.stringValue.flatMap(CharacterEncoding.from(mshField18:)) }
+            : alternateCharacterSets
+        let switching = header && field == 20 ? fields[20].stringValue.flatMap(CharacterSetSwitching.init(mshField20:))
+                                              : characterSetSwitching
+        if header && (field == 18 || field == 20) {
             // The parser reads MSH-18's first repetition as raw text, so the editor does too:
             // later repetitions are kept, and a structured value the parser would reject is
             // refused here (#15).
@@ -164,7 +173,14 @@ extension Message {
                 // UNICODE or nothing, read as the bytes show (#70).
                 encoding = characterEncoding
             } else if CharacterEncoding.isUnvalued(declared) {
+                // Unvalued with alternates, in a message holding text only they write, is ASCII (2.15.9.18 b; #73).
                 encoding = .utf8
+                let values = segments.flatMap(\.fields).flatMap(\.repetitions).flatMap(\.components).flatMap(\.subcomponents)
+                    .map { EscapeSequences.wireForm(of: $0, encoding: encodingCharacters) }
+                if !alternates.isEmpty, values.contains(where: { !$0.unicodeScalars.allSatisfy(\.isASCII) }),
+                   values.allSatisfy({ ISO2022.canWrite($0, defaultSet: .ascii, alternates: alternates) }) {
+                    encoding = .ascii
+                }
             } else if let known = CharacterEncoding.from(mshField18: declared) {
                 encoding = known
             } else {
@@ -176,7 +192,8 @@ extension Message {
                         for component in repetition.components {
                             // The check reads the text the serialiser will write (#13).
                             for subcomponent in component.subcomponents
-                            where !encoding.encodes(EscapeSequences.wireForm(of: subcomponent, encoding: encodingCharacters)) {
+                            where !canWriteDeclared(EscapeSequences.wireForm(of: subcomponent, encoding: encodingCharacters),
+                                                    defaultSet: encoding, alternates: alternates, switching: .some(switching)) {
                                 throw MessageEditError.characterNotEncodable(encoding)
                             }
                         }

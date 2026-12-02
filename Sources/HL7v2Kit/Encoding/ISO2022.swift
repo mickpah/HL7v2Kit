@@ -221,6 +221,71 @@ enum ISO2022 {
         }
     }
 
+    /// `text` written under `defaultSet` with the ISO 2022 escapes (#73): what the default writes as it is, anything else
+    /// in the first set, in MSH-18's order, that holds it, switched to by its escape; back to the default before every
+    /// character the default writes (so before every delimiter) and at the end, G1 by its own designation (`ESC - A`
+    /// for an 8859/1 default, which any ISO 2022 reader takes) and G0 by `ESC ( B`. `nil` when a character no set
+    /// writes.
+    static func encode(_ text: String, defaultSet: CharacterEncoding, alternates: [CharacterEncoding]) -> Data? {
+        let base = base(of: defaultSet)
+        let defaultG1 = upperHalf(of: base)
+        let sets = ([defaultSet] + alternates).flatMap(sets(declaredBy:))
+        var out: [UInt8] = []
+        var g0 = ISO2022Set.ascii
+        var g1 = defaultG1
+        func backToDefault() {
+            if g1 != defaultG1, case .latin(let part)? = defaultG1, let final = latinFinal[part] {
+                out += [escape, 0x2D, final]
+                g1 = defaultG1
+            }
+            if g0 != .ascii || g1 != defaultG1 {
+                out += [escape, 0x28, 0x42]
+                g0 = .ascii
+                g1 = defaultG1
+            }
+        }
+        func designate(_ set: ISO2022Set, _ bytes: [UInt8], g1Set: Bool = false) {
+            if g1Set ? g1 != set : g0 != set { out += [escape] + bytes }
+            if g1Set { g1 = set } else { g0 = set }
+        }
+        for scalar in text.unicodeScalars {
+            if scalar.isASCII {
+                backToDefault()
+                out.append(UInt8(scalar.value))
+                continue
+            }
+            if base != .ascii, let byte = base.encode(String(scalar)), byte.count == 1 {
+                backToDefault()
+                out += byte
+                continue
+            }
+            guard let set = sets.first(where: { $0 != .ascii && holds(scalar, in: $0) }) else { return nil }
+            switch set {
+            case .ascii:
+                return nil
+            case .jisRoman:
+                designate(.jisRoman, [0x28, 0x4A])
+                out.append(scalar == "\u{A5}" ? 0x5C : 0x7E)
+            case .katakana:
+                designate(.katakana, [0x28, 0x49])
+                out.append(UInt8(scalar.value - 0xFF61 + 0x21))
+            case .jisX0208, .jisX0212:
+                guard let code = (set == .jisX0208 ? jisX0208Codes : jisX0212Codes)[scalar] else { return nil }
+                designate(set, set == .jisX0208 ? [0x24, 0x42] : [0x24, 0x28, 0x44])
+                out += [UInt8(code >> 8), UInt8(code & 0xFF)]
+            case .latin(let part):
+                guard let final = latinFinal[part], let index = latinUpperHalves[part]?.firstIndex(of: scalar) else { return nil }
+                designate(set, [0x2D, final], g1Set: true)
+                out.append(UInt8(0x80 + index))
+            }
+        }
+        backToDefault()
+        return Data(out)
+    }
+
+    // Each listed ISO 8859 part's G1 final byte.
+    static let latinFinal: [CharacterEncoding: UInt8] = Dictionary(uniqueKeysWithValues: ISO2022Set.latinParts.map { ($1, $0) })
+
     /// Whether `text` can be written under `defaultSet`, or for a one-byte or ISO 2022 default, in any set it or
     /// `alternates` make available for switching.
     static func canWrite(_ text: String, defaultSet: CharacterEncoding, alternates: [CharacterEncoding]) -> Bool {

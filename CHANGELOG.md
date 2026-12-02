@@ -18,7 +18,13 @@ The entries are condensed; the git history carries the detail.
   `isoIR159` (`ISO IR159`, `JIS X 0212-1990`) and `jisX0202` (v2.3's `JIS X 0202`). Every parse path reads them:
   `Parser.parse(_:)` from bytes and from a String (one spelling the escapes is read as the bytes it spells; decoded
   text is checked against the default set and its alternates), `BatchParser`, `StreamingBatchParser`, and source
-  maps, byte-exact over switched values.
+  maps, byte-exact over switched values. `serialize()` writes them back with the escapes, in one canonical form
+  (byte for byte for a message written that way; the Round-Trip Guarantee article lists the rest), and
+  `CharacterEncoding.encode(_:)` writes the three new sets, JIS X 0212 included.
+- Edits keep a switched message writable: `set(_:at:)` and `insertRepetition(_:at:)` take a value an alternate writes
+  only when switching is declared, and an MSH-18 or MSH-20 edit that would strand a value is refused
+  (`MessageEditError.characterNotEncodable`). A message built in code that needs an alternate without MSH-20's scheme
+  draws `IssueCode.characterSetFault(.undeclaredScheme)` at MSH-20.
 - `Message.alternateCharacterSets` and `Message.characterSetSwitching` (with `CharacterSetSwitching`), read from
   MSH-18 and MSH-20 as they stand.
 - `CharacterSetFault`: a message that breaks the switching rules (a value left switched at a delimiter, a set
