@@ -78,6 +78,20 @@ extension Parser {
         }
     }
 
+    /// Whether the Data path would read HL7's switching escapes in `raw`: they are there, MSH-20 names `2.3` or the version
+    /// is v2.3, and the default switches. Otherwise they are text, and the String is read as text (#73).
+    static func readsHL7Switches(_ raw: String) -> Bool {
+        guard ISO2022.holdsHL7Switch(raw) else { return false }
+        guard CharacterEncoding.declaresVersion23(in: raw)
+            || CharacterEncoding.msh20(in: raw).flatMap(CharacterSetSwitching.init(mshField20:)) == .hl7Escapes else { return false }
+        guard var encoding = try? CharacterEncoding.detect(in: raw) else { return false }
+        if encoding == .utf8, CharacterEncoding.declaredName(in: raw).map(CharacterEncoding.isUnvalued) == true,
+           CharacterEncoding.alternateNames(in: raw).contains(where: { !CharacterEncoding.isUnvalued($0) }) {
+            encoding = .ascii
+        }
+        return ISO2022.switches(under: encoding)
+    }
+
     /// Where Unicode scalar `index` of a decoded message lies: its segment (by ID and occurrence) and field (#73).
     static func location(ofScalar index: Int, in text: String, fieldSeparator: Character) -> IssueLocation {
         locations(ofScalars: [index], in: text, fieldSeparator: fieldSeparator)[0]

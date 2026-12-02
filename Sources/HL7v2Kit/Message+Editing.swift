@@ -209,6 +209,7 @@ extension Message {
                 }
             }
         }
+        let previous = segments[index].field(field)
         segments[index] = SegmentRegistry.hydrate(UnknownSegment(segmentID: id, fields: fields))
         characterEncoding = encoding
         version = newVersion
@@ -221,9 +222,12 @@ extension Message {
             }
         }
         // An unvalued first repetition with alternates follows the content, as the parser reads the bytes written (#73).
-        if !characterEncoding.isWide, let msh = segments.first, msh.segmentID == "MSH",
-           CharacterEncoding.isUnvalued(msh.field(18)?.repetitions.first?.stringValue ?? ""), !alternateCharacterSets.isEmpty {
-            characterEncoding = unvaluedDefault(alternates: alternateCharacterSets)
+        // Only an edit that adds or removes text outside ASCII can change it, so the scan runs only then.
+        let nonASCII = { (field: Field?) in
+            field?.repetitions.contains { $0.components.contains { $0.subcomponents.contains { !$0.value.unicodeScalars.allSatisfy(\.isASCII) } } } ?? false
+        }
+        if header && field == 18 || nonASCII(fields[field]) || nonASCII(previous) {
+            followUnvaluedDefault()
         }
     }
 

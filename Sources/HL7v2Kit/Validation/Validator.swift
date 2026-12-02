@@ -2991,12 +2991,16 @@ extension Message {
     /// validator does (#65); segments are shared, not copied.
     func declaring(_ version: Version) -> Message {
         guard version != self.version else { return self }
-        return Message(
+        var copy = Message(
             version: version,
             encodingCharacters: encodingCharacters,
             segments: segments,
             characterEncoding: characterEncoding,
             locale: locale
         )
+        // The switching faults a lenient parse read past, and the scheme it saw, go with it (#73).
+        copy.characterSetFaults = characterSetFaults
+        copy.switchingRead = switchingRead
+        return copy
     }
 }

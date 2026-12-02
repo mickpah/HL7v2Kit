@@ -32,6 +32,16 @@ extension Message {
         return switching ? .ascii : .utf8
     }
 
+    /// Re-reads an unvalued MSH-18 first repetition with alternates from the content, as the parser reads the bytes
+    /// written (#73): after an edit, an anonymisation or an acknowledgement.
+    mutating func followUnvaluedDefault() {
+        guard !characterEncoding.isWide, let msh = segments.first, msh.segmentID == "MSH",
+              CharacterEncoding.isUnvalued(msh.field(18)?.repetitions.first?.stringValue ?? "") else { return }
+        let alternates = alternateCharacterSets
+        guard !alternates.isEmpty else { return }
+        characterEncoding = unvaluedDefault(alternates: alternates)
+    }
+
     /// Whether switching to an alternate is declared: MSH-20 names a scheme, the default is itself an ISO 2022 set, or
     /// the version is v2.3, which has no MSH-20 (#73).
     var switchingDeclared: Bool {

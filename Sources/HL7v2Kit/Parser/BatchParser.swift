@@ -147,7 +147,8 @@ public struct BatchParser: Sendable {
     /// escapes, or a first message naming an ISO 2022 set) is read message
     /// by message instead, each under its own MSH-18, MSH-20 and MSH-12, as
     /// ``Parser/parse(_:)-(Data)`` reads it alone; a switching fault in an
-    /// envelope line is not kept (#73).
+    /// envelope line is not kept, and a strict error's byte offset counts
+    /// from after a byte-order mark, as the parser's does (#73).
     public func parse(_ data: Data) throws(ParseError) -> BatchFile {
         // A file that switches character sets is read message by message, each under its own MSH-18, MSH-20 and
         // MSH-12, as `Parser.parse(_:)` reads it alone (#73).

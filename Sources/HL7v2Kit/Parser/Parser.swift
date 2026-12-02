@@ -104,7 +104,15 @@ public struct Parser: Sendable {
         if hl7Candidate, !hl7Scheme {
             probe = escapes ? ISO2022.probe(payload, hl7: false) : CharacterEncoding.iso8859_1.decode(payload) ?? ""
         }
-        var characterEncoding = try CharacterEncoding.detect(in: probe)
+        var characterEncoding: CharacterEncoding
+        do {
+            characterEncoding = try CharacterEncoding.detect(in: probe)
+        } catch {
+            // Read with HL7's escapes, the header may not parse: read it again with them as text.
+            guard hl7Candidate, hl7Scheme else { throw error }
+            probe = escapes ? ISO2022.probe(payload, hl7: false) : CharacterEncoding.iso8859_1.decode(payload) ?? ""
+            characterEncoding = try CharacterEncoding.detect(in: probe)
+        }
         // A switched payload whose repeating MSH-18 leaves the first element unvalued (`~ISO IR87`) takes ASCII as its
         // default (v2.5.1 section 2.15.9.18 b; owner, 2 Dec); any other unvalued MSH-18 reads as UTF-8 (#17).
         if escapes || hl7Candidate && hl7Scheme, characterEncoding == .utf8,
@@ -112,8 +120,17 @@ public struct Parser: Sendable {
            CharacterEncoding.alternateNames(in: probe).contains(where: { !CharacterEncoding.isUnvalued($0) }) {
             characterEncoding = .ascii
         }
-        // HL7's escapes are read only under a default that switches; elsewhere they stay text, as before 3.47.
+        // HL7's escapes are read only under a default that switches; elsewhere they stay text, as before 3.47, and MSH-18
+        // is read again with them as text (one spelt in the header cannot move it).
         let hl7 = hl7Candidate && hl7Scheme && ISO2022.switches(under: characterEncoding)
+        if hl7Candidate, hl7Scheme, !hl7 {
+            probe = escapes ? ISO2022.probe(payload, hl7: false) : CharacterEncoding.iso8859_1.decode(payload) ?? ""
+            characterEncoding = try CharacterEncoding.detect(in: probe)
+            if escapes, characterEncoding == .utf8, CharacterEncoding.declaredName(in: probe).map(CharacterEncoding.isUnvalued) == true,
+               CharacterEncoding.alternateNames(in: probe).contains(where: { !CharacterEncoding.isUnvalued($0) }) {
+                characterEncoding = .ascii
+            }
+        }
         let switched = escapes || hl7
         // UTF-16 or UTF-32 declared, but the header is ASCII bytes: the bytes are not in that form.
         guard !characterEncoding.isWide else {
@@ -176,7 +193,7 @@ public struct Parser: Sendable {
         // A String spelling ISO 2022 or HL7's switching escapes reads as the bytes it spells, every scalar below 0x100
         // (owner, 2 Dec), the Data path deciding what they mean; ISO 2022's beside characters above U+00FF spell none.
         let escapes = CharacterEncoding.holdsISO2022Designation(raw.utf8)
-        if escapes || ISO2022.holdsHL7Switch(raw), raw.unicodeScalars.allSatisfy({ $0.value < 0x100 }) {
+        if escapes || Self.readsHL7Switches(raw), raw.unicodeScalars.allSatisfy({ $0.value < 0x100 }) {
             return try parse(Data(raw.unicodeScalars.map { UInt8($0.value) }))
         }
         guard !escapes else { throw ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994") }
@@ -197,7 +214,9 @@ public struct Parser: Sendable {
         if options.rejectCharacterSetFaults, !alternates.isEmpty, ISO2022.base(of: characterEncoding) == characterEncoding,
            CharacterEncoding.msh20(in: raw).flatMap(CharacterSetSwitching.init(mshField20:)) == nil,
            !CharacterEncoding.declaresVersion23(in: raw),
-           let index = raw.unicodeScalars.firstIndex(where: { !characterEncoding.encodes(String($0)) }) {
+           let index = raw.unicodeScalars.firstIndex(where: { scalar in
+               !characterEncoding.encodes(String(scalar)) && ISO2022.canWrite(String(scalar), defaultSet: .ascii, alternates: alternates)
+           }) {
             throw ParseError.characterSetFault(.undeclaredScheme, atByte: String(raw.unicodeScalars[..<index]).utf8.count)
         }
         return try parse(raw, characterEncoding: characterEncoding)

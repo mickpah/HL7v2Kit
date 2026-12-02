@@ -147,7 +147,11 @@ public extension MessageBuilder {
         }
         builder.appendSegment(id: "MSH", fields: fields)
         builder.appendSegment(id: "MSA", fields: [.scalar(code.rawValue), controlID])
-        return try builder.build()
+        var acknowledgment = try builder.build()
+        // Written in the scheme the original was read in (v2.3 has no MSH-20 to copy), its default following (#73).
+        acknowledgment.switchingRead = original.switchingRead
+        acknowledgment.followUnvaluedDefault()
+        return acknowledgment
     }
 }
 

@@ -62,11 +62,12 @@ extension Message {
     /// out at every level (#74): `^F^` and `A&B&^C` give `^F` and `A&B^C`, the text HL7 v2 reads them as ("components
     /// that are not present at the end of a field need not be represented by component separators ... the two data
     /// fields are equivalent", v2.3 CH02 2.10). Escapes stay as written, so an escaped separator (`F\S\`) is kept, the
-    /// HL7 null `""` is a value, and repetitions stay as written (`F~` keeps its repetition). A subcomponent, MSH-1 and
-    /// MSH-2 read as ``wireText(at:)`` reads them. Compare two places' text this way to tell whether they hold the
-    /// same value. `nil` where ``wireText(at:)`` gives `nil`.
+    /// HL7 null `""` is a value, and repetitions stay as written (`F~` keeps its repetition). A component or
+    /// subcomponent that only the omitted parts held reads `nil`, as it would were they not written (`PID-8.2` of `F^`,
+    /// as of `F`); MSH-1 and MSH-2 read as ``wireText(at:)`` reads them. Compare two places' text this way to tell
+    /// whether they hold the same value.
     public func wireText(at path: Path, trailingEmptyParts: TrailingEmptyParts) -> String? {
-        guard trailingEmptyParts == .omitted, path.subcomponent == nil else { return wireText(at: path) }
+        guard trailingEmptyParts == .omitted else { return wireText(at: path) }
         guard !path.repetitionWildcard, let segment = segment(at: path), let field = segment.field(path.field) else { return nil }
         if path.field <= 2, Parser.isSeparatorSegment(segment.segmentID) { return wireText(at: path) }
         let encoding = encodingCharacters
@@ -78,9 +79,13 @@ extension Message {
         }
         let repetitionIndex = path.repetition ?? 1
         guard repetitionIndex >= 1, repetitionIndex <= field.repetitions.count else { return nil }
-        let components = field.repetitions[repetitionIndex - 1].components
+        // A component or subcomponent only the omitted parts held reads nil, as it would were they not written.
+        let components = Self.omittingTrailingEmptyParts(field.repetitions[repetitionIndex - 1]).components
         guard componentIndex >= 1, componentIndex <= components.count else { return nil }
-        return Serializer.serializeComponent(Self.omittingTrailingEmptyParts(components[componentIndex - 1]), encoding: encoding)
+        let component = components[componentIndex - 1]
+        guard let subcomponentIndex = path.subcomponent else { return Serializer.serializeComponent(component, encoding: encoding) }
+        guard subcomponentIndex >= 1, subcomponentIndex <= component.subcomponents.count else { return nil }
+        return EscapeSequences.wireForm(of: component.subcomponents[subcomponentIndex - 1], encoding: encoding)
     }
 
     // A repetition without its trailing empty components, each without its trailing empty subcomponents.

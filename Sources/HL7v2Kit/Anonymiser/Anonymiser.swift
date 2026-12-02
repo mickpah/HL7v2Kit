@@ -179,6 +179,9 @@ public struct Anonymiser: Sendable {
                              locale: message.locale)
         result.trailingSegmentTerminator = message.trailingSegmentTerminator
         result.segmentTerminators = message.segmentTerminators
+        // Written back in the scheme the message was read in, its default following what is left (#73).
+        result.switchingRead = message.switchingRead
+        result.followUnvaluedDefault()
         return result
     }
 }

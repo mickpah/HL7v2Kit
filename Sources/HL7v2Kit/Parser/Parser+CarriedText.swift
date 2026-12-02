@@ -195,7 +195,8 @@ extension Parser {
         let body = Data(data.dropFirst(mark))
         let unit = encoding == .utf16BigEndian || encoding == .utf16LittleEndian ? 2 : 4
         guard let text = encoding.decode(Data(body.prefix(body.count - body.count % unit))) else { return [] }
-        var byteAt: [Int] = [mark]
+        // Indices of `data` itself, as the one-byte path gives them, for a slice too.
+        var byteAt: [Int] = [data.startIndex + mark]
         byteAt.reserveCapacity(text.utf8.count + 1)
         for scalar in text.unicodeScalars {
             let width = unit == 4 ? 4 : scalar.value > 0xFFFF ? 4 : 2
