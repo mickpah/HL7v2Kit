@@ -8,6 +8,13 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Changed
+
+- **The HL7 null in conditions, read** (#76): `populated` and `empty` keep `""` populated on every version, as CH02B's
+  presence rule says ("A required element can have a null value, since this still clearly means there is a data value
+  encoded"); the Validation article's Blocking entry closes, with the reading of the 733 condition sentences on v2.6
+  to v2.9.1 cited. No output changes.
+
 ## [3.47.0]
 
 ### Added
