@@ -2688,7 +2688,8 @@ public struct Validator: Sendable {
     /// 4. **Position atom** — `previousSegment(<ID>).<fieldref>` or
     ///    `associatedSegment(<ID>).<fieldref>`; `anySegment(<ID>).<fieldref>`
     ///    reads every segment of the ID in the message, true when one
-    ///    satisfies the predicate (P09, #69).
+    ///    satisfies the predicate (P09, #69); `anyInGroup(<ID>).<fieldref>`
+    ///    every one in the segment's own group occurrence (#76).
     /// 5. **Any-repetition atom** — `anyRepeat(<fieldref>)` applies the
     ///    predicate to every repetition of the field with ∃-semantics
     ///    (M6-B-1; repeating fields like PRD-1 need more than the
@@ -2770,6 +2771,16 @@ public struct Validator: Sendable {
                                                          subcomponentIndex: path.subcomponent), version: message.version)
             })
 
+        case .value(.anyInGroup(let id, let path), let predicate):
+            // #76: every segment of that ID in the segment's own group occurrence, nested groups included.
+            return ConditionTruth.any(message.groupOccurrence(around: segmentIndex)
+                .filter { message.segments[$0].segmentID == id }.map {
+                    applyPredicate(predicate, to: readField(message.segments[$0], fieldIndex: path.field,
+                                                             componentIndex: path.component,
+                                                             subcomponentIndex: path.subcomponent),
+                                   version: message.version)
+                })
+
         case .value(let referent, let predicate):
             guard let resolved = resolveReferent(
                 referent,
@@ -2842,7 +2853,7 @@ public struct Validator: Sendable {
             guard let target = message.associatedSegment(id, fromIndex: segmentIndex) else { return nil }
             return readField(target, fieldIndex: path.field,
                              componentIndex: path.component, subcomponentIndex: path.subcomponent)
-        case .anySegment:
+        case .anySegment, .anyInGroup:
             return nil  // one value per segment: evaluated in `evaluateAtom`
 
         case .field(let path):

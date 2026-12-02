@@ -8,6 +8,14 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- **`anyInGroup(<ID>).<fieldref>` in the condition language** (#76): every segment of that ID in the group occurrence
+  the rule's segment stands in, its nested groups included. The v2.8.2 OBR-32 and OBR-35 prohibitions read it outside
+  an MDM, so in an EHC_E13 REQUEST with several RESPONSE groups a TXA-22 or TXA-11 valued in any of them flags the OBR
+  field (a warning), where only the first response's TXA was read. The validation digest over the spec examples and
+  fixtures is unchanged.
+
 ### Changed
 
 - **The HL7 null in conditions, read** (#76): `populated` and `empty` keep `""` populated on every version, as CH02B's

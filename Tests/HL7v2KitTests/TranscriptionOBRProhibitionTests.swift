@@ -75,6 +75,42 @@ struct TranscriptionOBRProhibitionTests {
         }
     }
 
+    /// A v2.8.2 EHC_E13 with a REQUEST per entry: its OBR's fields, and a RESPONSE per TXA field list. With
+    /// `deviate`, an AL1 the structure has no place for, so the message has no group spans.
+    static func ehc(_ requests: [(obr: [Int: String], txas: [[Int: String]])], deviate: Bool) throws -> Message {
+        var lines = ["MSH|^~\\&|HIS|FAC|PAYER|FAC|20240101120000||EHC^E13^EHC_E13|M1|P|2.8.2",
+                     "MSA|AA|1", "RFI|20240101", "IVC|1^A|2^B", "PSS|1^A", "PSG|1^A"] + (deviate ? ["AL1|1||A^Allergy^L"] : [])
+        for (n, request) in requests.enumerated() {
+            lines.append(fields("OBR", request.obr.merging([1: "\(n + 1)", 4: "C^Code^L"]) { a, _ in a }))
+            for txa in request.txas {
+                lines += ["OBX|1|TX|1^Note||text", fields("TXA", txa.merging([1: "1", 2: "CN", 3: "TX"]) { a, _ in a })]
+            }
+        }
+        return try Parser().parse(lines.joined(separator: "\r") + "\r")
+    }
+
+    @Test("EHC_E13: an OBR reads the TXA of every RESPONSE in its REQUEST, and no other REQUEST's (#76)",
+          arguments: [false, true])
+    func everyResponse(deviate: Bool) throws {
+        func flagged(_ requests: [(obr: [Int: String], txas: [[Int: String]])]) throws -> [String] {
+            let message = try Self.ehc(requests, deviate: deviate)
+            let spans: Bool = { if case .spans = Validator().scoped(message).groupScoping { return true }; return false }()
+            #expect(spans == !deviate, "deviate \(deviate)")
+            return Validator().validate(message).issues
+                .filter { $0.code == .conditionalFieldProhibited && $0.location.segmentID == "OBR" }
+                .map(\.location.pathDescription).sorted()
+        }
+        let obr = [32: "1^DOE", 35: "1^DOE"]
+        let txa = [11: "1^DOE^J", 22: Self.person]
+        // Several responses, the fields valued in the second only.
+        #expect(try flagged([(obr, [[:], txa, [:]])]) == ["OBR[1]-32", "OBR[1]-35"], "deviate \(deviate)")
+        // One response.
+        #expect(try flagged([(obr, [txa])]) == ["OBR[1]-32", "OBR[1]-35"], "deviate \(deviate)")
+        // The second request's document is not the first request's.
+        #expect(try flagged([(obr, [[:], [:]]), ([:], [[:], txa])]).isEmpty, "deviate \(deviate)")
+        #expect(try flagged([([:], [[:], txa]), (obr, [[:], [:]])]).isEmpty, "deviate \(deviate)")
+    }
+
     @Test("Nothing when the TXA field is empty, or on v2.7.1")
     func notProhibited() throws {
         #expect(try Self.prohibited(obr: [32: "1^DOE", 35: "1^DOE"], txa: [:]).isEmpty)
@@ -84,9 +120,9 @@ struct TranscriptionOBRProhibitionTests {
     @Test("The two rules are v2.8.2 data")
     func coverage() {
         #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(32)?.prohibitedWhen
-                == "messageCode = MDM AND anySegment(TXA).TXA-22 populated OR messageCode != MDM AND messageCode != OMQ AND TXA-22 populated")
+                == "messageCode = MDM AND anySegment(TXA).TXA-22 populated OR messageCode != MDM AND messageCode != OMQ AND anyInGroup(TXA).TXA-22 populated")
         #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(35)?.prohibitedWhen
-                == "messageCode = MDM AND anySegment(TXA).TXA-11 populated OR messageCode != MDM AND messageCode != OMQ AND TXA-11 populated")
+                == "messageCode = MDM AND anySegment(TXA).TXA-11 populated OR messageCode != MDM AND messageCode != OMQ AND anyInGroup(TXA).TXA-11 populated")
         #expect(SegmentGrammarTable.v2_8_2["OBR"]?.field(32)?.prohibitedSeverity == .warning)
         #expect(SegmentGrammarTable.v2_7_1["OBR"]?.field(32)?.prohibitedWhen == nil)
     }

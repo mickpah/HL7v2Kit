@@ -166,6 +166,9 @@ struct ConditionParseValidityTests {
         "anySegment(ORC).OBR-2 populated",
         "previousSegment(OBR).ORC-4 populated",
         "associatedSegment(ORC).OBR-1 = NW",
+        // `anyInGroup(<ID>).<fieldref>` takes the same shape (#76).
+        "anyInGroup(X).TXA-22 populated",
+        "anyInGroup(TXA).OBR-32 populated",
     ])
     func malformedConditionsReportErrors(condition: String) {
         #expect(!Validator.conditionParseErrors(condition).isEmpty)
@@ -192,6 +195,7 @@ struct ConditionParseValidityTests {
         "nextSegmentID(PR|ZXYZ) = TQ1",
         "associatedSegment(ZXYZ).ZXYZ-1 = NW",
         "anySegment(ORC).ORC-2 populated OR anySegment(OBR).OBR-2 populated",
+        "anyInGroup(TXA).TXA-22 populated",
         "auPathologySender populated AND OBR-25 = F OR auNASHTransport populated",
     ])
     func wellFormedConditionsParse(condition: String) {

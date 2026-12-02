@@ -113,6 +113,12 @@ struct GroupSpanIndex: Sendable {
         return []
     }
 
+    /// The whole occurrence, nested groups included, of the segment at `anchor`'s scope (the message when
+    /// it has none): the group `anyInGroup` reads (#76). The scope's lifting reads cardinality only.
+    func occurrence(around anchor: Int) -> [Int] {
+        region(scope(of: anchor, ScopeLookup(anchor: "", peer: ""))) { _ in false }
+    }
+
     /// The `head`-headed group of the segment at `anchor`, for the group-scope
     /// cardinality rules counting `counted` (`.obrObxGroup`: head OBR): from the
     /// anchor's scope (the same lifting as a peer lookup, for (`counted`,

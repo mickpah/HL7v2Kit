@@ -259,6 +259,15 @@ public struct Message: Sendable, Equatable, Hashable {
         return range.first { $0 != fromIndex && segments[$0].segmentID == id }
     }
 
+    /// The message indices of the group occurrence the segment at `index` stands in, its nested groups
+    /// included (`anyInGroup`, #76): with group spans, the segment's scope
+    /// (`GroupSpanIndex.occurrence(around:)`); otherwise the group `orcGroupRange(around:)` walks, as
+    /// `associatedSegment(_:fromIndex:)` reads it. Callers guarantee `index` is in bounds.
+    func groupOccurrence(around index: Int) -> [Int] {
+        if case .spans(let spans) = groupScoping { return spans.occurrence(around: index) }
+        return Array(orcGroupRange(around: index))
+    }
+
     /// The order group range around `index`: a group opens at an ORC and, when
     /// `walkReadsOwnOrders` is set, at an OBR when its group already holds one,
     /// as `{[ORC] OBR ...}` defines (#68); before the first, the degenerate

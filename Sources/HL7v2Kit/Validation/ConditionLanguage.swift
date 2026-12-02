@@ -39,6 +39,10 @@ enum ConditionReferent: Equatable, Sendable {
     /// `anySegment(<ID>).<fieldref>`: every segment of that ID in the message, the atom true when one
     /// satisfies the predicate (P09, #69: TXA-14's "If ... ORC-2 or OBR-2 is valued", any order).
     case anySegment(String, Path)
+    /// `anyInGroup(<ID>).<fieldref>`: every segment of that ID in the group occurrence the rule's segment
+    /// stands in, its nested groups included; the atom true when one satisfies the predicate (#76: v2.8.2
+    /// OBR-32 reads the TXA of every RESPONSE in its EHC_E13 REQUEST).
+    case anyInGroup(String, Path)
     /// `<segmentID>-<field>[.<component>[.<subcomponent>]]`.
     case field(Path)
 }
@@ -172,6 +176,9 @@ enum ConditionLanguage {
         }
         if let (id, path) = positionForm(referent, function: "anySegment") {
             return .anySegment(id, path)
+        }
+        if let (id, path) = positionForm(referent, function: "anyInGroup") {
+            return .anyInGroup(id, path)
         }
         return fieldRef(referent).map(ConditionReferent.field)
     }
