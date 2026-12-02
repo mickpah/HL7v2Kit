@@ -22,10 +22,18 @@ extension ISO2022 {
 
     /// Whether `bytes` hold one of HL7's switching escapes (`\M2442\` and kin) with `escape`.
     static func holdsHL7Switch(_ data: Data, escape: UInt8) -> Bool {
-        // Most payloads hold no `\C` or `\M` at all: two scans answer without copying.
-        guard data.firstRange(of: Data([escape, 0x4D])) != nil || data.firstRange(of: Data([escape, 0x43])) != nil else {
+        // Most payloads hold no `\C` or `\M` at all: one memchr walk over the escape characters answers without copying.
+        let candidate = data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Bool in
+            guard let base = raw.baseAddress else { return false }
+            var offset = 0
+            while offset < raw.count, let hit = memchr(base + offset, Int32(escape), raw.count - offset) {
+                let at = base.distance(to: UnsafeRawPointer(hit))
+                if at + 1 < raw.count, raw[at + 1] == 0x4D || raw[at + 1] == 0x43 { return true }
+                offset = at + 1
+            }
             return false
         }
+        guard candidate else { return false }
         // Escapes pair up: the escape character that closes another escape opens none (`\E\M2442\E\` is text), and
         // an escape runs no further than a delimiter (MSH-2's own escape character closes nothing).
         let bytes = [UInt8](data)

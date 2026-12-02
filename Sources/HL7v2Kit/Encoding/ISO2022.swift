@@ -108,7 +108,9 @@ enum ISO2022 {
         // A return to the basic set (both graphic sets at their defaults) counts on the scalar before it.
         func settle(_ length: Int) {
             if g0 == .ascii, g1 == defaultG1, !reading.scalarWidths.isEmpty {
-                reading.scalarWidths[reading.scalarWidths.count - 1] += length
+                // Escapes waiting since the last character (a G1 return before a G0 one) go with this return.
+                reading.scalarWidths[reading.scalarWidths.count - 1] += length + pending
+                pending = 0
             } else {
                 pending += length
             }
@@ -176,6 +178,10 @@ enum ISO2022 {
                         let code = UInt16(byte) << 8 | UInt16(bytes[i + 1])
                         if let scalar = (g0 == .jisX0208 ? jisX0208 : jisX0212)[code] {
                             emit(scalar, width: 2)
+                        } else if g0 == .jisX0208, let scalar = jisX0208Vendor[code] {
+                            // A vendor row (owner, 2 Dec): read as the platform reads it, still a fault.
+                            fault(.undefinedPair, at: i)
+                            emit(scalar, width: 2)
                         } else {
                             fault(.undefinedPair, at: i)
                             emit("\u{FFFD}", width: 2)
@@ -215,10 +221,8 @@ enum ISO2022 {
 
     /// A view of a wire payload for finding MSH-18 and MSH-20: switched runs read as their characters, so a JIS X 0208
     /// byte equal to a delimiter stays inside its value; every other byte read as Latin-1, as before (#73).
-    static func probe(_ data: Data) -> String {
-        let escape = headerEscape(data)
-        return read(data, defaultSet: .iso8859_1, delimiters: headerDelimiters(data),
-                    hl7Escape: holdsHL7Switch(data, escape: escape) ? escape : nil).text
+    static func probe(_ data: Data, hl7: Bool) -> String {
+        read(data, defaultSet: .iso8859_1, delimiters: headerDelimiters(data), hl7Escape: hl7 ? headerEscape(data) : nil).text
     }
 
     /// The field separator and the component, repetition and subcomponent separators of the first header (`MSH`,
@@ -276,6 +280,9 @@ enum ISO2022 {
     static let jisX0212Rows: Set<UInt8> = Set([0x22, 0x26, 0x27, 0x29, 0x2A, 0x2B]).union(0x30...0x6D)
 
     static let jisX0208 = table(designation: [escape, 0x24, 0x42], rows: jisX0208Rows)
+    // The vendor rows the platform reads in a JIS X 0208 run: NEC's row 13 and IBM's rows 89 to 91. IBM's row 92 leads
+    // with `|`, which ends a run (owner, 2 Dec).
+    static let jisX0208Vendor = table(designation: [escape, 0x24, 0x42], rows: [0x2D, 0x79, 0x7A, 0x7B])
     static let jisX0212 = table(designation: [escape, 0x24, 0x28, 0x44], rows: jisX0212Rows)
 
     // Every defined code of a two-byte set, read once through the platform's ISO-2022-JP-1 decoder.
@@ -286,8 +293,12 @@ enum ISO2022 {
         for row in rows.sorted() {
             for cell in UInt8(0x21)...0x7E {
                 let bytes = designation + [row, cell, escape, 0x28, 0x42]
-                if let text = String(data: Data(bytes), encoding: jp1), text.unicodeScalars.count == 1 {
-                    table[UInt16(row) << 8 | UInt16(cell)] = text.unicodeScalars.first
+                if let text = String(data: Data(bytes), encoding: jp1), text.unicodeScalars.count == 1,
+                   var scalar = text.unicodeScalars.first {
+                    // A code the platform maps to ASCII (JIS X 0212's tilde) reads as its full-width form, so a
+                    // two-byte set never yields a delimiter.
+                    if (0x21...0x7E).contains(scalar.value) { scalar = Unicode.Scalar(0xFF01 + scalar.value - 0x21)! }
+                    table[UInt16(row) << 8 | UInt16(cell)] = scalar
                 }
             }
         }

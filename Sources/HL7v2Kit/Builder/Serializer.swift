@@ -39,15 +39,17 @@ enum Serializer {
         } else {
             body = lines.joined(separator: "\r") + (message.trailingSegmentTerminator ? "\r" : "")
         }
-        if let bytes = message.characterEncoding.encode(body) { return bytes }
-        // A switched message is written with the ISO 2022 escapes, in the sets MSH-18 names (#73).
-        let hl7 = message.characterSetSwitching == .hl7Escapes ? message.encodingCharacters.escapeCharacter : nil
-        if ISO2022.switches(under: message.characterEncoding),
-           let bytes = ISO2022.encode(body, defaultSet: message.characterEncoding, alternates: message.alternateCharacterSets,
-                                      hl7Escape: hl7) {
-            return bytes
+        // A switched message (alternates declared, or an ISO 2022 default) is written with the escapes, in the sets
+        // MSH-18 names; a character no declared set writes becomes `?`, the rest keeping its bytes (#73; owner, 2 Dec).
+        let encoding = message.characterEncoding
+        if ISO2022.switches(under: encoding), ISO2022.base(of: encoding) != encoding || !message.alternateCharacterSets.isEmpty {
+            let hl7 = message.characterSetSwitching == .hl7Escapes ? message.encodingCharacters.escapeCharacter : nil
+            if let bytes = ISO2022.encode(body, defaultSet: encoding, alternates: message.alternateCharacterSets,
+                                          hl7Escape: hl7, lenient: true) {
+                return bytes
+            }
         }
-        return Data(body.utf8)
+        return encoding.encode(body) ?? Data(body.utf8)
     }
 
     // Internal: `Segment.wireText(encoding:)` writes one line with it (#62), passing `msh2` when

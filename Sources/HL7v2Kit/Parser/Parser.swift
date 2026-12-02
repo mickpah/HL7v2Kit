@@ -51,10 +51,8 @@ public struct Parser: Sendable {
         let payload = try Parser.readWirePayload(data, rejectFaults: options.rejectCharacterSetFaults)
         var message = try parse(payload.decoded, characterEncoding: payload.characterEncoding)
         if !payload.faults.isEmpty {
-            message.characterSetFaults = payload.faults.map {
-                CharacterSetFaultRecord(fault: $0.fault, location: Parser.location(ofScalar: $0.scalar, in: payload.decoded,
-                                                                                   fieldSeparator: message.encodingCharacters.fieldSeparator))
-            }
+            message.characterSetFaults = Parser.records(payload.faults, in: payload.decoded,
+                                                        fieldSeparator: message.encodingCharacters.fieldSeparator)
         }
         return message
     }
@@ -100,19 +98,28 @@ public struct Parser: Sendable {
         let escapes = CharacterEncoding.holdsISO2022Designation(payload)
         let escapeByte = ISO2022.headerEscape(payload)
         let hl7Candidate = ISO2022.holdsHL7Switch(payload, escape: escapeByte)
-        let probe = escapes || hl7Candidate ? ISO2022.probe(payload) : CharacterEncoding.iso8859_1.decode(payload) ?? ""
-        // HL7's own switching escapes are read under MSH-20 `2.3`, or on v2.3, which has no MSH-20 (#73).
-        let version23 = CharacterEncoding.declaresVersion23(in: probe)
-        let hl7 = hl7Candidate
+        var probe = escapes || hl7Candidate ? ISO2022.probe(payload, hl7: hl7Candidate)
+                                            : CharacterEncoding.iso8859_1.decode(payload) ?? ""
+        // HL7's own switching escapes are read under MSH-20 `2.3`, or on v2.3, which has no MSH-20 (#73). Otherwise they
+        // are text, and MSH-18 is read again with them as text, so one spelt in MSH-3 cannot move it.
+        // Read only for a candidate: two MSH reads per message would slow a stream of small ones.
+        let version23 = (escapes || hl7Candidate) && CharacterEncoding.declaresVersion23(in: probe)
+        let hl7Scheme = hl7Candidate
             && (version23 || CharacterEncoding.msh20(in: probe).flatMap(CharacterSetSwitching.init(mshField20:)) == .hl7Escapes)
-        let switched = escapes || hl7
+        if hl7Candidate, !hl7Scheme {
+            probe = escapes ? ISO2022.probe(payload, hl7: false) : CharacterEncoding.iso8859_1.decode(payload) ?? ""
+        }
         var characterEncoding = try CharacterEncoding.detect(in: probe)
         // A switched payload whose repeating MSH-18 leaves the first element unvalued (`~ISO IR87`) takes ASCII as its
         // default (v2.5.1 section 2.15.9.18 b; owner, 2 Dec); any other unvalued MSH-18 reads as UTF-8 (#17).
-        if switched, characterEncoding == .utf8, CharacterEncoding.declaredName(in: probe).map(CharacterEncoding.isUnvalued) == true,
+        if escapes || hl7Candidate && hl7Scheme, characterEncoding == .utf8,
+           CharacterEncoding.declaredName(in: probe).map(CharacterEncoding.isUnvalued) == true,
            CharacterEncoding.alternateNames(in: probe).contains(where: { !CharacterEncoding.isUnvalued($0) }) {
             characterEncoding = .ascii
         }
+        // HL7's escapes are read only under a default that switches; elsewhere they stay text, as before 3.47.
+        let hl7 = hl7Candidate && hl7Scheme && ISO2022.switches(under: characterEncoding)
+        let switched = escapes || hl7
         // UTF-16 or UTF-32 declared, but the header is ASCII bytes: the bytes are not in that form.
         guard !characterEncoding.isWide else {
             throw ParseError.unsupportedCharacterEncoding(declared: characterEncoding.wireValue)

@@ -31,6 +31,10 @@ The entries are condensed; the git history carries the detail.
   only when switching is declared, and an MSH-18 or MSH-20 edit that would strand a value is refused
   (`MessageEditError.characterNotEncodable`). A message built in code that needs an alternate without MSH-20's scheme
   draws `IssueCode.characterSetFault(.undeclaredScheme)` at MSH-20.
+- Vendor rows (NEC's row 13, IBM's rows 89 to 91, as Windows-encoded ISO-2022-JP writes them) read as their
+  characters with an `undefinedCode` fault and are written back under their codes; a switched message writes `?` for
+  any other character no declared set writes, the rest keeping its bytes (an unswitched message keeps the UTF-8
+  fallback). Faults are reported once per kind and field.
 - `Message.alternateCharacterSets` and `Message.characterSetSwitching` (with `CharacterSetSwitching`), read from
   MSH-18 and MSH-20 as they stand.
 - `CharacterSetFault`: a message that breaks the switching rules (a value left switched at a delimiter, a set

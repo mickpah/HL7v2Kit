@@ -121,7 +121,7 @@ struct ISO2022ReadingTests {
     func probe() {
         let kanji = Self.toKanji + [0x30, 0x7C] + Self.toASCII
         let wire = Self.ascii("MSH|^~\\&|") + kanji + Self.ascii("|B|C|D|20260101||ADT^A01|1|P|2.5.1|||||AU|8859/1~ISO IR87|ISO 2022-1994\r")
-        #expect(CharacterEncoding.declaredName(in: ISO2022.probe(Data(wire))) == "8859/1")
+        #expect(CharacterEncoding.declaredName(in: ISO2022.probe(Data(wire), hl7: false)) == "8859/1")
         // The Latin-1 view it replaces reads the field after MSH-18.
         #expect(CharacterEncoding.declaredName(in: String(data: Data(wire), encoding: .isoLatin1)!) != "8859/1")
     }

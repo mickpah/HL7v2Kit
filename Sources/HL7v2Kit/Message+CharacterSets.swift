@@ -44,7 +44,7 @@ extension Message {
 }
 
 /// A character-set switching fault a lenient parse read past, where it lies.
-struct CharacterSetFaultRecord: Sendable, Equatable {
+struct CharacterSetFaultRecord: Sendable, Hashable {
     let fault: CharacterSetFault
     let location: IssueLocation
 }

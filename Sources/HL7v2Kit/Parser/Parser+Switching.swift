@@ -41,25 +41,56 @@ extension Parser {
         if rejectFaults, let first = found.first {
             throw ParseError.characterSetFault(first.fault, atByte: first.byte)
         }
-        // The scalar each fault's byte lies in (the last scalar for one past the end).
-        var starts: [Int] = []
-        var offset = 0
-        for width in reading.scalarWidths { starts.append(offset); offset += width }
-        let located = found.map { item -> (fault: CharacterSetFault, scalar: Int) in
-            let index = (starts.lastIndex { $0 <= item.byte }) ?? 0
-            return (item.fault, index)
+        // The scalar each fault's byte lies in (the last scalar for one past the end), in one walk: the faults are sorted.
+        var located: [(fault: CharacterSetFault, scalar: Int)] = []
+        located.reserveCapacity(found.count)
+        var scalar = 0
+        var start = 0
+        for item in found {
+            while scalar + 1 < reading.scalarWidths.count, start + reading.scalarWidths[scalar] <= item.byte {
+                start += reading.scalarWidths[scalar]
+                scalar += 1
+            }
+            located.append((item.fault, scalar))
         }
         return (reading.text, located, reading.scalarWidths)
     }
 
+    /// Each fault where it lies, once per fault and field: `faults` sorted by scalar, located in one walk (#73).
+    static func records(_ faults: [(fault: CharacterSetFault, scalar: Int)], in text: String,
+                        fieldSeparator: Character) -> [CharacterSetFaultRecord] {
+        let locations = Self.locations(ofScalars: faults.map(\.scalar), in: text, fieldSeparator: fieldSeparator)
+        var seen = Set<CharacterSetFaultRecord>()
+        return zip(faults, locations).compactMap { item, location in
+            let record = CharacterSetFaultRecord(fault: item.fault, location: location)
+            return seen.insert(record).inserted ? record : nil
+        }
+    }
+
     /// Where Unicode scalar `index` of a decoded message lies: its segment (by ID and occurrence) and field (#73).
     static func location(ofScalar index: Int, in text: String, fieldSeparator: Character) -> IssueLocation {
+        locations(ofScalars: [index], in: text, fieldSeparator: fieldSeparator)[0]
+    }
+
+    /// ``location(ofScalar:in:fieldSeparator:)`` for each of `indices` (sorted), in one walk of the text.
+    static func locations(ofScalars indices: [Int], in text: String, fieldSeparator: Character) -> [IssueLocation] {
         let separator = fieldSeparator.unicodeScalars.first ?? "|"
         var occurrences: [String: Int] = [:]
         var id = ""          // the current line's segment ID so far
         var separators = 0   // field separators met on the current line
+        var result: [IssueLocation] = []
+        result.reserveCapacity(indices.count)
+        func here() -> IssueLocation {
+            let occurrence = (occurrences[id] ?? 0) + (separators == 0 ? 1 : 0)
+            guard separators > 0 else { return IssueLocation(segmentID: id, segmentIndex: max(occurrence, 1)) }
+            // MSH-1 is the separator itself, so MSH's field after the first separator is MSH-2.
+            return IssueLocation(segmentID: id, segmentIndex: max(occurrence, 1),
+                                 fieldIndex: isSeparatorSegment(id) ? separators + 1 : separators)
+        }
+        var next = 0
         for (position, scalar) in text.unicodeScalars.enumerated() {
-            if position == index { break }
+            while next < indices.count, indices[next] == position { result.append(here()); next += 1 }
+            if next == indices.count { break }
             if scalar == "\r" || scalar == "\n" {
                 id = ""
                 separators = 0
@@ -70,11 +101,7 @@ extension Parser {
                 id.unicodeScalars.append(scalar)
             }
         }
-        if separators == 0 { occurrences[id, default: 0] += 1 }
-        let occurrence = occurrences[id] ?? 1
-        guard separators > 0 else { return IssueLocation(segmentID: id, segmentIndex: occurrence) }
-        // MSH-1 is the separator itself, so MSH's field after the first separator is MSH-2.
-        return IssueLocation(segmentID: id, segmentIndex: occurrence,
-                             fieldIndex: isSeparatorSegment(id) ? separators + 1 : separators)
+        while next < indices.count { result.append(here()); next += 1 }
+        return result
     }
 }

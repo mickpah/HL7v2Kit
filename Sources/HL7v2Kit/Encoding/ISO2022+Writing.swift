@@ -10,8 +10,11 @@ extension ISO2022 {
     /// character the default writes (so before every delimiter) and at the end, G1 by its own designation (`ESC - A`
     /// for an 8859/1 default, which any ISO 2022 reader takes) and G0 by `ESC ( B`. With `hl7Escape`, each designation
     /// is written as HL7's escape instead (`\M2442\`, `\C2842\`; MSH-20 `2.3`). `nil` when a character no set writes.
+    /// `lenient` (the serialiser's, for a switched message; owner, 2 Dec) writes a vendor-row character a lenient read
+    /// kept under its vendor code when JIS X 0208 is declared, and `?` for any other character no declared set writes,
+    /// so the rest keeps its bytes.
     static func encode(_ text: String, defaultSet: CharacterEncoding, alternates: [CharacterEncoding],
-                       hl7Escape: Character? = nil) -> Data? {
+                       hl7Escape: Character? = nil, lenient: Bool = false) -> Data? {
         let base = base(of: defaultSet)
         let defaultG1 = upperHalf(of: base)
         let sets = ([defaultSet] + alternates).flatMap(sets(declaredBy:))
@@ -45,12 +48,22 @@ extension ISO2022 {
                 out.append(UInt8(scalar.value))
                 continue
             }
-            if base != .ascii, let byte = base.encode(String(scalar)), byte.count == 1 {
+            if let byte = defaultByte(scalar, base) {
                 backToDefault()
-                out += byte
+                out.append(byte)
                 continue
             }
-            guard let set = sets.first(where: { $0 != .ascii && holds(scalar, in: $0) }) else { return nil }
+            guard let set = sets.first(where: { $0 != .ascii && holds(scalar, in: $0) }) else {
+                guard lenient else { return nil }
+                if sets.contains(.jisX0208), let code = jisX0208VendorCodes[scalar] {
+                    designate(.jisX0208, [0x24, 0x42])
+                    out += [UInt8(code >> 8), UInt8(code & 0xFF)]
+                } else {
+                    backToDefault()
+                    out.append(0x3F)
+                }
+                continue
+            }
             switch set {
             case .ascii:
                 return nil
@@ -65,14 +78,30 @@ extension ISO2022 {
                 designate(set, set == .jisX0208 ? [0x24, 0x42] : [0x24, 0x28, 0x44])
                 out += [UInt8(code >> 8), UInt8(code & 0xFF)]
             case .latin(let part):
-                guard let final = latinFinal[part], let index = latinUpperHalves[part]?.firstIndex(of: scalar) else { return nil }
+                guard let final = latinFinal[part], let byte = latinCodes[part]?[scalar] else { return nil }
                 designate(set, [0x2D, final], g1Set: true)
-                out.append(UInt8(0x80 + index))
+                out.append(byte)
             }
         }
         backToDefault()
         return Data(out)
     }
+
+    // The byte a one-byte default writes `scalar` as, above 0x7F: its 8859 upper half, or ISO IR14's katakana.
+    static func defaultByte(_ scalar: Unicode.Scalar, _ base: CharacterEncoding) -> UInt8? {
+        if base == .isoIR14 { return (0xFF61...0xFF9F).contains(scalar.value) ? UInt8(scalar.value - 0xFF61 + 0xA1) : nil }
+        return latinCodes[base]?[scalar]
+    }
+
+    // Each listed ISO 8859 part's upper half by character, for writing.
+    static let latinCodes: [CharacterEncoding: [Unicode.Scalar: UInt8]] = latinUpperHalves.mapValues { half in
+        var codes: [Unicode.Scalar: UInt8] = [:]
+        for (index, scalar) in half.enumerated() { if let scalar { codes[scalar] = UInt8(0x80 + index) } }
+        return codes
+    }
+
+    // The vendor rows' codes by character, for writing back what a lenient read kept (owner, 2 Dec).
+    static let jisX0208VendorCodes = reverse(jisX0208Vendor)
 
     // Each listed ISO 8859 part's G1 final byte.
     static let latinFinal: [CharacterEncoding: UInt8] = Dictionary(uniqueKeysWithValues: ISO2022Set.latinParts.map { ($1, $0) })
@@ -96,7 +125,7 @@ extension ISO2022 {
         case .katakana: return (0xFF61...0xFF9F).contains(scalar.value)
         case .jisX0208: return jisX0208Codes[scalar] != nil
         case .jisX0212: return jisX0212Codes[scalar] != nil
-        case .latin(let part): return scalar.isASCII || latinUpperHalves[part]?.contains(scalar) == true
+        case .latin(let part): return scalar.isASCII || latinCodes[part]?[scalar] != nil
         }
     }
 

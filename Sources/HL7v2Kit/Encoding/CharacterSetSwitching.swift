@@ -43,7 +43,9 @@ public enum CharacterSetFault: Sendable, Equatable, Hashable {
     /// one byte set"). The switch ends there and the byte is read in the basic set. A missing return before a
     /// delimiter that is also a byte of the switched set (`^`, `\`, `&` inside JIS X 0208) cannot be seen.
     case notReturned
-    /// A two-byte code its set does not define, read as U+FFFD (a vendor extension row among them).
+    /// A two-byte code its set does not define. A vendor row the platform reads (NEC's row 13, IBM's rows 89 to 91, as
+    /// Windows-encoded ISO-2022-JP writes them) is read as its character and written back under its code; any other
+    /// code is read as U+FFFD.
     case undefinedCode
     /// A switch to a set no MSH-18 repetition names.
     case undeclaredSet

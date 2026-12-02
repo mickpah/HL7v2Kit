@@ -118,7 +118,7 @@ extension Validator {
     static func describe(_ fault: CharacterSetFault) -> String {
         switch fault {
         case .notReturned: return "a value did not return to the basic character set before a delimiter (Table 0356); read as returned there"
-        case .undefinedCode: return "a two-byte code its character set does not define; read as U+FFFD"
+        case .undefinedCode: return "a two-byte code its character set does not define; a vendor row read as the platform reads it, any other as U+FFFD"
         case .undeclaredSet: return "a switch to a character set no MSH-18 repetition names"
         case .undeclaredScheme: return "a switch to an alternate character set while MSH-20 does not name ISO 2022-1994 (v2.5.1 section 2.15.9.20)"
         case .eightBitByte: return "a byte above 0x7F that no declared character set reads; read as U+FFFD"
