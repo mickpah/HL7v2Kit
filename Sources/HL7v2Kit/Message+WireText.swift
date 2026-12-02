@@ -72,10 +72,7 @@ extension Message {
         if path.field <= 2, Parser.isSeparatorSegment(segment.segmentID) { return wireText(at: path) }
         let encoding = encodingCharacters
         guard let componentIndex = path.component else {
-            let repetitions = field.repetitions.map(Self.omittingTrailingEmptyParts)
-            guard let index = path.repetition else { return Serializer.serializeField(Field(repetitions: repetitions), encoding: encoding) }
-            guard index >= 1, index <= repetitions.count else { return nil }
-            return Serializer.serializeRepetition(repetitions[index - 1], encoding: encoding)
+            return segment.wireText(field: path.field, repetition: path.repetition, encoding: encoding, trailingEmptyParts: .omitted)
         }
         let repetitionIndex = path.repetition ?? 1
         guard repetitionIndex >= 1, repetitionIndex <= field.repetitions.count else { return nil }

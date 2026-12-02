@@ -10,6 +10,10 @@ The entries are condensed; the git history carries the detail.
 
 ### Added
 
+- **`Segment.wireText(field:repetition:encoding:trailingEmptyParts:)`** (#79): a field's or repetition's text from a
+  segment in hand, with `.omitted` what `Message.wireText(at:trailingEmptyParts: .omitted)` gives for the same place
+  (`F^` and `^F^` give `F` and `^F`), with `.kept` what `wireText(field:repetition:encoding:)` gives; no scan of a
+  message per read.
 - **`anyInGroup(<ID>).<fieldref>` in the condition language** (#76): every segment of that ID in the group occurrence
   the rule's segment stands in, its nested groups included. The v2.8.2 OBR-32 and OBR-35 prohibitions read it outside
   an MDM, so in an EHC_E13 REQUEST with several RESPONSE groups a TXA-22 or TXA-11 valued in any of them flags the OBR

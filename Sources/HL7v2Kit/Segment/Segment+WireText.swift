@@ -39,6 +39,22 @@ extension Segment {
         return Serializer.serializeRepetition(field.repetitions[repetition - 1], encoding: encoding)
     }
 
+    /// The text ``wireText(field:repetition:encoding:)`` gives, or with its trailing empty components and
+    /// subcomponents left out at every level: what ``Message/wireText(at:trailingEmptyParts:)`` gives for the same
+    /// place, with no scan of a message (#79). With `.omitted`, `F^` and `^F^` give `F` and `^F`; escapes and
+    /// repetitions stay as written, and MSH-1 and MSH-2 (BHS, FHS) read as with `.kept`.
+    public func wireText(field index: Int, repetition: Int? = nil, encoding: EncodingCharacters,
+                         trailingEmptyParts: TrailingEmptyParts) -> String? {
+        guard trailingEmptyParts == .omitted, !(index <= 2 && Parser.isSeparatorSegment(segmentID)),
+              let field = self.field(index) else {
+            return wireText(field: index, repetition: repetition, encoding: encoding)
+        }
+        let repetitions = field.repetitions.map(Message.omittingTrailingEmptyParts)
+        guard let repetition else { return Serializer.serializeField(Field(repetitions: repetitions), encoding: encoding) }
+        guard repetition >= 1, repetition <= repetitions.count else { return nil }
+        return Serializer.serializeRepetition(repetitions[repetition - 1], encoding: encoding)
+    }
+
     // MSH-2 under `encoding`: as read while it is the encoding's four characters, alone or with a
     // truncation character after them (v2.7), else the four. A shorter one would declare fewer
     // delimiters than the line is written in, and the parser rejects it.
