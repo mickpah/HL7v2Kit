@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.47.0]
+
 ### Added
 
 - `Message.wireText(at:trailingEmptyParts:)` with `TrailingEmptyParts` (`.kept`, `.omitted`): a place's text with its
