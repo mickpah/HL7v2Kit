@@ -312,7 +312,7 @@ public struct BatchParser: Sendable {
         let payload = data.starts(with: [0xEF, 0xBB, 0xBF]) ? Data(data.dropFirst(3)) : data
         guard !payload.isEmpty, CharacterEncoding.wideForm(of: payload) == nil else { return nil }
         let head = CharacterEncoding.iso8859_1.decode(payload.prefix(8192)) ?? ""
-        let isoDefault = (try? CharacterEncoding.detect(in: head)).map { ISO2022.base(of: $0) != $0 } ?? false
+        let isoDefault = (try? CharacterEncoding.declaredSet(in: head)).map { ISO2022.base(of: $0) != $0 } ?? false
         guard isoDefault || CharacterEncoding.holdsISO2022Designation(payload)
             || ISO2022.holdsHL7Switch(payload, escape: ISO2022.headerEscape(payload)) else { return nil }
         let bytes = [UInt8](payload)

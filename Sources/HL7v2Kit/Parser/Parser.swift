@@ -106,12 +106,12 @@ public struct Parser: Sendable {
         }
         var characterEncoding: CharacterEncoding
         do {
-            characterEncoding = try CharacterEncoding.detect(in: probe)
+            characterEncoding = try CharacterEncoding.declaredSet(in: probe)
         } catch {
             // Read with HL7's escapes, the header may not parse: read it again with them as text.
             guard hl7Candidate, hl7Scheme else { throw error }
             probe = escapes ? ISO2022.probe(payload, hl7: false) : CharacterEncoding.iso8859_1.decode(payload) ?? ""
-            characterEncoding = try CharacterEncoding.detect(in: probe)
+            characterEncoding = try CharacterEncoding.declaredSet(in: probe)
         }
         // A switched payload whose repeating MSH-18 leaves the first element unvalued (`~ISO IR87`) takes ASCII as its
         // default (v2.5.1 section 2.15.9.18 b; owner, 2 Dec); any other unvalued MSH-18 reads as UTF-8 (#17).
@@ -125,7 +125,7 @@ public struct Parser: Sendable {
         let hl7 = hl7Candidate && hl7Scheme && ISO2022.switches(under: characterEncoding)
         if hl7Candidate, hl7Scheme, !hl7 {
             probe = escapes ? ISO2022.probe(payload, hl7: false) : CharacterEncoding.iso8859_1.decode(payload) ?? ""
-            characterEncoding = try CharacterEncoding.detect(in: probe)
+            characterEncoding = try CharacterEncoding.declaredSet(in: probe)
             if escapes, characterEncoding == .utf8, CharacterEncoding.declaredName(in: probe).map(CharacterEncoding.isUnvalued) == true,
                CharacterEncoding.alternateNames(in: probe).contains(where: { !CharacterEncoding.isUnvalued($0) }) {
                 characterEncoding = .ascii
@@ -197,7 +197,7 @@ public struct Parser: Sendable {
             return try parse(Data(raw.unicodeScalars.map { UInt8($0.value) }))
         }
         guard !escapes else { throw ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994") }
-        var characterEncoding = try CharacterEncoding.detect(in: raw)
+        var characterEncoding = try CharacterEncoding.declaredSet(in: raw)
         // Decoded text is read as is, against the default set and the alternates MSH-18 names (#73).
         let alternates = CharacterEncoding.alternateNames(in: raw).compactMap(CharacterEncoding.from(mshField18:))
         guard ISO2022.canWrite(raw, defaultSet: characterEncoding, alternates: alternates) else {

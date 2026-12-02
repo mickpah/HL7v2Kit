@@ -84,7 +84,7 @@ extension Parser {
         guard ISO2022.holdsHL7Switch(raw) else { return false }
         guard CharacterEncoding.declaresVersion23(in: raw)
             || CharacterEncoding.msh20(in: raw).flatMap(CharacterSetSwitching.init(mshField20:)) == .hl7Escapes else { return false }
-        guard var encoding = try? CharacterEncoding.detect(in: raw) else { return false }
+        guard var encoding = try? CharacterEncoding.declaredSet(in: raw) else { return false }
         if encoding == .utf8, CharacterEncoding.declaredName(in: raw).map(CharacterEncoding.isUnvalued) == true,
            CharacterEncoding.alternateNames(in: raw).contains(where: { !CharacterEncoding.isUnvalued($0) }) {
             encoding = .ascii

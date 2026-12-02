@@ -369,24 +369,54 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         "CNS 11643-1992": .cns11643, "EUC-TW": .cns11643,
     ]
 
-    /// Detect the character set declared in MSH-18 of a v2 message header.
+    /// Detect the default character set of a v2 message: the one ``Parser`` reads it in.
     ///
     /// The first MSH line (batch FHS / BHS envelope lines are skipped; lines
     /// terminate at `\r` or `\n`) is split on the field separator, and the first
     /// repetition of field 18 is mapped via `from(mshField18:)`. MSH-18 repeats: the
-    /// first repetition names the message's character set, and later ones name
-    /// alternate sets used through the `\C..\` and `\M..\` escapes, which HL7v2Kit keeps
-    /// verbatim (v2.5.1 section 2.15.9.18). If no MSH line exists, or MSH-18 or its first
-    /// repetition is absent, empty or the HL7 null `""`, defaults to `.utf8`; the print reads
-    /// an unvalued MSH-18 as 7-bit ASCII, which UTF-8 contains, so a conformant message
-    /// decodes the same. If the first repetition names a charset HL7v2Kit does not recognise,
+    /// first repetition names the message's default set, and later ones name
+    /// alternate sets a value may switch to, by the scheme MSH-20 names (v2.5.1 section
+    /// 2.15.9.18). If the first repetition names a charset HL7v2Kit does not recognise,
     /// throws `ParseError.unsupportedCharacterEncoding(declared:)` with that repetition.
     ///
-    /// The probe is structural — it doesn't require a fully-decoded message,
-    /// only enough of the leading bytes to find the field-separator and
-    /// MSH-18 slot. Callers building byte-level workflows can pass a Latin-1
-    /// 1:1 decode of the input bytes.
+    /// If no MSH line exists, or MSH-18 or its first repetition is absent, empty or the HL7
+    /// null `""`, the default is `.utf8`: the print reads an unvalued MSH-18 as 7-bit ASCII,
+    /// which UTF-8 contains, so a conformant message decodes the same. An unvalued first
+    /// repetition with alternates after it is `.ascii` where the message switches to them
+    /// (2.15.9.18 b), as the parser reads it (#77):
+    /// - Text every character of which is below U+0100 is read as the bytes it spells, as an
+    ///   ISO 8859-1 probe of the input: it switches where it holds an ISO 2022 designation, or
+    ///   HL7's `\Cxxyy\` or `\Mxxyyzz\` under MSH-20 `2.3` or on v2.3.
+    /// - Text holding a character above U+00FF is decoded text, such as ``SourceMap/text``: it
+    ///   switches where its characters need the alternates, ASCII and they writing it all.
+    ///
+    /// The probe is structural: it needs only enough of the message to find the field
+    /// separator, MSH-18 and MSH-20, and, for an unvalued first repetition with alternates,
+    /// the values. Callers building byte-level workflows can pass a Latin-1 1:1 decode of the
+    /// input bytes.
     public static func detect(in raw: String) throws(ParseError) -> CharacterEncoding {
+        let declared = try declaredSet(in: raw)
+        return declared == .utf8 && unvaluedSwitches(raw) ? .ascii : declared
+    }
+
+    /// Whether `raw`'s MSH-18 leaves its first repetition unvalued, names an alternate after it, and the message
+    /// switches to one: the reading ``detect(in:)`` adds to ``declaredSet(in:)`` (2.15.9.18 b; #77).
+    static func unvaluedSwitches(_ raw: String) -> Bool {
+        guard declaredName(in: raw).map(isUnvalued) == true,
+              alternateNames(in: raw).contains(where: { !isUnvalued($0) }) else { return false }
+        if raw.unicodeScalars.allSatisfy({ $0.value < 0x100 }) {
+            // The bytes it spells, as the Data path reads them: ISO 2022's escapes whatever MSH-20 says, HL7's under `2.3`.
+            return holdsISO2022Designation(raw.utf8)
+                || ISO2022.holdsHL7Switch(raw) && (declaresVersion23(in: raw)
+                    || msh20(in: raw).flatMap(CharacterSetSwitching.init(mshField20:)) == .hl7Escapes)
+        }
+        let alternates = alternateNames(in: raw).compactMap(from(mshField18:))
+        return !alternates.isEmpty && ISO2022.canWrite(raw, defaultSet: .ascii, alternates: alternates)
+    }
+
+    /// The set MSH-18's first repetition declares, `.utf8` where it is unvalued or absent: ``detect(in:)`` without its
+    /// reading of a switched message, which each parse path makes from what it reads (#77).
+    static func declaredSet(in raw: String) throws(ParseError) -> CharacterEncoding {
         guard let declared = probeMSH18(raw), !isUnvalued(declared) else {
             return .utf8
         }

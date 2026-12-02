@@ -18,6 +18,15 @@ The entries are condensed; the git history carries the detail.
   read the first TXA of the walk's group and could flag another order's document. The validation digest over the spec
   examples and fixtures is unchanged.
 
+### Fixed
+
+- **`CharacterEncoding.detect(in:)` gives the default the parse reads** (#77): an unvalued MSH-18 first repetition with
+  alternates after it is ASCII where the message switches to them (2.15.9.18 b), as `Parser` has read it since 3.47.0;
+  it gave UTF-8. Text below U+0100 throughout is read as the bytes it spells (an ISO 8859-1 probe: switched where it
+  holds an ISO 2022 designation, or HL7's escapes under MSH-20 `2.3`); decoded text holding a character above U+00FF,
+  such as `SourceMap.text`, where its characters need the alternates. Its documentation no longer says the escapes
+  are kept verbatim. Other messages read as before.
+
 ### Changed
 
 - **The HL7 null in conditions, read** (#76): `populated` and `empty` keep `""` populated on every version, as CH02B's
