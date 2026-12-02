@@ -54,7 +54,7 @@ struct ValidationArticleCoverageTests {
         .messageStructureMismatch(declared: "", trigger: ""),
         .messageStructureNotModelled(structure: ""), .conditionNotEvaluated(fields: []),
         .batchCountMismatch(declared: "", actual: 0), .batchEnvelopeMalformed(segmentID: ""), .segmentIDMalformed,
-        .escapeSequenceUndefined,
+        .escapeSequenceUndefined, .characterSetFault(.notReturned),
     ]
 
     static func name(of code: IssueCode) -> String {
@@ -95,6 +95,7 @@ struct ValidationArticleCoverageTests {
         case .batchEnvelopeMalformed: "batchEnvelopeMalformed"
         case .segmentIDMalformed: "segmentIDMalformed"
         case .escapeSequenceUndefined: "escapeSequenceUndefined"
+        case .characterSetFault: "characterSetFault"
         }
     }
 

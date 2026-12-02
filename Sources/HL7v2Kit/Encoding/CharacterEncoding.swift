@@ -63,8 +63,19 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     /// stay HL7's delimiters as the print requires (JIS X 0201's YEN SIGN and OVERLINE readings of
     /// 0x5C and 0x7E are not taken), and 0xA1 to 0xDF as half-width katakana (U+FF61 to U+FF9F).
     case isoIR14
+    /// `ISO IR87`, JIS X 0208 (kanji, hiragana and katakana): ASCII outside a switch, JIS X 0208 by the ISO 2022
+    /// escapes `ESC $ B` and `ESC $ @`, back to ASCII by `ESC ( B` before each delimiter (#73). v2.3's
+    /// `JIS X 0208-1990` reads the same.
+    case isoIR87
+    /// `ISO IR159`, JIS X 0212 (supplementary kanji), switched by `ESC $ ( D` as ``isoIR87`` is (#73). v2.3's
+    /// `JIS X 0212-1990` reads the same.
+    case isoIR159
+    /// `JIS X 0202` (v2.3): ISO 2022 switching among the Japanese sets, JIS X 0201 Romaji and katakana, JIS X 0208
+    /// and JIS X 0212, ASCII outside a switch (#73).
+    case jisX0202
 
-    /// `String.Encoding` used to encode and decode message bytes.
+    /// `String.Encoding` used to encode and decode message bytes. The ISO 2022 sets answer
+    /// `.iso2022JP`, though the package reads and writes them by hand (#73).
     public var stringEncoding: String.Encoding {
         switch self {
         case .utf8: return .utf8
@@ -88,6 +99,7 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .utf32BigEndian: return .utf32BigEndian
         case .utf32LittleEndian: return .utf32LittleEndian
         case .isoIR14: return .ascii  // read and written by hand; the platform has no JIS X 0201
+        case .isoIR87, .isoIR159, .jisX0202: return .iso2022JP  // read and written by hand (ISO2022)
         }
     }
 
@@ -107,6 +119,10 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
     /// ``encode(_:)`` to show a message's bytes as text and write the text back (#66).
     public func decode(_ data: Data) -> String? {
         if self == .ksX1001, data.firstRange(of: Self.iso2022KRDesignator) != nil { return nil }
+        if ISO2022.base(of: self) != self {
+            let reading = ISO2022.read(data, defaultSet: .ascii, delimiters: [], declared: Set(ISO2022.sets(declaredBy: self)))
+            return reading.faults.isEmpty ? reading.text : nil
+        }
         if self == .isoIR14 {
             var scalars = String.UnicodeScalarView()
             for byte in data {
@@ -191,6 +207,9 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .utf16BigEndian, .utf16LittleEndian: return "UNICODE UTF-16"
         case .utf32BigEndian, .utf32LittleEndian: return "UNICODE UTF-32"
         case .isoIR14: return "ISO IR14"
+        case .isoIR87: return "ISO IR87"
+        case .isoIR159: return "ISO IR159"
+        case .jisX0202: return "JIS X 0202"
         }
     }
 
@@ -208,6 +227,9 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         case .ascii: limit = 0x7F
         case .iso8859_1: limit = 0xFF
         case .isoIR14: return text.unicodeScalars.allSatisfy { $0.value <= 0x7F || (0xFF61...0xFF9F).contains($0.value) }
+        case .isoIR87, .isoIR159, .jisX0202:
+            let sets = ISO2022.sets(declaredBy: self)
+            return text.unicodeScalars.allSatisfy { scalar in scalar.isASCII || sets.contains { ISO2022.holds(scalar, in: $0) } }
         default: return encode(text) != nil
         }
         return !text.unicodeScalars.contains { $0.value > limit }
@@ -247,6 +269,12 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
             return .utf32LittleEndian
         case "ISO IR14", "ISO-IR-14", "JIS X 0201", "JIS X 0201-1976":
             return .isoIR14
+        case "ISO IR87", "ISO-IR-87", "JIS X 0208", "JIS X 0208-1990":
+            return .isoIR87
+        case "ISO IR159", "ISO-IR-159", "JIS X 0212", "JIS X 0212-1990":
+            return .isoIR159
+        case "JIS X 0202":
+            return .jisX0202
         case "ASCII", "US-ASCII", "ISO IR6", "ISO-IR-6":
             return .ascii
         case "8859/1", "ISO-8859-1", "ISO 8859-1", "ISO-IR-100", "LATIN1", "LATIN-1":
@@ -269,13 +297,12 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         return names
     }()
 
-    /// Whether `bytes` hold an ISO 2022 designation (`ESC $`, `ESC (` or `ESC )`): no set read here
-    /// switches that way, and a message that does would be misread, its 7-bit bytes colliding with the
-    /// delimiters (#70). The ISO 2022 sets are a later sprint's, with HL7's in-field escapes.
+    /// Whether `bytes` hold an ISO 2022 designation (`ESC $`, `ESC (`, `ESC )` or `ESC -`): such a payload is read by
+    /// the switching state machine (`ISO2022`, #73), or refused, never decoded in one set.
     static func holdsISO2022Designation(_ bytes: some Sequence<UInt8>) -> Bool {
         var afterEscape = false
         for byte in bytes {
-            if afterEscape, byte == 0x24 || byte == 0x28 || byte == 0x29 { return true }
+            if afterEscape, byte == 0x24 || byte == 0x28 || byte == 0x29 || byte == 0x2D { return true }
             afterEscape = byte == 0x1B
         }
         return false
@@ -318,6 +345,15 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
 
     /// MSH-18's first repetition as written, or `nil` when the text has no MSH or MSH-18.
     static func declaredName(in text: String) -> String? { probeMSH18(text) }
+
+    /// MSH-18's later repetitions as written, the alternate sets (#73).
+    static func alternateNames(in text: String) -> [String] {
+        guard let (field, repetition) = mshField(18, in: text), let repetition else { return [] }
+        return field.split(omittingEmptySubsequences: false) { $0.isDelimiter(repetition) }.dropFirst().map(String.init)
+    }
+
+    /// MSH-20 as written, or `nil` when the text has no MSH or MSH-20 (#73).
+    static func msh20(in text: String) -> String? { mshField(20, in: text).map { String($0.value) } }
 
     /// The multi-byte sets with no escape sequences, by their Table 0211 code and common names.
     private static let multiByteNames: [String: CharacterEncoding] = [

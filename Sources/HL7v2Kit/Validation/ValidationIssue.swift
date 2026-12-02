@@ -478,6 +478,11 @@ public enum IssueCode: Sendable, Equatable, Hashable {
     /// ``ValidationOptions/escapeSequenceSeverity`` (a warning by default). Where a sequence sits
     /// by data type is not checked. Additive case (3.31.0).
     case escapeSequenceUndefined
+
+    /// The message's bytes broke HL7's character-set switching rules where it lies (MSH-20, Table 0356; v2.5.1
+    /// section 2.7.2), and a lenient parse read past it as ``CharacterSetFault`` says. An error in every preset; under
+    /// ``ParserOptions/strict`` the parser refuses the message instead. Additive case (3.47.0, #73).
+    case characterSetFault(CharacterSetFault)
 }
 
 /// One observation from validation. Always non-fatal: collected into a

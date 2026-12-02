@@ -183,8 +183,8 @@ Each line gives the reason. **Blocking** means the rule is decidable from the wi
 - **Rules read on v2.9 and not yet on earlier versions** that print the same words: DON-1 and DON-2 on v2.8.2 stay a bare `C` by ruling, though DON-3 to DON-33 there take their condition from the same sentence (CH04 p 165), so a v2.8.2 DPR without DON-1 or DON-2 draws nothing for them.
 - **Printed status**: a code-table row printed deprecated or backward compatible (v2.9 and v2.9.1) is accepted as any other code, and a structure row printed `B` (ROL, SID and UB1 among them) is read by its printed cardinality alone, except the required ROL of the CH12 participation groups (<doc:#Message-structures>); neither model keeps a status.
 - **HL7-EXT tables other than 0953** (11 on v2.9, 14 on v2.9.1) are open, though CH02C says they "function exactly like the HL7 Tables".
-- **Character sets the parser does not read**: MSH-18's first repetition may name any Table 0211 set but the ISO 2022 ones, `ISO IR87`, `ISO IR159` and v2.3's `JIS X 0202`, `JIS X 0208-1990`, `JIS X 0212-1990`, and `JAS2020` (v2.3 only), which throw ``ParseError/unsupportedCharacterEncoding(declared:)``. A message holding ISO 2022 designations (`ESC $`, `ESC (`, `ESC )`) is refused under any set, naming `ISO 2022-1994`, rather than misread: their 7-bit bytes would collide with the delimiters. `KS X 1001` is read as EUC-KR (the print gives no byte form). The streaming batch parser does not read UTF-16 or UTF-32.
-- **Character-set switching inside a field**: HL7's `\Cxxyy\` and `\Mxxyyzz\` escapes, which switch an FT, ST or TX value to an alternate set a later MSH-18 repetition names, are recognised as escapes but not decoded: the parser decodes the whole message in one set. With the ISO 2022 sets above, a later sprint's.
+- **Character sets the parser does not read**: MSH-18's first repetition may name any Table 0211 set but `JAS2020` (v2.3 only, defined only as "a subset of ISO2020"), which throws ``ParseError/unsupportedCharacterEncoding(declared:)``. ISO 2022 designations are read under a one-byte default or an ISO 2022 set; under a multi-byte or Unicode default (UTF-8, GB 18030, BIG-5, KS X 1001, CNS 11643, UTF-16, UTF-32), which already hold every character a switch would add, they are refused, naming `ISO 2022-1994`, as is an escape HL7 does not list. `KS X 1001` is read as EUC-KR (the print gives no byte form). The streaming batch parser does not read UTF-16 or UTF-32.
+- **Character-set switching inside a field**: HL7's `\Cxxyy\` and `\Mxxyyzz\` escapes, which switch an FT, ST or TX value to an alternate set a later MSH-18 repetition names, are recognised as escapes but not decoded. The ISO 2022 scheme (MSH-20 `ISO 2022-1994`) is read: see the Character Encoding guide.
 
 ### Permanent
 
@@ -280,6 +280,7 @@ Each ``ValidationIssue`` carries:
 | 3005 | ``IssueCode/correlatedValueMismatch`` | Primitive and value |
 | 3006 | ``IssueCode/characterNotEncodable(declared:)`` | Primitive and value |
 | 3007 | ``IssueCode/escapeSequenceUndefined`` | Primitive and value |
+| 3008 | ``IssueCode/characterSetFault(_:)`` | Primitive and value |
 | 4001 | ``IssueCode/valueNotInTable(table:)`` | Binding and terminology |
 | 5001 | ``IssueCode/conditionalFieldMissing`` | Invariant |
 | 5002 | ``IssueCode/conditionalComponentMissing`` | Invariant |

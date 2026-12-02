@@ -10,7 +10,7 @@ HL7v2Kit detects the declared charset on parse, decodes the bytes accordingly, a
 
 ## Supported charsets
 
-Every set HL7 Table 0211 names, on the versions that name it, except the ISO 2022 sets (`ISO IR87`, `ISO IR159`, and v2.3's `JIS X 0202`, `JIS X 0208-1990`, `JIS X 0212-1990`) and `JAS2020` (v2.3 only):
+Every set HL7 Table 0211 names, on the versions that name it, except `JAS2020` (v2.3 only, which the print defines only as "a subset of ISO2020"):
 
 | MSH-18 (Table 0211 code) | ``CharacterEncoding`` case | Bytes |
 |---|---|---|
@@ -25,6 +25,9 @@ Every set HL7 Table 0211 names, on the versions that name it, except the ISO 202
 | `UNICODE UTF-16`, and `UNICODE` in that form | ``CharacterEncoding/utf16BigEndian``, ``CharacterEncoding/utf16LittleEndian`` | UTF-16, the byte order read |
 | `UNICODE UTF-32`, and `UNICODE` in that form | ``CharacterEncoding/utf32BigEndian``, ``CharacterEncoding/utf32LittleEndian`` | UTF-32, the byte order read |
 | `ISO IR14` (v2.3: `JIS X 0201-1976`) | ``CharacterEncoding/isoIR14`` | JIS X 0201: ASCII below 0x80, half-width katakana at 0xA1 to 0xDF |
+| `ISO IR87` (v2.3: `JIS X 0208-1990`) | ``CharacterEncoding/isoIR87`` | ASCII, JIS X 0208 by ISO 2022 escapes (`ESC $ B`) |
+| `ISO IR159` (v2.3: `JIS X 0212-1990`) | ``CharacterEncoding/isoIR159`` | ASCII, JIS X 0212 by ISO 2022 escapes (`ESC $ ( D`) |
+| `JIS X 0202` (v2.3) | ``CharacterEncoding/jisX0202`` | ASCII, and the Japanese sets by ISO 2022 escapes |
 
 The IANA names (`ISO-8859-5`, `EUC-KR`) are accepted as well, case-insensitively. If MSH-18 is absent, empty or the HL7 null `""` (or its first repetition is empty or `""`), the parser defaults to ``CharacterEncoding/utf8``, and so does an edit that sets it so. This departs from v2.5.1 section 2.15.9.18, which reads an unvalued MSH-18 as 7-bit ASCII; UTF-8 contains ASCII, so a conformant message decodes the same, and a message with no MSH-18 that holds non-ASCII text is accepted.
 
@@ -32,9 +35,9 @@ Two readings the print leaves open: the print gives `KS X 1001` no byte form, so
 
 ## Repeated MSH-18
 
-MSH-18 repeats. The first repetition names the character set of the whole message; later repetitions name alternate character sets, used only in FT, ST and TX values (v2.9 section 2.14.9.18). HL7v2Kit decodes and writes the message in one set, keeps the later repetitions as data, and keeps HL7's `\C..\` and `\M..\` switching escapes verbatim, undecoded (the Validation article lists this), so `8859/1~ISO IR87` reads as ``CharacterEncoding/iso8859_1``.
+MSH-18 repeats. The first repetition names the character set of the whole message; later repetitions name alternate character sets, used only in FT, ST and TX values (v2.9 section 2.14.9.18). ``Message/characterEncoding`` is the first repetition's set, so `8859/1~ISO IR87` reads as ``CharacterEncoding/iso8859_1``, and ``Message/alternateCharacterSets`` lists the later ones. A message that switches with ISO 2022 escapes is read in all of them (see Switching character sets); HL7's `\C..\` and `\M..\` escapes are kept verbatim, undecoded (the Validation article lists this).
 
-A message holding ISO 2022 designations (`ESC $`, `ESC (`, `ESC )`) is refused under any set, naming `ISO 2022-1994`, since its 7-bit bytes would collide with the delimiters: the ISO 2022 sets and HL7's in-field switching are a later release's. An unrecognised first repetition throws, naming it. ``CharacterEncoding/from(mshField18:)`` maps one value; a repeated one maps to `nil`.
+A message holding ISO 2022 designations (`ESC $`, `ESC (`, `ESC )`, `ESC -`) is read by switching, under a one-byte default or an ISO 2022 set (see Switching character sets below); under a multi-byte or Unicode default, or with an escape HL7 does not list, it is refused, naming `ISO 2022-1994`. An unrecognised first repetition throws, naming it. ``CharacterEncoding/from(mshField18:)`` maps one value; a repeated one maps to `nil`.
 
 ## How detection works
 
@@ -91,3 +94,12 @@ Every way into a message refuses a character its character set cannot encode, ex
 - <doc:EscapeSequences>
 - ``CharacterEncoding``
 - ``Message``
+
+## Switching character sets
+
+A value may switch to the alternate sets MSH-18's later repetitions name, by the scheme MSH-20 names (Table 0356). With `ISO 2022-1994` the ISO 2022 escapes themselves stand in the bytes: `ESC $ B` to JIS X 0208, `ESC $ ( D` to JIS X 0212, `ESC ( J` to JIS-Roman, `ESC ( I` or `ESC ) I` to katakana, `ESC - A` to `ESC - M` to the ISO 8859 parts, and `ESC ( B` back to the default. HL7v2Kit reads every set HL7 lists for switching (v2.5.1 section 2.7.2), under ASCII, an ISO 8859 part, `ISO IR14`, or an ISO 2022 set as the first repetition. When the first repetition is itself an ISO 2022 set (`ISO IR87`) no MSH-20 is needed; a switched message whose first repetition is unvalued (`~ISO IR87`) takes ASCII as its default, as section 2.15.9.18 b) says.
+
+Delimiters are read only in the basic set, so a JIS X 0208 byte equal to `|` stays inside its character, and JIS-Roman's 0x5C and 0x7E read as `¥` and `‾`. ``Message/alternateCharacterSets`` and ``Message/characterSetSwitching`` read MSH-18 and MSH-20 as they stand.
+
+A message that breaks the switching rules (a value left switched at a delimiter, a set MSH-18 does not name, an alternate switched to without MSH-20's scheme, a byte above 0x7F under a 7-bit set, a code the set does not define, the message ending switched) is read as ``CharacterSetFault`` says, and ``Validator`` reports ``IssueCode/characterSetFault(_:)``; under ``ParserOptions/strict`` the parser refuses it with ``ParseError/characterSetFault(_:atByte:)``. A missing return before `^`, `\` or `&`, which are also bytes of JIS X 0208, cannot be seen.
+

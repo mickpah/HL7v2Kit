@@ -62,6 +62,10 @@ public struct Message: Sendable, Equatable, Hashable {
     /// when the message's structure gives each ORC one OBR (#68). Takes no part in equality.
     var walkReadsOwnOrders = false
 
+    /// The character-set switching faults a lenient parse read past, for the Validator to report (#73). Takes no part
+    /// in equality.
+    var characterSetFaults: [CharacterSetFaultRecord] = []
+
     public init(
         version: Version,
         encodingCharacters: EncodingCharacters,
@@ -76,7 +80,8 @@ public struct Message: Sendable, Equatable, Hashable {
         self.locale = locale
     }
 
-    // groupScoping, walkReadsOwnOrders, trailingSegmentTerminator and segmentTerminators take no part (see their docs).
+    // groupScoping, walkReadsOwnOrders, characterSetFaults, trailingSegmentTerminator and segmentTerminators take no
+    // part (see their docs).
     public static func == (lhs: Message, rhs: Message) -> Bool {
         lhs.version == rhs.version && lhs.encodingCharacters == rhs.encodingCharacters
             && lhs.segments == rhs.segments && lhs.characterEncoding == rhs.characterEncoding

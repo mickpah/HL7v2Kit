@@ -31,6 +31,10 @@ public enum ParseError: Error, Equatable, Sendable, CustomStringConvertible {
     /// check reads bytes, not meaning: a value that holds a line feed directly before text
     /// shaped like a segment ID and the field separator is rejected too.
     case lineFeedAfterSegmentTerminator(position: Int)
+    /// Under ``ParserOptions/rejectCharacterSetFaults`` (set by ``ParserOptions/strict``), the bytes break HL7's
+    /// character-set switching rules at byte `atByte` of the payload (after a byte-order mark): see
+    /// ``CharacterSetFault`` (#73).
+    case characterSetFault(CharacterSetFault, atByte: Int)
 
     public var description: String {
         switch self {
@@ -52,6 +56,8 @@ public enum ParseError: Error, Equatable, Sendable, CustomStringConvertible {
             return "Message larger than the \(limit)-byte limit"
         case .lineFeedAfterSegmentTerminator(let position):
             return "Segment \(position) starts with a line feed; under the strict line-terminator policy only \\r ends a segment"
+        case .characterSetFault(let fault, let byte):
+            return "Character-set switching fault (\(fault)) at byte \(byte)"
         }
     }
 }
@@ -97,11 +103,20 @@ public struct ParserOptions: Sendable {
     }
 
     public static let `default` = ParserOptions()
-    public static let strict = ParserOptions(
-        allowUnknownSegments: false,
-        lineTerminator: .strict,
-        rejectUnknownVersion: true
-    )
+    /// If true, a message whose bytes break HL7's character-set switching rules is refused with
+    /// ``ParseError/characterSetFault(_:atByte:)``. If false (default), it is read as ``CharacterSetFault``
+    /// says and ``Validator`` reports ``IssueCode/characterSetFault(_:)``. `.strict` sets it (#73).
+    public var rejectCharacterSetFaults = false
+
+    public static let strict: ParserOptions = {
+        var options = ParserOptions(
+            allowUnknownSegments: false,
+            lineTerminator: .strict,
+            rejectUnknownVersion: true
+        )
+        options.rejectCharacterSetFaults = true
+        return options
+    }()
 }
 
 /// How the parser reads the line endings between segments.

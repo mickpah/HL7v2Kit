@@ -216,27 +216,43 @@ extension CharacterSetTests {
 
     static let iso2022JP = encoding("ISO-2022-JP")
 
-    @Test("The ISO 2022 sets are withdrawn to their own sprint: ISO IR87, ISO IR159 and v2.3's JIS codes are refused (owner, 2 Dec)",
-          arguments: ["ISO IR87", "ISO IR159", "JIS X 0202", "JIS X 0208-1990", "JIS X 0212-1990", "ISO-2022-JP"])
-    func iso2022Withdrawn(code: String) throws {
-        #expect(CharacterEncoding.from(mshField18: code) == nil)
+    // #73 reads the sets P10 withdrew (owner, 2 Dec): the guards that pinned the refusal now pin the reading.
+    @Test("Table 0211's ISO 2022 codes and v2.3's JIS names are read (#73)",
+          arguments: [("ISO IR87", true), ("JIS X 0202", true), ("JIS X 0208-1990", true), ("ISO IR159", false), ("JIS X 0212-1990", false)])
+    func iso2022Read(code: String, declaresKanji: Bool) throws {
         let bytes = try #require(Self.wire(code, "検査").data(using: Self.iso2022JP))
-        #expect(throws: ParseError.unsupportedCharacterEncoding(declared: code)) { try Parser().parse(bytes) }
+        let message = try Parser().parse(bytes)
+        #expect(message["OBX-5"] == "検査")
+        // JIS X 0208 kanji under ISO IR159 alone is a switch to a set MSH-18 does not name.
+        let faults = Validator().validate(message).issues.filter { if case .characterSetFault = $0.code { true } else { false } }
+        #expect(faults.map(\.code) == (declaresKanji ? [] : [.characterSetFault(.undeclaredSet)]))
     }
 
-    @Test("ISO 2022 designations in any message are refused, not misread, on both parse paths")
-    func iso2022Refused() throws {
-        // ESC $ B (JIS X 0208), ESC ( J (JIS-Roman: 0x5C, 0x7E read as YEN SIGN, OVERLINE), ESC ( I (katakana; ﾜ is 0x5C).
-        let switches: [[UInt8]] = [[0x1B, 0x24, 0x42, 0x38, 0x21, 0x1B, 0x28, 0x42], [0x1B, 0x28, 0x4A, 0x41, 0x1B, 0x28, 0x42],
-                                   [0x1B, 0x28, 0x49, 0x5C, 0x1B, 0x28, 0x42]]
-        for declared in ["UNICODE UTF-8", "ASCII", "~ISO IR87", "ISO IR14"] {
-            for bytes in switches {
-                let data = Self.wire(declared, replacingXWith: bytes)
-                #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994"), "\(declared)") { try Parser().parse(data) }
-                let text = String(decoding: data, as: UTF8.self)
-                #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994"), "\(declared), text") { try Parser().parse(text) }
+    @Test("ISO-2022-JP is not a Table 0211 code and stays refused by name")
+    func iso2022JPName() throws {
+        let bytes = try #require(Self.wire("ISO-2022-JP", "検査").data(using: Self.iso2022JP))
+        #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "ISO-2022-JP")) { try Parser().parse(bytes) }
+    }
+
+    @Test("ISO 2022 designations: read on the Data path under a one-byte default (an unvalued first repetition is ASCII), refused under UTF-8 and, for now, on the String path")
+    func iso2022Designations() throws {
+        // ESC $ B (JIS X 0208), ESC ( J (JIS-Roman), ESC ( I (katakana; ﾜ is 0x5C).
+        let kanji = try #require(String(data: Data([0x1B, 0x24, 0x42, 0x38, 0x21, 0x1B, 0x28, 0x42]), encoding: Self.iso2022JP))
+        let switches: [([UInt8], String)] = [([0x1B, 0x24, 0x42, 0x38, 0x21, 0x1B, 0x28, 0x42], kanji),
+                                             ([0x1B, 0x28, 0x4A, 0x41, 0x1B, 0x28, 0x42], "A"), ([0x1B, 0x28, 0x49, 0x5C, 0x1B, 0x28, 0x42], "ﾜ")]
+        for (bytes, value) in switches {
+            for declared in ["ASCII", "~ISO IR87", "ISO IR14"] {
+                let message = try Parser().parse(Self.wire(declared, replacingXWith: bytes))
+                #expect(message["OBX-5"] == value, "\(declared)")
             }
+            let utf8 = Self.wire("UNICODE UTF-8", replacingXWith: bytes)
+            #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")) { try Parser().parse(utf8) }
+            let text = String(decoding: Self.wire("ASCII", replacingXWith: bytes), as: UTF8.self)
+            #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")) { try Parser().parse(text) }
         }
+        // An unvalued first repetition is ASCII when the message switches (2.15.9.18 b; owner, 2 Dec), UTF-8 otherwise (#17).
+        #expect(try Parser().parse(Self.wire("~ISO IR87", replacingXWith: switches[0].0)).characterEncoding == .ascii)
+        #expect(try Parser().parse(Self.wire("~ISO IR87", replacingXWith: Array("x".utf8))).characterEncoding == .utf8)
     }
 
     @Test("v2.3's JIS X 0201-1976 names ISO IR14")

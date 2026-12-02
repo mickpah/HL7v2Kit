@@ -7,6 +7,15 @@ extension Validator {
     /// character set cannot encode. MSH-1 and MSH-2 (and their BHS and FHS twins) hold the
     /// delimiters and are skipped. Segment IDs are not checked. A UTF-8 message returns at once.
     func checkCharacterSet(message: Message, issues: inout [ValidationIssue]) {
+        // #73: the switching faults a lenient parse read past.
+        for record in message.characterSetFaults {
+            issues.append(ValidationIssue(
+                severity: .error,
+                code: .characterSetFault(record.fault),
+                location: record.location,
+                message: "\(record.location.pathDescription): \(Self.describe(record.fault))"
+            ))
+        }
         let encoding = message.characterEncoding
         guard encoding != .utf8 else { return }
         var occurrenceBySegmentID: [String: Int] = [:]
@@ -18,7 +27,7 @@ extension Validator {
                 let fits = field.repetitions.allSatisfy { repetition in
                     repetition.components.allSatisfy { component in
                         component.subcomponents.allSatisfy {
-                            encoding.encodes(EscapeSequences.wireForm(of: $0, encoding: message.encodingCharacters))
+                            message.canWrite(EscapeSequences.wireForm(of: $0, encoding: message.encodingCharacters))
                         }
                     }
                 }
@@ -32,6 +41,17 @@ extension Validator {
                     message: "\(location.pathDescription) holds a character the message's character set (\(encoding.wireValue)) cannot encode; serialize() would write the whole message as UTF-8."
                 ))
             }
+        }
+    }
+
+    static func describe(_ fault: CharacterSetFault) -> String {
+        switch fault {
+        case .notReturned: return "a value did not return to the basic character set before a delimiter (Table 0356); read as returned there"
+        case .undefinedCode: return "a two-byte code its character set does not define; read as U+FFFD"
+        case .undeclaredSet: return "a switch to a character set no MSH-18 repetition names"
+        case .undeclaredScheme: return "a switch to an alternate character set while MSH-20 does not name ISO 2022-1994 (v2.5.1 section 2.15.9.20)"
+        case .eightBitByte: return "a byte above 0x7F that no declared character set reads; read as U+FFFD"
+        case .endsSwitched: return "the message ends outside the basic character set"
         }
     }
 }

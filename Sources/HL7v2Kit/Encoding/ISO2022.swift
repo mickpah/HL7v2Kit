@@ -67,6 +67,13 @@ struct ISO2022Reading: Sendable {
     /// scalar after it; one that returns to it, on the scalar before it, so a value's bytes include both.
     var scalarWidths: [Int] = []
     var faults: [ISO2022Fault] = []
+    /// Each designation of a set other than ASCII, where it starts.
+    var switches: [Switch] = []
+
+    struct Switch: Sendable, Equatable {
+        let byteOffset: Int
+        let set: ISO2022Set
+    }
 }
 
 enum ISO2022 {
@@ -114,6 +121,7 @@ enum ISO2022 {
                     continue
                 }
                 if let declared, set != .ascii, set != defaultG1, !declared.contains(set) { fault(.undeclaredSet, at: i) }
+                if set != .ascii { reading.switches.append(.init(byteOffset: i, set: set)) }
                 // HL7 reads a switch to ASCII as the return to the default set, both graphic sets.
                 if set == .ascii { g0 = .ascii; g1 = defaultG1 } else if toG1 { g1 = set } else { g0 = set }
                 settle(length)
@@ -197,6 +205,51 @@ enum ISO2022 {
         }
         let separator = head[3]
         return Set([separator] + head[4...].prefix { $0 != separator && $0 != 0x0D })
+    }
+
+    /// The sets an MSH-18 code makes available for switching: its own, and for an ISO 2022 code the sets it names.
+    /// Empty for a multi-byte or Unicode set, under which switching is not read (owner, 2 Dec).
+    static func sets(declaredBy encoding: CharacterEncoding) -> [ISO2022Set] {
+        switch encoding {
+        case .ascii: return [.ascii]
+        case .isoIR14: return [.jisRoman, .katakana]
+        case .isoIR87: return [.jisX0208]
+        case .isoIR159: return [.jisX0212]
+        case .jisX0202: return [.jisRoman, .katakana, .jisX0208, .jisX0212]
+        case let e where ISO2022Set.latinParts.values.contains(e): return [.latin(e)]
+        default: return []
+        }
+    }
+
+    /// Whether switching is read under `encoding` as MSH-18's first repetition: a one-byte set or an ISO 2022 set.
+    static func switches(under encoding: CharacterEncoding) -> Bool {
+        encoding == .ascii || encoding == .isoIR87 || encoding == .isoIR159 || encoding == .jisX0202 || !sets(declaredBy: encoding).isEmpty
+    }
+
+    /// The set a default reads outside a switch: ASCII for the ISO 2022 sets, which reach their own by escapes.
+    static func base(of encoding: CharacterEncoding) -> CharacterEncoding {
+        encoding == .isoIR87 || encoding == .isoIR159 || encoding == .jisX0202 ? .ascii : encoding
+    }
+
+    /// Whether `scalar` can be written in `set` (ASCII outside a switch counts for every set but JIS-Roman's two).
+    static func holds(_ scalar: Unicode.Scalar, in set: ISO2022Set) -> Bool {
+        switch set {
+        case .ascii: return scalar.isASCII
+        case .jisRoman: return scalar.isASCII && scalar != "\\" && scalar != "~" || scalar == "\u{A5}" || scalar == "\u{203E}"
+        case .katakana: return (0xFF61...0xFF9F).contains(scalar.value)
+        case .jisX0208: return jisX0208Codes[scalar] != nil
+        case .jisX0212: return jisX0212Codes[scalar] != nil
+        case .latin(let part): return scalar.isASCII || latinUpperHalves[part]?.contains(scalar) == true
+        }
+    }
+
+    // Each two-byte set's codes by character, the lowest code where a character has two.
+    static let jisX0208Codes = reverse(jisX0208)
+    static let jisX0212Codes = reverse(jisX0212)
+    private static func reverse(_ table: [UInt16: Unicode.Scalar]) -> [Unicode.Scalar: UInt16] {
+        var codes: [Unicode.Scalar: UInt16] = [:]
+        for (code, scalar) in table.sorted(by: { $0.key < $1.key }) where codes[scalar] == nil { codes[scalar] = code }
+        return codes
     }
 
     // The G1 set an 8-bit default reads its upper half with (`nil` for a 7-bit one).

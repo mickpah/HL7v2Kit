@@ -8,6 +8,29 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- **The ISO 2022 sets and switching to MSH-18's alternate sets** (#73): a message switching with the ISO 2022
+  escapes (MSH-20 `ISO 2022-1994`) is read in every set HL7 lists for switching (v2.5.1 CH02 2.7.2): JIS X 0208,
+  JIS X 0212, JIS-Roman and katakana, and the ISO 8859 parts, under ASCII, an ISO 8859 part, `ISO IR14` or an ISO
+  2022 set as MSH-18's first repetition. Delimiters are read only in the basic set, so a JIS X 0208 byte equal to
+  `|` stays inside its character. `CharacterEncoding` gains `isoIR87` (`ISO IR87`, v2.3's `JIS X 0208-1990`),
+  `isoIR159` (`ISO IR159`, `JIS X 0212-1990`) and `jisX0202` (v2.3's `JIS X 0202`).
+- `Message.alternateCharacterSets` and `Message.characterSetSwitching` (with `CharacterSetSwitching`), read from
+  MSH-18 and MSH-20 as they stand.
+- `CharacterSetFault`: a message that breaks the switching rules (a value left switched at a delimiter, a set
+  MSH-18 does not name, an alternate switched to without MSH-20's scheme, a byte above 0x7F under a 7-bit set, an
+  undefined code, the message ending switched) is read as the case says and draws `IssueCode.characterSetFault`
+  (3008, an error); `ParserOptions.rejectCharacterSetFaults`, set by `.strict`, refuses it as
+  `ParseError.characterSetFault(_:atByte:)`.
+
+### Changed
+
+- A message holding ISO 2022 escapes, refused since 3.45.0, is read under a one-byte default; under a multi-byte or
+  Unicode default, or with an escape HL7 does not list, it stays refused as `ISO 2022-1994`. `ESC -` (a G1
+  designation) now counts as one. A switched message whose MSH-18 first repetition is unvalued (`~ISO IR87`) takes
+  ASCII as its default (2.15.9.18 b); every other unvalued MSH-18 still reads as UTF-8.
+
 ## [3.46.0]
 
 ### Added
