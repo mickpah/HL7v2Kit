@@ -55,4 +55,8 @@ public enum CharacterSetFault: Sendable, Equatable, Hashable {
     case eightBitByte
     /// The message ends before returning to the basic set.
     case endsSwitched
+    /// A character only an alternate set writes, in a value whose data type is not FT, ST or TX (v2.5.1 section 2.7.2;
+    /// v2.9 section 2.14.9.18: alternates apply "only to fields of the FT, ST and TX data types"), or on v2.3 and
+    /// v2.3.1 in a field that is not PN or XPN (section 2.9.2). Reported by ``Validator`` only.
+    case outsideTextType
 }

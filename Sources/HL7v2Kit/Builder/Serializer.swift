@@ -41,8 +41,10 @@ enum Serializer {
         }
         if let bytes = message.characterEncoding.encode(body) { return bytes }
         // A switched message is written with the ISO 2022 escapes, in the sets MSH-18 names (#73).
+        let hl7 = message.characterSetSwitching == .hl7Escapes ? message.encodingCharacters.escapeCharacter : nil
         if ISO2022.switches(under: message.characterEncoding),
-           let bytes = ISO2022.encode(body, defaultSet: message.characterEncoding, alternates: message.alternateCharacterSets) {
+           let bytes = ISO2022.encode(body, defaultSet: message.characterEncoding, alternates: message.alternateCharacterSets,
+                                      hl7Escape: hl7) {
             return bytes
         }
         return Data(body.utf8)

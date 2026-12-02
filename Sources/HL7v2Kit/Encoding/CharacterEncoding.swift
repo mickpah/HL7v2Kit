@@ -353,6 +353,11 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         return field.split(omittingEmptySubsequences: false) { $0.isDelimiter(repetition) }.dropFirst().map(String.init)
     }
 
+    /// Whether MSH-12's version ID is `2.3`, which has no MSH-20: either switching scheme may be read (#73).
+    static func declaresVersion23(in text: String) -> Bool {
+        mshField(12, in: text).map { $0.value.prefix { $0.isLetter || $0.isNumber || $0 == "." } == "2.3" } ?? false
+    }
+
     /// MSH-20 as written, or `nil` when the text has no MSH or MSH-20 (#73).
     static func msh20(in text: String) -> String? { mshField(20, in: text).map { String($0.value) } }
 

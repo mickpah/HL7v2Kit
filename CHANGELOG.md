@@ -21,6 +21,12 @@ The entries are condensed; the git history carries the detail.
   maps, byte-exact over switched values. `serialize()` writes them back with the escapes, in one canonical form
   (byte for byte for a message written that way; the Round-Trip Guarantee article lists the rest), and
   `CharacterEncoding.encode(_:)` writes the three new sets, JIS X 0212 included.
+- **HL7's own switching escapes** (`\Cxxyy\`, `\Mxxyyzz\`) are decoded under MSH-20 `2.3`, and on v2.3, which has
+  no MSH-20: read at a character boundary, any other HL7 escape read whole (`\E\M2442\E\` stays text), written back
+  in that scheme. The one fixed ambiguity (the kanji that spell a designation inside a JIS X 0208 run) is stated in
+  the Validation article. Without `2.3` they stay text and draw `characterSetFault(.undeclaredScheme)`.
+- `CharacterSetFault.outsideTextType`: a character only an alternate set writes, outside FT, ST and TX (from v2.4),
+  or outside a PN or XPN field (v2.3 and v2.3.1).
 - Edits keep a switched message writable: `set(_:at:)` and `insertRepetition(_:at:)` take a value an alternate writes
   only when switching is declared, and an MSH-18 or MSH-20 edit that would strand a value is refused
   (`MessageEditError.characterNotEncodable`). A message built in code that needs an alternate without MSH-20's scheme

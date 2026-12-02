@@ -763,6 +763,10 @@ public struct Validator: Sendable {
                 checkValueFormat(dataType: part.dataType, field: part.field,
                                  version: message.version, location: location, issues: &issues)
             }
+            // #73: a character only an alternate set writes, outside FT, ST and TX.
+            for part in parts {
+                checkSwitchedType(dataType: part.dataType, field: part.field, message: message, location: location, issues: &issues)
+            }
         }
 
         if options.checkCodeTables, let field, isPopulated, let tableNumber = fieldGrammar.table {

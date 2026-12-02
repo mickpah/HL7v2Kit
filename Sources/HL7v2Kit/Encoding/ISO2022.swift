@@ -73,17 +73,21 @@ struct ISO2022Reading: Sendable {
     struct Switch: Sendable, Equatable {
         let byteOffset: Int
         let set: ISO2022Set
+        /// Whether HL7's escape (`\Mxxyyzz\`) made it, rather than ISO 2022's ESC.
+        var hl7 = false
     }
 }
 
 enum ISO2022 {
     static let escape: UInt8 = 0x1B
 
-    /// Read `data` with `defaultSet` outside a switch. `delimiters` are the message's field separator and encoding
-    /// characters; segment terminators (CR, LF) are always delimiters. `declared` limits the sets a designation may
-    /// name (MSH-18's repetitions); `nil` takes any HL7 lists.
+    /// Read `data` with `defaultSet` outside a switch. `delimiters` are the message's field, component, repetition and
+    /// subcomponent separators (not its escape character); segment terminators (CR, LF) are always delimiters.
+    /// `declared` limits the sets a designation may name (MSH-18's repetitions); `nil` takes any HL7 lists. With
+    /// `hl7Escape`, HL7's `\Cxxyy\` and `\Mxxyyzz\` (that byte as the escape character) switch too, read at a
+    /// character boundary, and any other HL7 escape in the basic set is read whole, so `\E\M2442\E\` is text.
     static func read(_ data: Data, defaultSet: CharacterEncoding, delimiters: Set<UInt8>,
-                     declared: Set<ISO2022Set>? = nil) -> ISO2022Reading {
+                     declared: Set<ISO2022Set>? = nil, hl7Escape: UInt8? = nil) -> ISO2022Reading {
         let bytes = [UInt8](data)
         let breaks = delimiters.union([0x0D, 0x0A])
         let defaultG1 = upperHalf(of: defaultSet)
@@ -112,6 +116,25 @@ enum ISO2022 {
 
         while i < bytes.count {
             let byte = bytes[i]
+            if let hl7Escape, byte == hl7Escape, let found = hl7Designation(bytes, at: i, escape: hl7Escape) {
+                if let declared, found.set != .ascii, found.set != defaultG1, !declared.contains(found.set) {
+                    fault(.undeclaredSet, at: i)
+                }
+                if found.set != .ascii { reading.switches.append(.init(byteOffset: i, set: found.set, hl7: true)) }
+                if found.set == .ascii { g0 = .ascii; g1 = defaultG1 } else if found.g1 { g1 = found.set } else { g0 = found.set }
+                settle(found.length)
+                i += found.length
+                continue
+            }
+            // Another HL7 escape in the basic set is text, read whole up to its closing escape character.
+            if let hl7Escape, byte == hl7Escape, g0 == .ascii {
+                var j = i + 1
+                while j < bytes.count, bytes[j] != hl7Escape, bytes[j] >= 0x20, bytes[j] < 0x80, !breaks.contains(bytes[j]) { j += 1 }
+                let end = j < bytes.count && bytes[j] == hl7Escape ? j : i
+                for k in i...end { emit(Unicode.Scalar(bytes[k]), width: 1) }
+                i = end + 1
+                continue
+            }
             if byte == escape {
                 let length = i + 3 < bytes.count && bytes[i + 1] == 0x24 && bytes[i + 2] == 0x28 ? 4 : 3
                 guard i + length <= bytes.count, let (set, toG1) = ISO2022Set.designated(by: bytes[(i + 1)..<(i + length)]) else {
@@ -193,139 +216,32 @@ enum ISO2022 {
     /// A view of a wire payload for finding MSH-18 and MSH-20: switched runs read as their characters, so a JIS X 0208
     /// byte equal to a delimiter stays inside its value; every other byte read as Latin-1, as before (#73).
     static func probe(_ data: Data) -> String {
-        read(data, defaultSet: .iso8859_1, delimiters: headerDelimiters(data)).text
+        let escape = headerEscape(data)
+        return read(data, defaultSet: .iso8859_1, delimiters: headerDelimiters(data),
+                    hl7Escape: holdsHL7Switch(data, escape: escape) ? escape : nil).text
     }
 
-    /// The field separator and encoding characters of the first header (`MSH`, `FHS` or `BHS`), which are always in
-    /// the basic set; HL7's defaults when the payload starts otherwise.
+    /// The field separator and the component, repetition and subcomponent separators of the first header (`MSH`,
+    /// `FHS` or `BHS`), which are always in the basic set; HL7's defaults when the payload starts otherwise. The escape
+    /// character is left out: an HL7 escape inside a value is no delimiter.
     static func headerDelimiters(_ data: Data) -> Set<UInt8> {
+        guard let (separator, encoding) = header(data) else { return Set("|^~&".utf8) }
+        return Set([separator] + encoding.enumerated().filter { $0.offset != 2 }.map(\.element))
+    }
+
+    /// The escape character MSH-2 names (`\` by default).
+    static func headerEscape(_ data: Data) -> UInt8 {
+        guard let (_, encoding) = header(data), encoding.count > 2 else { return 0x5C }
+        return encoding[2]
+    }
+
+    private static func header(_ data: Data) -> (separator: UInt8, encoding: [UInt8])? {
         let head = [UInt8](data.prefix(8))
         guard head.count >= 5, [Array("MSH".utf8), Array("FHS".utf8), Array("BHS".utf8)].contains(Array(head.prefix(3))) else {
-            return Set("|^~\\&".utf8)
+            return nil
         }
         let separator = head[3]
-        return Set([separator] + head[4...].prefix { $0 != separator && $0 != 0x0D })
-    }
-
-    /// The sets an MSH-18 code makes available for switching: its own, and for an ISO 2022 code the sets it names.
-    /// Empty for a multi-byte or Unicode set, under which switching is not read (owner, 2 Dec).
-    static func sets(declaredBy encoding: CharacterEncoding) -> [ISO2022Set] {
-        switch encoding {
-        case .ascii: return [.ascii]
-        case .isoIR14: return [.jisRoman, .katakana]
-        case .isoIR87: return [.jisX0208]
-        case .isoIR159: return [.jisX0212]
-        case .jisX0202: return [.jisRoman, .katakana, .jisX0208, .jisX0212]
-        case let e where ISO2022Set.latinParts.values.contains(e): return [.latin(e)]
-        default: return []
-        }
-    }
-
-    /// `text` written under `defaultSet` with the ISO 2022 escapes (#73): what the default writes as it is, anything else
-    /// in the first set, in MSH-18's order, that holds it, switched to by its escape; back to the default before every
-    /// character the default writes (so before every delimiter) and at the end, G1 by its own designation (`ESC - A`
-    /// for an 8859/1 default, which any ISO 2022 reader takes) and G0 by `ESC ( B`. `nil` when a character no set
-    /// writes.
-    static func encode(_ text: String, defaultSet: CharacterEncoding, alternates: [CharacterEncoding]) -> Data? {
-        let base = base(of: defaultSet)
-        let defaultG1 = upperHalf(of: base)
-        let sets = ([defaultSet] + alternates).flatMap(sets(declaredBy:))
-        var out: [UInt8] = []
-        var g0 = ISO2022Set.ascii
-        var g1 = defaultG1
-        func backToDefault() {
-            if g1 != defaultG1, case .latin(let part)? = defaultG1, let final = latinFinal[part] {
-                out += [escape, 0x2D, final]
-                g1 = defaultG1
-            }
-            if g0 != .ascii || g1 != defaultG1 {
-                out += [escape, 0x28, 0x42]
-                g0 = .ascii
-                g1 = defaultG1
-            }
-        }
-        func designate(_ set: ISO2022Set, _ bytes: [UInt8], g1Set: Bool = false) {
-            if g1Set ? g1 != set : g0 != set { out += [escape] + bytes }
-            if g1Set { g1 = set } else { g0 = set }
-        }
-        for scalar in text.unicodeScalars {
-            if scalar.isASCII {
-                backToDefault()
-                out.append(UInt8(scalar.value))
-                continue
-            }
-            if base != .ascii, let byte = base.encode(String(scalar)), byte.count == 1 {
-                backToDefault()
-                out += byte
-                continue
-            }
-            guard let set = sets.first(where: { $0 != .ascii && holds(scalar, in: $0) }) else { return nil }
-            switch set {
-            case .ascii:
-                return nil
-            case .jisRoman:
-                designate(.jisRoman, [0x28, 0x4A])
-                out.append(scalar == "\u{A5}" ? 0x5C : 0x7E)
-            case .katakana:
-                designate(.katakana, [0x28, 0x49])
-                out.append(UInt8(scalar.value - 0xFF61 + 0x21))
-            case .jisX0208, .jisX0212:
-                guard let code = (set == .jisX0208 ? jisX0208Codes : jisX0212Codes)[scalar] else { return nil }
-                designate(set, set == .jisX0208 ? [0x24, 0x42] : [0x24, 0x28, 0x44])
-                out += [UInt8(code >> 8), UInt8(code & 0xFF)]
-            case .latin(let part):
-                guard let final = latinFinal[part], let index = latinUpperHalves[part]?.firstIndex(of: scalar) else { return nil }
-                designate(set, [0x2D, final], g1Set: true)
-                out.append(UInt8(0x80 + index))
-            }
-        }
-        backToDefault()
-        return Data(out)
-    }
-
-    // Each listed ISO 8859 part's G1 final byte.
-    static let latinFinal: [CharacterEncoding: UInt8] = Dictionary(uniqueKeysWithValues: ISO2022Set.latinParts.map { ($1, $0) })
-
-    /// Whether `text` can be written under `defaultSet`, or for a one-byte or ISO 2022 default, in any set it or
-    /// `alternates` make available for switching.
-    static func canWrite(_ text: String, defaultSet: CharacterEncoding, alternates: [CharacterEncoding]) -> Bool {
-        if defaultSet.encodes(text) { return true }
-        guard switches(under: defaultSet) else { return false }
-        let sets = ([defaultSet] + alternates).flatMap(sets(declaredBy:))
-        return text.unicodeScalars.allSatisfy { scalar in
-            defaultSet.encodes(String(scalar)) || sets.contains { holds(scalar, in: $0) }
-        }
-    }
-
-    /// Whether switching is read under `encoding` as MSH-18's first repetition: a one-byte set or an ISO 2022 set.
-    static func switches(under encoding: CharacterEncoding) -> Bool {
-        encoding == .ascii || encoding == .isoIR87 || encoding == .isoIR159 || encoding == .jisX0202 || !sets(declaredBy: encoding).isEmpty
-    }
-
-    /// The set a default reads outside a switch: ASCII for the ISO 2022 sets, which reach their own by escapes.
-    static func base(of encoding: CharacterEncoding) -> CharacterEncoding {
-        encoding == .isoIR87 || encoding == .isoIR159 || encoding == .jisX0202 ? .ascii : encoding
-    }
-
-    /// Whether `scalar` can be written in `set` (ASCII outside a switch counts for every set but JIS-Roman's two).
-    static func holds(_ scalar: Unicode.Scalar, in set: ISO2022Set) -> Bool {
-        switch set {
-        case .ascii: return scalar.isASCII
-        case .jisRoman: return scalar.isASCII && scalar != "\\" && scalar != "~" || scalar == "\u{A5}" || scalar == "\u{203E}"
-        case .katakana: return (0xFF61...0xFF9F).contains(scalar.value)
-        case .jisX0208: return jisX0208Codes[scalar] != nil
-        case .jisX0212: return jisX0212Codes[scalar] != nil
-        case .latin(let part): return scalar.isASCII || latinUpperHalves[part]?.contains(scalar) == true
-        }
-    }
-
-    // Each two-byte set's codes by character, the lowest code where a character has two.
-    static let jisX0208Codes = reverse(jisX0208)
-    static let jisX0212Codes = reverse(jisX0212)
-    private static func reverse(_ table: [UInt16: Unicode.Scalar]) -> [Unicode.Scalar: UInt16] {
-        var codes: [Unicode.Scalar: UInt16] = [:]
-        for (code, scalar) in table.sorted(by: { $0.key < $1.key }) where codes[scalar] == nil { codes[scalar] = code }
-        return codes
+        return (separator, Array(head[4...].prefix { $0 != separator && $0 != 0x0D }))
     }
 
     // The G1 set an 8-bit default reads its upper half with (`nil` for a 7-bit one).

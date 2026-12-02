@@ -35,7 +35,7 @@ Two readings the print leaves open: the print gives `KS X 1001` no byte form, so
 
 ## Repeated MSH-18
 
-MSH-18 repeats. The first repetition names the character set of the whole message; later repetitions name alternate character sets, used only in FT, ST and TX values (v2.9 section 2.14.9.18). ``Message/characterEncoding`` is the first repetition's set, so `8859/1~ISO IR87` reads as ``CharacterEncoding/iso8859_1``, and ``Message/alternateCharacterSets`` lists the later ones. A message that switches with ISO 2022 escapes is read in all of them (see Switching character sets); HL7's `\C..\` and `\M..\` escapes are kept verbatim, undecoded (the Validation article lists this).
+MSH-18 repeats. The first repetition names the character set of the whole message; later repetitions name alternate character sets, used only in FT, ST and TX values (v2.9 section 2.14.9.18). ``Message/characterEncoding`` is the first repetition's set, so `8859/1~ISO IR87` reads as ``CharacterEncoding/iso8859_1``, and ``Message/alternateCharacterSets`` lists the later ones. A message that switches is read in all of them (see Switching character sets).
 
 A message holding ISO 2022 designations (`ESC $`, `ESC (`, `ESC )`, `ESC -`) is read by switching, under a one-byte default or an ISO 2022 set (see Switching character sets below); under a multi-byte or Unicode default, or with an escape HL7 does not list, it is refused, naming `ISO 2022-1994`. An unrecognised first repetition throws, naming it. ``CharacterEncoding/from(mshField18:)`` maps one value; a repeated one maps to `nil`.
 
@@ -98,6 +98,10 @@ Every way into a message refuses a character its character set cannot encode, ex
 ## Switching character sets
 
 A value may switch to the alternate sets MSH-18's later repetitions name, by the scheme MSH-20 names (Table 0356). With `ISO 2022-1994` the ISO 2022 escapes themselves stand in the bytes: `ESC $ B` to JIS X 0208, `ESC $ ( D` to JIS X 0212, `ESC ( J` to JIS-Roman, `ESC ( I` or `ESC ) I` to katakana, `ESC - A` to `ESC - M` to the ISO 8859 parts, and `ESC ( B` back to the default. HL7v2Kit reads every set HL7 lists for switching (v2.5.1 section 2.7.2), under ASCII, an ISO 8859 part, `ISO IR14`, or an ISO 2022 set as the first repetition. When the first repetition is itself an ISO 2022 set (`ISO IR87`) no MSH-20 is needed; a switched message whose first repetition is unvalued (`~ISO IR87`) takes ASCII as its default, as section 2.15.9.18 b) says.
+
+With `2.3`, HL7's own escapes stand for the ISO 2022 ones, spelling the same bytes in hexadecimal: `\M2442\` to JIS X 0208, `\M242844\` to JIS X 0212, `\C284A\` to JIS-Roman, `\C2949\` to katakana, `\C2D41\` to `\C2D4D\` to the ISO 8859 parts, and `\C2842\` back. They are read at a character boundary, and any other HL7 escape is read whole, so `\E\M2442\E\` stays text; v2.3, which has no MSH-20, reads both schemes. A message written back keeps its scheme. Without MSH-20 `2.3` elsewhere, HL7's switching escapes are kept as text and reported.
+
+A character only an alternate set writes may stand in FT, ST and TX values (v2.5.1 section 2.7.2), and on v2.3 and v2.3.1 in PN and XPN fields (section 2.9.2); elsewhere the validator reports it. The default set's own characters (kanji under `ISO IR87`) may stand anywhere.
 
 Delimiters are read only in the basic set, so a JIS X 0208 byte equal to `|` stays inside its character, and JIS-Roman's 0x5C and 0x7E read as `¥` and `‾`. ``Message/alternateCharacterSets`` and ``Message/characterSetSwitching`` read MSH-18 and MSH-20 as they stand.
 

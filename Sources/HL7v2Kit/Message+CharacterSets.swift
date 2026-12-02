@@ -18,6 +18,12 @@ extension Message {
               let value = msh.field(20)?.stringValue else { return nil }
         return CharacterSetSwitching(mshField20: value)
     }
+
+    /// Whether switching to an alternate is declared: MSH-20 names a scheme, the default is itself an ISO 2022 set, or
+    /// the version is v2.3, which has no MSH-20 (#73).
+    var switchingDeclared: Bool {
+        characterSetSwitching != nil || ISO2022.base(of: characterEncoding) != characterEncoding || version == .v2_3
+    }
 }
 
 extension Message {
@@ -28,11 +34,11 @@ extension Message {
     }
 
     /// ``canWrite(_:)``, counting the alternates only when switching is declared: the default is itself an ISO 2022 set,
-    /// or MSH-20 names the scheme. What an edit may leave in the message (#73).
+    /// MSH-20 names a scheme, or the version is v2.3, which has no MSH-20. What an edit may leave in the message (#73).
     func canWriteDeclared(_ text: String, defaultSet: CharacterEncoding? = nil, alternates: [CharacterEncoding]? = nil,
                           switching: CharacterSetSwitching?? = nil) -> Bool {
         let defaultSet = defaultSet ?? characterEncoding
-        let declared = ISO2022.base(of: defaultSet) != defaultSet || (switching ?? characterSetSwitching) == .iso2022
+        let declared = ISO2022.base(of: defaultSet) != defaultSet || (switching ?? characterSetSwitching) != nil || version == .v2_3
         return ISO2022.canWrite(text, defaultSet: defaultSet, alternates: declared ? alternates ?? alternateCharacterSets : [])
     }
 }

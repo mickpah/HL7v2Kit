@@ -16,7 +16,8 @@ extension SignatureCompatibilityTests {
         let parse: (CharacterSetFault, Int) -> ParseError = ParseError.characterSetFault
         let issue: (CharacterSetFault) -> IssueCode = IssueCode.characterSetFault
         let sets: [CharacterEncoding] = [.isoIR87, .isoIR159, .jisX0202]
-        let faults: [CharacterSetFault] = [.notReturned, .undefinedCode, .undeclaredSet, .undeclaredScheme, .eightBitByte, .endsSwitched]
+        let faults: [CharacterSetFault] = [.notReturned, .undefinedCode, .undeclaredSet, .undeclaredScheme, .eightBitByte, .endsSwitched,
+                                           .outsideTextType]
         _ = (alternates, scheme, reject, read, code, parse, issue, sets, faults)
     }
 }
