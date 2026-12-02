@@ -13,8 +13,10 @@ The entries are condensed; the git history carries the detail.
 - **`anyInGroup(<ID>).<fieldref>` in the condition language** (#76): every segment of that ID in the group occurrence
   the rule's segment stands in, its nested groups included. The v2.8.2 OBR-32 and OBR-35 prohibitions read it outside
   an MDM, so in an EHC_E13 REQUEST with several RESPONSE groups a TXA-22 or TXA-11 valued in any of them flags the OBR
-  field (a warning), where only the first response's TXA was read. The validation digest over the spec examples and
-  fixtures is unchanged.
+  field (a warning), where only the first response's TXA was read. Where the group is not known (no structure resolves,
+  or an OUL without group spans, whose walk opens a group at the ORC after the OBR), the rule does not fire, where it
+  read the first TXA of the walk's group and could flag another order's document. The validation digest over the spec
+  examples and fixtures is unchanged.
 
 ### Changed
 

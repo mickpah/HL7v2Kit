@@ -43,6 +43,14 @@ struct GroupSpanLiftTests {
         #expect(message.associatedIndex("OBX", fromIndex: 6) == 7)
     }
 
+    @Test("anyInGroup's group: an OBR in CCR_I16's non-repeating object choice reads its whole CLINICAL_ORDER_DETAIL (#76)")
+    func occurrenceLifts() throws {
+        let message = try GroupSpanScopeTests.scoped(Self.ccr.0, "2.8.2", Self.ccr.1)
+        #expect(message.groupOccurrence(around: 4) == [4, 5])
+        #expect(message.groupOccurrence(around: 6) == [6, 7])
+        #expect(message.groupOccurrence(around: message.segments.count) == nil)
+    }
+
     /// v2.8.2 OPU_R25 ORDER { OBR ... [COMMON_ORDER { ORC ... }] ... [{RESULT { OBX ... }}] }
     /// (CH07 7.3.11): the ORC in the non-repeating COMMON_ORDER is scoped at its
     /// ORDER occurrence and finds that order's RESULT OBX.

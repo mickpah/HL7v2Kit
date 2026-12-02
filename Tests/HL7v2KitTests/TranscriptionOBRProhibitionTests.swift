@@ -77,8 +77,9 @@ struct TranscriptionOBRProhibitionTests {
 
     /// A v2.8.2 EHC_E13 with a REQUEST per entry: its OBR's fields, and a RESPONSE per TXA field list. With
     /// `deviate`, an AL1 the structure has no place for, so the message has no group spans.
-    static func ehc(_ requests: [(obr: [Int: String], txas: [[Int: String]])], deviate: Bool) throws -> Message {
-        var lines = ["MSH|^~\\&|HIS|FAC|PAYER|FAC|20240101120000||EHC^E13^EHC_E13|M1|P|2.8.2",
+    static func ehc(_ requests: [(obr: [Int: String], txas: [[Int: String]])], deviate: Bool,
+                    msh9: String = "EHC^E13^EHC_E13") throws -> Message {
+        var lines = ["MSH|^~\\&|HIS|FAC|PAYER|FAC|20240101120000||\(msh9)|M1|P|2.8.2",
                      "MSA|AA|1", "RFI|20240101", "IVC|1^A|2^B", "PSS|1^A", "PSG|1^A"] + (deviate ? ["AL1|1||A^Allergy^L"] : [])
         for (n, request) in requests.enumerated() {
             lines.append(fields("OBR", request.obr.merging([1: "\(n + 1)", 4: "C^Code^L"]) { a, _ in a }))
@@ -109,6 +110,37 @@ struct TranscriptionOBRProhibitionTests {
         // The second request's document is not the first request's.
         #expect(try flagged([(obr, [[:], [:]]), ([:], [[:], txa])]).isEmpty, "deviate \(deviate)")
         #expect(try flagged([([:], [[:], txa]), (obr, [[:], [:]])]).isEmpty, "deviate \(deviate)")
+    }
+
+    @Test("Where the group is not known, OBR-32 and OBR-35 are not judged: an EHC whose structure does not resolve, an OUL without group spans (#76 review)")
+    func groupNotKnown() throws {
+        func flagged(_ message: Message) -> [String] {
+            Validator().validate(message).issues
+                .filter { $0.code == .conditionalFieldProhibited && $0.location.segmentID == "OBR" }
+                .map(\.location.pathDescription).sorted()
+        }
+        let obr = [32: "1^DOE", 35: "1^DOE"]
+        let txa = [11: "1^DOE^J", 22: Self.person]
+        // The first request's documents are empty; the second's TXA is valued. With no structure, the walk cannot
+        // tell the requests apart, so it would read the second request's document for the first.
+        let unresolved = try Self.ehc([(obr, [[:], [:]]), ([:], [txa])], deviate: false, msh9: "EHC^E99^EHC_E99")
+        let scopedEHC = Validator().scoped(unresolved)
+        if case .spans = scopedEHC.groupScoping { Issue.record("an unresolved structure has no spans") }
+        #expect(!scopedEHC.walkReadsOwnOrders)
+        #expect(flagged(unresolved).isEmpty)
+        // OUL_R22 prints ORDER { OBR [COMMON_ORDER { ORC [ORDER_DOCUMENT { OBX TXA }] }] }: the walk opens a group
+        // at the ORC, so without spans the second OBR would read the first order's document.
+        let oul = ["MSH|^~\\&|LAB|FAC|HIS|FAC|20240101120000||OUL^R22^OUL_R22|M1|P|2.8.2", "PID|1||1^^^H^MR||DOE^J",
+                   "AL1|1||A^Allergy^L", "SPM|1",
+                   Self.fields("OBR", [1: "1", 4: "C^Code^L", 32: "1^DOE", 35: "1^DOE"]), "ORC|RE", "OBX|1|TX|DOC^Document||text",
+                   Self.fields("TXA", [1: "1", 2: "CN", 3: "TX", 11: "1^DOE^J", 22: Self.person]),
+                   Self.fields("OBR", [1: "2", 4: "C^Code^L", 32: "1^DOE", 35: "1^DOE"]), "ORC|RE", "OBX|1|TX|DOC^Document||text",
+                   Self.fields("TXA", [1: "1", 2: "CN", 3: "TX"])]
+        let message = try Parser().parse(oul.joined(separator: "\r") + "\r")
+        guard case .gated = Validator().scoped(message).groupScoping else {
+            Issue.record("an OUL without spans takes the former gate"); return
+        }
+        #expect(flagged(message).isEmpty)
     }
 
     @Test("Nothing when the TXA field is empty, or on v2.7.1")

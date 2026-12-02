@@ -2772,8 +2772,10 @@ public struct Validator: Sendable {
             })
 
         case .value(.anyInGroup(let id, let path), let predicate):
-            // #76: every segment of that ID in the segment's own group occurrence, nested groups included.
-            return ConditionTruth.any(message.groupOccurrence(around: segmentIndex)
+            // #76: every segment of that ID in the segment's own group occurrence, nested groups included;
+            // unknown where the group is not known.
+            guard let occurrence = message.groupOccurrence(around: segmentIndex) else { return .unknown }
+            return ConditionTruth.any(occurrence
                 .filter { message.segments[$0].segmentID == id }.map {
                     applyPredicate(predicate, to: readField(message.segments[$0], fieldIndex: path.field,
                                                              componentIndex: path.component,
