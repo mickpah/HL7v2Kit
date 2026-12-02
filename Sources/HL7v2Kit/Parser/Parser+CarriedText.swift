@@ -73,6 +73,12 @@ extension Parser {
     /// fall in no range until the next message starts. Input with no message start gives no
     /// range.
     ///
+    /// UTF-16 and UTF-32 input, found as ``parse(_:)-(Data)`` finds it (a byte-order mark, or
+    /// `MSH`, `FHS` or `BHS` spelled in that form at its start), is read in that form, by the same
+    /// rules; its ranges are bytes of the input in whole code units, and a byte-order mark before
+    /// the first message falls in no range (``parse(_:)-(Data)`` reads each range by its header's
+    /// bytes). Such input that does not decode in that form gives no range (#75).
+    ///
     /// A framing byte inside a value (a soft line break pasted from a word processor) ends the
     /// message here, though `parse` reads it as data, and a message start indented by spaces or
     /// a tab starts nothing: it is a line of the message before it. To read either, call
@@ -99,6 +105,11 @@ extension Parser {
     /// indented envelope line ends the message before it and falls in no range. Any other
     /// indented line is a line of the open message, as without the option.
     public static func messageRanges(inCarried data: Data, options: CarriedTextOptions) -> [Range<Int>] {
+        // UTF-16 and UTF-32 input, found as `parse(_:)` finds it, is read in that form: its text in UTF-8 gives the
+        // ranges, mapped back to whole code units of the input (#75).
+        if let wide = CharacterEncoding.wideForm(of: data) {
+            return wideRanges(data, wide.encoding, mark: wide.markLength, options: options)
+        }
         let keepsFramingInValues = options.contains(.framingBytesInValues)
         let readsIndentedStarts = options.contains(.indentedMessageStarts)
         func isLineBreak(_ byte: UInt8) -> Bool { byte == 0x0D || byte == 0x0A }
@@ -177,6 +188,24 @@ extension Parser {
 
 /// How ``Parser/messageRanges(inCarried:options:)`` reads carried input. With no option it reads
 /// it as ``Parser/messageRanges(inCarried:)`` does.
+extension Parser {
+    // The ranges of UTF-16 or UTF-32 input: its text after the byte-order mark, in UTF-8, read as any other, each bound
+    // mapped back to the input's bytes at a scalar boundary. Input that does not decode in that form gives none.
+    static func wideRanges(_ data: Data, _ encoding: CharacterEncoding, mark: Int, options: CarriedTextOptions) -> [Range<Int>] {
+        let body = Data(data.dropFirst(mark))
+        let unit = encoding == .utf16BigEndian || encoding == .utf16LittleEndian ? 2 : 4
+        guard let text = encoding.decode(Data(body.prefix(body.count - body.count % unit))) else { return [] }
+        var byteAt: [Int] = [mark]
+        byteAt.reserveCapacity(text.utf8.count + 1)
+        for scalar in text.unicodeScalars {
+            let width = unit == 4 ? 4 : scalar.value > 0xFFFF ? 4 : 2
+            let start = byteAt[byteAt.count - 1]
+            for _ in 0..<UTF8.width(scalar) { byteAt.append(start + width) }
+        }
+        return messageRanges(inCarried: Data(text.utf8), options: options).map { byteAt[$0.lowerBound]..<byteAt[$0.upperBound] }
+    }
+}
+
 public struct CarriedTextOptions: OptionSet, Sendable, Hashable {
     /// The options as bits.
     public let rawValue: Int

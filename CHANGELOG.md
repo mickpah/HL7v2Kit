@@ -61,6 +61,13 @@ The entries are condensed; the git history carries the detail.
   designation) now counts as one. A switched message whose MSH-18 first repetition is unvalued (`~ISO IR87`) takes
   ASCII as its default (2.15.9.18 b); every other unvalued MSH-18 still reads as UTF-8.
 
+### Fixed
+
+- `Parser.messageRanges(inCarried:)` and `messageRanges(inCarried:options:)` find the messages of UTF-16 and UTF-32
+  input, which they found none of since 3.45.0: found as `parse(_:)` finds them, read by the same rules, as byte
+  ranges of the input in whole code units; a byte-order mark before the first message falls in no range. UTF-8 and
+  one-byte input are unchanged. (#75)
+
 ## [3.46.0]
 
 ### Added
