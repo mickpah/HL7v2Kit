@@ -45,6 +45,21 @@ struct ISO2022WriteTests {
         #expect([UInt8](message.serialize()) == bytes, "\(msh18)")
     }
 
+    @Test("The Character Encoding guide's ISO-2022-JP example runs as printed")
+    func guideExample() throws {
+        var bytes = Data("MSH|^~\\&|LAB|FAC|HOSPITAL|FAC|||ADT^A01|MSG00001|P|2.5.1||||||~ISO IR87||ISO 2022-1994\r".utf8)
+        bytes.append(Data("PID|1||X1^^^H^MR||".utf8))
+        bytes.append("山田".data(using: .iso2022JP)!)
+        bytes.append(Data("^".utf8))
+        bytes.append("太郎".data(using: .iso2022JP)!)
+        bytes.append(Data("\r".utf8))
+        let message = try Parser().parse(bytes)
+        #expect(message.characterEncoding == .ascii)
+        #expect(message.alternateCharacterSets == [.isoIR87])
+        #expect(message["PID-5.1"] == "山田")
+        #expect(message.serialize() == bytes)
+    }
+
     @Test("A redundant escape is not kept: the documented exception")
     func redundantEscape() throws {
         // JIS-Roman used for plain letters, which ASCII writes.

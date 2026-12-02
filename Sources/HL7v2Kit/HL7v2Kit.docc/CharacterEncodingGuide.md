@@ -80,6 +80,24 @@ let rebuilt = message.serialize()
 assert(rebuilt == bytes)                                    // byte-perfect, Latin-1 preserved
 ```
 
+## Round-trip with ISO-2022-JP
+
+```swift
+// MSH-18 "~ISO IR87": ASCII by default, JIS X 0208 as an alternate; MSH-20 names the scheme.
+var bytes = Data("MSH|^~\\&|LAB|FAC|HOSPITAL|FAC|||ADT^A01|MSG00001|P|2.5.1||||||~ISO IR87||ISO 2022-1994\r".utf8)
+bytes.append(Data("PID|1||X1^^^H^MR||".utf8))
+bytes.append("山田".data(using: .iso2022JP)!)                 // ESC $ B, two bytes a kanji, ESC ( B
+bytes.append(Data("^".utf8))
+bytes.append("太郎".data(using: .iso2022JP)!)
+bytes.append(Data("\r".utf8))
+
+let message = try Parser().parse(bytes)
+print(message.characterEncoding)                            // .ascii: an unvalued first repetition, switched
+print(message.alternateCharacterSets)                       // [.isoIR87]
+print(message["PID-5.1"] ?? "")                             // "山田"
+assert(message.serialize() == bytes)                        // written back with the same escapes
+```
+
 ## String input
 
 ``Parser/parse(_:)-(String)`` still consults MSH-18 even though the input is already decoded text, so ``Message/characterEncoding`` reflects what the wire declared. An unrecognised value throws the same way. So does text the declared character set cannot encode (an `é` under `ASCII`, a `€` under `8859/1`): it throws ``ParseError/unsupportedCharacterEncoding(declared:)`` with the declared set, as the same message given as bytes would. ``BatchParser`` parses each message through it.
