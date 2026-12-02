@@ -48,7 +48,7 @@ struct DonationConditionTests {
     func donationFieldsRequiredOnDPR(version: String) throws {
         let always = Self.donationFields.filter { !Self.factFields.contains($0) }
         #expect(always == [7, 12, 21, 27, 28, 29, 30, 32, 33])
-        let positions = always + (version == "2.8.2" ? [] : [1, 2])
+        let positions = always + [1, 2]
         let expected = Dictionary(uniqueKeysWithValues: positions.map { ($0, [IssueCode.conditionalFieldMissing]) })
         #expect(try missing(Self.dpr, version) == expected, "v\(version)")
     }

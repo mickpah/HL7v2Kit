@@ -924,8 +924,8 @@ extension SegmentGrammarTable {
         name: "Donation",
         version: "2.8.2",
         fields: [
-            FieldGrammar(index: 1, name: "Donation Identification Number - DIN", dataType: "EI", optionality: .conditional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
-            FieldGrammar(index: 2, name: "Donation Type", dataType: "CNE", optionality: .conditional, repeatability: .single, condition: nil, prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
+            FieldGrammar(index: 1, name: "Donation Identification Number - DIN", dataType: "EI", optionality: .conditional, repeatability: .single, condition: "messageCode = DPR", prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
+            FieldGrammar(index: 2, name: "Donation Type", dataType: "CNE", optionality: .conditional, repeatability: .single, condition: "messageCode = DPR", prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
             FieldGrammar(index: 3, name: "Phlebotomy Start Date/Time", dataType: "DTM", optionality: .conditional, repeatability: .single, condition: "messageCode = DPR AND DON-12 in (NIN, ABR) OR messageCode = DPR AND DON-21 in (SUC, UL5)", prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
             FieldGrammar(index: 4, name: "Phlebotomy End Date/Time", dataType: "DTM", optionality: .conditional, repeatability: .single, condition: "messageCode = DPR AND DON-12 in (NIN, ABR) OR messageCode = DPR AND DON-21 in (SUC, UL5)", prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),
             FieldGrammar(index: 5, name: "Donation Duration", dataType: "NM", optionality: .conditional, repeatability: .single, condition: "messageCode = DPR AND DON-12 in (NIN, ABR) OR messageCode = DPR AND DON-21 in (SUC, UL5)", prohibitedWhen: nil, variableColumns: false, table: nil, length: nil),

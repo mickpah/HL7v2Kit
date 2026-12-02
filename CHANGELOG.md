@@ -22,6 +22,11 @@ The entries are condensed; the git history carries the detail.
   presence rule says ("A required element can have a null value, since this still clearly means there is a data value
   encoded"); the Validation article's Blocking entry closes, with the reading of the 733 condition sentences on v2.6
   to v2.9.1 cited. No output changes.
+- **DON-1 and DON-2 on v2.8.2 are required on a DPR** (#76), as on v2.9 and v2.9.1: CH04 4.17.1.1 to 4.17.1.2 (p 165)
+  prints the same sentence, "mandatory except when using an eligibility message type in which only DON-9, DON-10, and
+  DON-11 are populated". A v2.8.2 DPR without them now draws `conditionalFieldMissing`; other messages are unchanged.
+- **Two v2.8.2 component citations quote the v2.8.2 print** (CSU.4, 2.A.12.4 p 21; CNN.8, 2.A.9.8 p 17), where they
+  quoted v2.5.1's words. No output changes.
 
 ## [3.47.0]
 

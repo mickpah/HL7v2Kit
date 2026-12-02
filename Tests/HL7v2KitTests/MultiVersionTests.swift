@@ -1072,11 +1072,12 @@ struct MultiVersionTests {
             // (the conditional-prohibition model landed) — all three left
             // this set. The rest have no field-expressible trigger:
             // financial/DRG context (ADJ-7, IVC-23, PSL-10/12..16,
-            // DMI-2..5, REL-1), usage-pattern exceptions (DON-1/2),
-            // required-when-known (PRT-1), no stated trigger (RXV-20/21).
+            // DMI-2..5, REL-1), required-when-known (PRT-1), no stated
+            // trigger (RXV-20/21). DON-1 and DON-2 left it in 3.48.0: they
+            // take v2.9's `messageCode = DPR` from the same sentence (#76).
             "ADJ-7", "IVC-23", "PSL-10", "PSL-12", "PSL-13", "PSL-14",
             "PSL-15", "PSL-16", "DMI-2", "DMI-3", "DMI-4", "DMI-5", "REL-1",
-            "DON-1", "DON-2", "PRT-1",
+            "PRT-1",
             // Printed R; read C from "If this donation has an intended recipient
             // (directed, dedicated, designated)", which no printed field shows
             // (CH04 4.17.1.15 p168).

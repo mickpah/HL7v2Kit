@@ -239,7 +239,7 @@
       "CNN": {
         "8": {
           "condition": "1 populated AND 9 empty AND (10 empty OR 11 empty)",
-          "citation": "HL7 v2.8.2 Chapter 2A, CNN.8 Source Table: 'If component 1 is valued, either component 8, or 9, or both 10 and 11, must be valued.' Reported at CNN.8 when none of the alternatives holds."
+          "citation": "HL7 v2.8.2 Chapter 2A, 2.A.9.8 Source Table (IS) (p17), CNN.8: 'If component 1 is valued, either CNN.8 or CNN.9, or both CNN.10 and CNN.11, must be valued.' Reported at CNN.8 when none of the alternatives holds."
         },
         "10": {
           "condition": "11 populated",
@@ -829,7 +829,7 @@
         "CSU": {
           "4": {
             "condition": "2 populated",
-            "citation": "HL7 v2.8.2 Chapter 2A, CSU.4 Unit of Measure Coding System: 'This field is required if the unit of measure identifier is present.'"
+            "citation": "HL7 v2.8.2 Chapter 2A, 2.A.12.4 Unit of Measure Coding System (ID) (p21), CSU.4: 'This component is required if the CSU.2 Unit of Measure Identifier is present.'"
           },
           "7": {
             "condition": "5 populated",
