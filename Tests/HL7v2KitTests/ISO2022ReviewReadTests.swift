@@ -19,13 +19,21 @@ struct ISO2022ReviewReadTests {
     @Test("Finding 1: a mislabelled feed full of faults reads in linear time, each fault reported once per field")
     func manyFaults() throws {
         // UTF-8 Japanese text under MSH-18 ISO IR87: every byte above 0x7F is a fault.
-        let text = String(repeating: "山田太郎の検査結果", count: 2_000)
-        let bytes = Self.header("ISO IR87") + Self.ascii("NTE|1||") + Array(text.utf8) + Self.ascii("\rNTE|2||") + Array(text.utf8) + Self.ascii("\r")
-        let clock = ContinuousClock()
-        var message: Message?
-        let elapsed = try clock.measure { message = try Parser().parse(Data(bytes)) }
-        #expect(elapsed < .seconds(2), "\(elapsed)")
-        let reported = Self.faults(try #require(message))
+        func feed(_ count: Int) -> Data {
+            let text = Array(String(repeating: "山田太郎の検査結果", count: count).utf8)
+            return Data(Self.header("ISO IR87") + Self.ascii("NTE|1||") + text + Self.ascii("\rNTE|2||") + text + Self.ascii("\r"))
+        }
+        // Linear, by the ratio of two sizes (four times the faults): a wall-clock bound fails under the thread
+        // sanitiser's instrumented build. The quadratic walk gave about 16; linear gives about 4. Median of three.
+        func time(_ data: Data) throws -> Double {
+            let clock = ContinuousClock()
+            let runs = try (0..<3).map { _ in try clock.measure { _ = try Parser().parse(data) } }.sorted()
+            let median = runs[1].components
+            return Double(median.seconds) + Double(median.attoseconds) / 1e18
+        }
+        let small = try time(feed(250)), large = try time(feed(1_000))
+        #expect(large / small < 9, "\(small) s, \(large) s")
+        let reported = Self.faults(try Parser().parse(feed(250)))
         #expect(reported.map(\.code) == [.characterSetFault(.eightBitByte), .characterSetFault(.eightBitByte)])
         #expect(reported.map(\.location.segmentIndex) == [1, 2])
     }
