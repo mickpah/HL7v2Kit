@@ -104,6 +104,27 @@ public struct Path: Sendable, Equatable, Hashable {
         self.init(segmentID: segmentID, segmentIndex: segmentIndex, field: 0)
     }
 
+    /// This path naming every segment occurrence (`segment`), every repetition (`repetition`),
+    /// or both, as ``init(_:)`` reads `[*]` (#72): `PID[2]-3[1].1` with both is `PID[*]-3[*].1`,
+    /// for ``Message/values(at:)``. A segment wildcard replaces the occurrence and a repetition
+    /// wildcard the repetition; `false` keeps the path's own, a wildcard included. Throws
+    /// ``PathError/invalidIndex(_:)`` where the string parser could not produce the result: a
+    /// repetition wildcard on a segment alone, which names no field, or a subcomponent without a
+    /// component.
+    public func withWildcards(segment: Bool = false, repetition: Bool = false) throws(PathError) -> Path {
+        guard !(repetition && isSegmentOnly), subcomponent == nil || component != nil else {
+            throw PathError.invalidIndex(description)
+        }
+        return Path(segmentID: segmentID,
+                    segmentIndex: segment ? nil : segmentIndex,
+                    segmentWildcard: segment || segmentWildcard,
+                    field: field,
+                    repetition: repetition ? nil : self.repetition,
+                    repetitionWildcard: repetition || repetitionWildcard,
+                    component: component,
+                    subcomponent: subcomponent)
+    }
+
     /// True when the path names a segment and no field (`PID`, `OBX[3]`). Such a path holds no
     /// value: the path subscript gives nil for it and an edit throws. Resolve it with
     /// ``Message/segment(at:)``.

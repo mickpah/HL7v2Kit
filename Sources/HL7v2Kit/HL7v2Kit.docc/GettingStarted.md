@@ -133,9 +133,11 @@ Paths have two spellings that read the same location: the native `PID-3~2.1` and
 let identifiers = message.values(at: try Path("PID-3[*].1"))
 ```
 
+A path held without wildcards takes them with `withWildcards(segment:repetition:)`: `PID[2]-3[1].1` becomes `PID[*]-3[*].1` with both, so a search starting from one place can read them all.
+
 `populatedPaths()` lists every non-empty value with its fully indexed path (`PID[1]-5~1.1.1`), in document order: the starting point for an index or field statistics.
 
-A whole-field read of a structured value (a CX, an XPN) returns `nil` from the subscript and is skipped by `values(at:)`: read a component (`PID-3[*].1`) or walk `populatedPaths()`. For the value as one string, `wireText(at:)` returns the text as the serialiser writes it, escapes kept (`A\S\B^C`); for `PID-3` it is the whole field, every repetition.
+A whole-field read of a structured value (a CX, an XPN) returns `nil` from the subscript and is skipped by `values(at:)`; trailing component and subcomponent separators are no value, so `F^` reads as `F`: read a component (`PID-3[*].1`) or walk `populatedPaths()`. For the value as one string, `wireText(at:)` returns the text as the serialiser writes it, escapes kept (`A\S\B^C`); for `PID-3` it is the whole field, every repetition.
 
 A path may name a segment alone: `PID`, or `OBX[3]` for the third. `isSegmentOnly` says so, and `segment(at:)` returns the segment a path names, with or without a field; `indexOfSegment(at:)` returns its index in `segments`. Such a path holds no value, so the subscript returns `nil` for it and an edit throws. A segment ID is read for its shape alone (two to four letters or digits, of any case) and is not checked against known segments, so a plain word such as `Help` parses as a segment-only path; where a path is typed beside free text, test the shape or ask `segment(at:)`.
 

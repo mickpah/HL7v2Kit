@@ -8,6 +8,12 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- `Path.withWildcards(segment:repetition:)`: a path with every segment occurrence, every
+  repetition or both named, made from its parts and validated as `Path(_:)` validates
+  (`PID[2]-3[1].1` with both is `PID[*]-3[*].1`). (#72)
+
 ### Changed
 
 - **Trailing component and subcomponent separators are no value**, as HL7 v2 reads them (v2.3
