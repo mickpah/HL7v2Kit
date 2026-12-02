@@ -23,7 +23,8 @@ extension Message {
     /// occurrence in turn and, within it, each matching repetition. A path with no wildcard
     /// yields at most one value: the one the path subscript reads, when it is not empty. An
     /// empty value is skipped, as an omitted one is (HL7 v2 treats both as no value), so the
-    /// result does not depend on trailing delimiters; the HL7 null `""` is a value and is kept.
+    /// result does not depend on trailing delimiters (a trailing repetition, component or
+    /// subcomponent separator: `F~`, `F^` and `F&` all give `F`); the HL7 null `""` is a value and is kept.
     /// As with the subscript, a location that holds more than one value (a structured field
     /// read whole) is skipped: `PID-3[*]` reads nothing from a CX, `PID-3[*].1` reads each
     /// identifier.

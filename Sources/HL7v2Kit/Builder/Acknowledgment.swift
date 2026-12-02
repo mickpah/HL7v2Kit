@@ -154,7 +154,3 @@ private extension Field {
         repetitions.contains { $0.components.contains { !$0.isEmpty } }
     }
 }
-
-private extension Component {
-    var isEmpty: Bool { subcomponents.allSatisfy { $0.value.isEmpty } }
-}

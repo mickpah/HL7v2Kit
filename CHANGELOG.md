@@ -8,6 +8,15 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Changed
+
+- **Trailing component and subcomponent separators are no value**, as HL7 v2 reads them (v2.3
+  CH02 2.10, "the two data fields are equivalent"; from v2.5.1, 2.6.1 and 2.6.2).
+  `Repetition.stringValue` and `Component.stringValue`, and through them the path subscript,
+  `values(at:)` and the typed accessors, read `F^`, `F^^` and `F&` as `F`, where they gave nil;
+  `^F` stays structured and the HL7 null `""` stays a value. `wireText(at:)` and serialising keep
+  what was written. No validation output moves on the printed examples or the fixtures. (#71)
+
 ## [3.45.0]
 
 ### Added

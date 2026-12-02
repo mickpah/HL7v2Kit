@@ -29,9 +29,8 @@ public struct Field: Sendable, Equatable, Hashable {
     /// Convenience: the first repetition (most fields are single-valued).
     public var first: Repetition? { repetitions.first }
 
-    /// Convenience: returns the rendered scalar value if this field has a single
-    /// repetition containing a single component containing a single subcomponent.
-    /// Returns `nil` for structured fields — use the typed accessors there.
+    /// Convenience: the first repetition's scalar value (see ``Repetition/stringValue``), or `nil`
+    /// for a structured value — use the typed accessors there.
     public var stringValue: String? { first?.stringValue }
 }
 
@@ -43,11 +42,14 @@ public struct Repetition: Sendable, Equatable, Hashable {
         self.components = components
     }
 
-    /// Convenience: returns the rendered value if this repetition is a single
-    /// scalar (one component, one subcomponent).
+    /// Convenience: the value when this repetition is a scalar, its first component's, or `nil`
+    /// when another component holds a value. Empty components after the first are no value:
+    /// `F^` reads as `F`, as HL7 v2 reads them ("components that are not present at the end of a
+    /// field need not be represented by component separators", v2.3 CH02 2.10; from v2.5.1, 2.6.1
+    /// and 2.6.2), while `^F` stays structured and the HL7 null `""` is a value (#71).
     public var stringValue: String? {
-        guard components.count == 1 else { return nil }
-        return components[0].stringValue
+        guard let first = components.first, !components.dropFirst().contains(where: { !$0.isEmpty }) else { return nil }
+        return first.stringValue
     }
 }
 
@@ -59,11 +61,16 @@ public struct Component: Sendable, Equatable, Hashable {
         self.subcomponents = subcomponents
     }
 
-    /// Convenience: returns the value if this component has a single subcomponent.
+    /// Convenience: the value when this component is a scalar, its first subcomponent's, or `nil`
+    /// when another subcomponent holds a value. Empty subcomponents after the first are no value:
+    /// `F&` reads as `F` (#71).
     public var stringValue: String? {
-        guard subcomponents.count == 1 else { return nil }
-        return subcomponents[0].value
+        guard let first = subcomponents.first, !subcomponents.dropFirst().contains(where: { !$0.value.isEmpty }) else { return nil }
+        return first.value
     }
+
+    // Whether every subcomponent is empty: written as nothing, not the HL7 null `""`.
+    var isEmpty: Bool { subcomponents.allSatisfy { $0.value.isEmpty } }
 }
 
 /// A leaf scalar value. The string is stored decoded — any escape sequences

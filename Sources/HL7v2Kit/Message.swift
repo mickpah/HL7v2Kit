@@ -111,7 +111,9 @@ public struct Message: Sendable, Equatable, Hashable {
     /// ```
     ///
     /// Returns `nil` if the path doesn't resolve or refers to a non-scalar
-    /// node. For structured access, use the typed segment accessors.
+    /// node. Trailing component and subcomponent separators are no value, so
+    /// `F^` and `F&` read as `F` (``Repetition/stringValue``). For structured
+    /// access, use the typed segment accessors.
     public subscript(pathString: String) -> String? {
         guard let path = try? Path(pathString) else { return nil }
         return self[path]
