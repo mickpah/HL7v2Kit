@@ -70,6 +70,10 @@ extension ISO2022 {
             case .jisRoman:
                 designate(.jisRoman, [0x28, 0x4A])
                 out.append(scalar == "\u{A5}" ? 0x5C : 0x7E)
+            case .katakana where hl7Escape != nil:
+                // HL7 lists katakana as `\C2949\`, G1 and its 8-bit bytes, so no byte of it equals the escape character.
+                designate(.katakana, [0x29, 0x49], g1Set: true)
+                out.append(UInt8(scalar.value - 0xFF61 + 0xA1))
             case .katakana:
                 designate(.katakana, [0x28, 0x49])
                 out.append(UInt8(scalar.value - 0xFF61 + 0x21))

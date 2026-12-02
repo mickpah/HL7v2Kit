@@ -4,13 +4,22 @@
 
 import Foundation
 
+/// What a switched read saw: the text, its faults (each at the Unicode scalar it lies on), each scalar's bytes, and
+/// the scheme its switches used (#73).
+struct SwitchedRead: Sendable {
+    var text: String
+    var faults: [(fault: CharacterSetFault, scalar: Int)]
+    var widths: [Int]
+    var scheme: CharacterSetSwitching?
+}
+
 extension Parser {
     /// A payload holding ISO 2022 escapes, read by the state machine (#73): under a one-byte or ISO 2022 default, with
     /// the sets MSH-18's repetitions name; an escape HL7 does not list, or any under a multi-byte or Unicode default,
     /// is refused by the scheme's name (owner, 2 Dec). Faults are refused under `rejectFaults`, else returned.
     static func readSwitched(_ payload: Data, probe: String, defaultSet: CharacterEncoding, rejectFaults: Bool,
                                      hl7Escape: UInt8?, version23: Bool)
-        throws(ParseError) -> (text: String, faults: [(fault: CharacterSetFault, scalar: Int)], widths: [Int]) {
+        throws(ParseError) -> SwitchedRead {
         guard ISO2022.switches(under: defaultSet) else {
             throw ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")
         }
@@ -53,7 +62,9 @@ extension Parser {
             }
             located.append((item.fault, scalar))
         }
-        return (reading.text, located, reading.scalarWidths)
+        let seen: CharacterSetSwitching? = reading.switches.contains(where: \.hl7) ? .hl7Escapes
+            : reading.switches.isEmpty ? nil : .iso2022
+        return SwitchedRead(text: reading.text, faults: located, widths: reading.scalarWidths, scheme: seen)
     }
 
     /// Each fault where it lies, once per fault and field: `faults` sorted by scalar, located in one walk (#73).

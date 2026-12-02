@@ -19,6 +19,19 @@ extension Message {
         return CharacterSetSwitching(mshField20: value)
     }
 
+    /// The default an unvalued MSH-18 first repetition gives, `alternates` after it: ASCII when the message holds text
+    /// only they write (2.15.9.18 b; owner, 2 Dec), as the parser reads the bytes written; UTF-8 otherwise (#17).
+    func unvaluedDefault(alternates: [CharacterEncoding]) -> CharacterEncoding {
+        guard !alternates.isEmpty else { return .utf8 }
+        let values = segments.flatMap { segment in
+            segment.fields.enumerated().filter { !(Parser.isSeparatorSegment(segment.segmentID) && $0.offset <= 2) }.map(\.element)
+        }.flatMap(\.repetitions).flatMap(\.components).flatMap(\.subcomponents)
+            .map { EscapeSequences.wireForm(of: $0, encoding: encodingCharacters) }
+        let switching = values.contains { !$0.unicodeScalars.allSatisfy(\.isASCII) }
+            && values.allSatisfy { ISO2022.canWrite($0, defaultSet: .ascii, alternates: alternates) }
+        return switching ? .ascii : .utf8
+    }
+
     /// Whether switching to an alternate is declared: MSH-20 names a scheme, the default is itself an ISO 2022 set, or
     /// the version is v2.3, which has no MSH-20 (#73).
     var switchingDeclared: Bool {
@@ -36,10 +49,23 @@ extension Message {
     /// ``canWrite(_:)``, counting the alternates only when switching is declared: the default is itself an ISO 2022 set,
     /// MSH-20 names a scheme, or the version is v2.3, which has no MSH-20. What an edit may leave in the message (#73).
     func canWriteDeclared(_ text: String, defaultSet: CharacterEncoding? = nil, alternates: [CharacterEncoding]? = nil,
-                          switching: CharacterSetSwitching?? = nil) -> Bool {
+                          switching: CharacterSetSwitching?? = nil, version: Version? = nil) -> Bool {
         let defaultSet = defaultSet ?? characterEncoding
-        let declared = ISO2022.base(of: defaultSet) != defaultSet || (switching ?? characterSetSwitching) != nil || version == .v2_3
+        let declared = ISO2022.base(of: defaultSet) != defaultSet || (switching ?? characterSetSwitching) != nil
+            || (version ?? self.version) == .v2_3
         return ISO2022.canWrite(text, defaultSet: defaultSet, alternates: declared ? alternates ?? alternateCharacterSets : [])
+    }
+}
+
+extension Message {
+    /// Takes what a switched read saw: its faults, located once per kind and field, and its scheme (#73).
+    mutating func adopt(_ switched: SwitchedRead?) {
+        guard let switched else { return }
+        switchingRead = switched.scheme
+        if !switched.faults.isEmpty {
+            characterSetFaults = Parser.records(switched.faults, in: switched.text,
+                                                fieldSeparator: encodingCharacters.fieldSeparator)
+        }
     }
 }
 

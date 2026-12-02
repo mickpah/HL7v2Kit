@@ -50,20 +50,16 @@ public struct Parser: Sendable {
     public func parse(_ data: Data) throws(ParseError) -> Message {
         let payload = try Parser.readWirePayload(data, rejectFaults: options.rejectCharacterSetFaults)
         var message = try parse(payload.decoded, characterEncoding: payload.characterEncoding)
-        if !payload.faults.isEmpty {
-            message.characterSetFaults = Parser.records(payload.faults, in: payload.decoded,
-                                                        fieldSeparator: message.encodingCharacters.fieldSeparator)
-        }
+        message.adopt(payload.switched)
         return message
     }
 
-    /// ``decodeWirePayload(_:)``, with the character-set switching faults a lenient read passed, each at the index of
-    /// the Unicode scalar it lies on (#73).
+    /// ``decodeWirePayload(_:)``, with what a switched read saw (#73).
     static func readWirePayload(_ data: Data, rejectFaults: Bool) throws(ParseError)
-        -> (decoded: String, characterEncoding: CharacterEncoding, faults: [(fault: CharacterSetFault, scalar: Int)]) {
-        var faults: [(fault: CharacterSetFault, scalar: Int)] = []
-        let (decoded, characterEncoding) = try decodeWirePayload(data, rejectFaults: rejectFaults) { faults = $0 }
-        return (decoded, characterEncoding, faults)
+        -> (decoded: String, characterEncoding: CharacterEncoding, switched: SwitchedRead?) {
+        var switched: SwitchedRead?
+        let (decoded, characterEncoding) = try decodeWirePayload(data, rejectFaults: rejectFaults) { switched = $0 }
+        return (decoded, characterEncoding, switched)
     }
 
     /// Decode a raw wire buffer into text: strip a leading UTF-8 BOM
@@ -75,8 +71,7 @@ public struct Parser: Sendable {
     /// entry points cannot drift (pinned by the BatchParserTests R5-C3
     /// rows).
     static func decodeWirePayload(_ data: Data, rejectFaults: Bool = false,
-                                  faults: ([(fault: CharacterSetFault, scalar: Int)]) -> Void = { _ in },
-                                  widths: ([Int]) -> Void = { _ in })
+                                  onSwitched: (SwitchedRead) -> Void = { _ in })
         throws(ParseError) -> (decoded: String, characterEncoding: CharacterEncoding) {
         guard !data.isEmpty else { throw ParseError.emptyInput }
         let payload: Data = data.starts(with: [0xEF, 0xBB, 0xBF])
@@ -128,8 +123,7 @@ public struct Parser: Sendable {
         if switched || ISO2022.base(of: characterEncoding) != characterEncoding {
             let reading = try readSwitched(payload, probe: probe, defaultSet: characterEncoding, rejectFaults: rejectFaults,
                                            hl7Escape: hl7 ? escapeByte : nil, version23: version23)
-            faults(reading.faults)
-            widths(reading.widths)
+            onSwitched(reading)
             return (reading.text, characterEncoding)
         }
         // The fit is checked here, not left to Foundation: its `.ascii` decode accepts a byte
@@ -179,13 +173,13 @@ public struct Parser: Sendable {
     /// ISO 2022 escapes (every scalar below U+0100) is read as the bytes it
     /// spells, as ``parse(_:)-(Data)`` reads them (#73).
     public func parse(_ raw: String) throws(ParseError) -> Message {
-        // A String spelling ISO 2022 escapes reads as the bytes it spells, every scalar below 0x100 (owner, 2 Dec).
-        if CharacterEncoding.holdsISO2022Designation(raw.utf8) {
-            guard raw.unicodeScalars.allSatisfy({ $0.value < 0x100 }) else {
-                throw ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994")
-            }
+        // A String spelling ISO 2022 or HL7's switching escapes reads as the bytes it spells, every scalar below 0x100
+        // (owner, 2 Dec), the Data path deciding what they mean; ISO 2022's beside characters above U+00FF spell none.
+        let escapes = CharacterEncoding.holdsISO2022Designation(raw.utf8)
+        if escapes || ISO2022.holdsHL7Switch(raw), raw.unicodeScalars.allSatisfy({ $0.value < 0x100 }) {
             return try parse(Data(raw.unicodeScalars.map { UInt8($0.value) }))
         }
+        guard !escapes else { throw ParseError.unsupportedCharacterEncoding(declared: "ISO 2022-1994") }
         var characterEncoding = try CharacterEncoding.detect(in: raw)
         // Decoded text is read as is, against the default set and the alternates MSH-18 names (#73).
         let alternates = CharacterEncoding.alternateNames(in: raw).compactMap(CharacterEncoding.from(mshField18:))
@@ -199,10 +193,17 @@ public struct Parser: Sendable {
            ISO2022.canWrite(raw, defaultSet: .ascii, alternates: alternates) {
             characterEncoding = .ascii
         }
+        // Strict: text only an alternate writes, while no scheme is declared (2.15.9.20), as the Data path refuses it.
+        if options.rejectCharacterSetFaults, !alternates.isEmpty, ISO2022.base(of: characterEncoding) == characterEncoding,
+           CharacterEncoding.msh20(in: raw).flatMap(CharacterSetSwitching.init(mshField20:)) == nil,
+           !CharacterEncoding.declaresVersion23(in: raw),
+           let index = raw.unicodeScalars.firstIndex(where: { !characterEncoding.encodes(String($0)) }) {
+            throw ParseError.characterSetFault(.undeclaredScheme, atByte: String(raw.unicodeScalars[..<index]).utf8.count)
+        }
         return try parse(raw, characterEncoding: characterEncoding)
     }
 
-    private func parse(_ raw: String, characterEncoding: CharacterEncoding) throws(ParseError) -> Message {
+    func parse(_ raw: String, characterEncoding: CharacterEncoding) throws(ParseError) -> Message {
         guard !raw.isEmpty else { throw ParseError.emptyInput }
 
         // The lines as the policy ends them, each copied whole through a `Substring`. Whether

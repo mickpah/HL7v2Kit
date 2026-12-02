@@ -35,6 +35,12 @@ The entries are condensed; the git history carries the detail.
   characters with an `undefinedCode` fault and are written back under their codes; a switched message writes `?` for
   any other character no declared set writes, the rest keeping its bytes (an unswitched message keeps the UTF-8
   fallback). Faults are reported once per kind and field.
+- `BatchParser` reads a file that switches character sets message by message, each under its own MSH-18, MSH-20 and
+  MSH-12; `Parser.parse(_:)` from a String reads HL7's escapes as the bytes path does, and `.strict` refuses
+  decoded text an alternate writes without a declared scheme. A message read with HL7's escapes is written back with
+  them (a v2.3 one included), and katakana under `2.3` as `\C2949\`. An edit drops the faults it settles; an MSH-12
+  edit away from v2.3 that would strand a value is refused; an unvalued MSH-18 first repetition follows the content
+  after an edit. An acknowledgement copies MSH-20 with MSH-18.
 - `Message.alternateCharacterSets` and `Message.characterSetSwitching` (with `CharacterSetSwitching`), read from
   MSH-18 and MSH-20 as they stand.
 - `CharacterSetFault`: a message that breaks the switching rules (a value left switched at a delimiter, a set

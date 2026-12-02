@@ -43,7 +43,9 @@ enum Serializer {
         // MSH-18 names; a character no declared set writes becomes `?`, the rest keeping its bytes (#73; owner, 2 Dec).
         let encoding = message.characterEncoding
         if ISO2022.switches(under: encoding), ISO2022.base(of: encoding) != encoding || !message.alternateCharacterSets.isEmpty {
-            let hl7 = message.characterSetSwitching == .hl7Escapes ? message.encodingCharacters.escapeCharacter : nil
+            // HL7's escapes where MSH-20 names 2.3, or, MSH-20 naming none (v2.3), where the parse saw them.
+            let scheme = message.characterSetSwitching ?? message.switchingRead
+            let hl7 = scheme == .hl7Escapes ? message.encodingCharacters.escapeCharacter : nil
             if let bytes = ISO2022.encode(body, defaultSet: encoding, alternates: message.alternateCharacterSets,
                                           hl7Escape: hl7, lenient: true) {
                 return bytes

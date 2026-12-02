@@ -212,7 +212,7 @@ extension SourceMap {
     init(mapping data: Data, encoding: EncodingCharacters, policy: LineTerminatorPolicy,
          scanBytes: Bool = true) throws(ParseError) {
         var switchedWidths: [Int]? = nil
-        var (text, characterEncoding) = try Parser.decodeWirePayload(data) { _ in } widths: { switchedWidths = $0 }
+        var (text, characterEncoding) = try Parser.decodeWirePayload(data) { switchedWidths = $0.widths }
         // A string Foundation bridged would make each `utf16Range` call walk the text.
         text.makeContiguousUTF8()
         // In ASCII text a character is a byte, in a line too: no line holds a "\r\n". With ASCII
@@ -280,13 +280,6 @@ extension SourceMap {
                   scalarUTF8Starts: starts?.utf8, scalarByteStarts: starts?.bytes)
     }
 
-    /// Under a multi-byte set, UTF-16 or UTF-32 (#70), where each scalar of `text` starts: as a UTF-8
-    /// offset in `text` and a byte offset in the input after its byte-order mark, the end appended.
-    /// The input's own bytes are measured, not a re-encoding: a non-ASCII character's length is the
-    /// lead-byte rule's when its bytes decode to it, else the length that does (GB 18030 reads 0x80
-    /// as €, one byte; EUC-TW reads 0x80 to 0x9F as one). `nil` for the one-byte sets and UTF-8;
-    /// throws ``ParseError/unsupportedCharacterEncoding(declared:)`` rather than give wrong offsets
-    /// if the walk cannot follow the input.
     /// The UTF-8 and byte start of each Unicode scalar of `text`, and the end, from each scalar's byte width (#73).
     static func starts(of text: String, widths: [Int]) -> (utf8: [Int], bytes: [Int]) {
         var utf8Starts: [Int] = [0], byteStarts: [Int] = [0]
@@ -297,6 +290,13 @@ extension SourceMap {
         return (utf8Starts, byteStarts)
     }
 
+    /// Under a multi-byte set, UTF-16 or UTF-32 (#70), where each scalar of `text` starts: as a UTF-8
+    /// offset in `text` and a byte offset in the input after its byte-order mark, the end appended.
+    /// The input's own bytes are measured, not a re-encoding: a non-ASCII character's length is the
+    /// lead-byte rule's when its bytes decode to it, else the length that does (GB 18030 reads 0x80
+    /// as €, one byte; EUC-TW reads 0x80 to 0x9F as one). `nil` for the one-byte sets and UTF-8;
+    /// throws ``ParseError/unsupportedCharacterEncoding(declared:)`` rather than give wrong offsets
+    /// if the walk cannot follow the input.
     static func scalarStarts(of text: String, in data: Data, encoding: CharacterEncoding)
         throws(ParseError) -> (utf8: [Int], bytes: [Int])? {
         let mark = CharacterEncoding.wideForm(of: data)?.markLength ?? (data.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0)

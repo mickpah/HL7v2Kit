@@ -162,7 +162,17 @@ extension Message {
             : alternateCharacterSets
         let switching = header && field == 20 ? fields[20].stringValue.flatMap(CharacterSetSwitching.init(mshField20:))
                                               : characterSetSwitching
-        if header && (field == 18 || field == 20) {
+        // The version the edit leaves: v2.3, which has no MSH-20, declares switching by itself (#73).
+        var newVersion = version
+        if header && field == 12 {
+            switch Version.reading(msh12: fields[12], subcomponentSeparator: encodingCharacters.subcomponentSeparator) {
+            case .recognised(let declared):
+                newVersion = declared
+            case .unresolved, .empty:
+                newVersion = .v2_5_1
+            }
+        }
+        if header && field == 18 {
             // The parser reads MSH-18's first repetition as raw text, so the editor does too:
             // later repetitions are kept, and a structured value the parser would reject is
             // refused here (#15).
@@ -174,18 +184,15 @@ extension Message {
                 encoding = characterEncoding
             } else if CharacterEncoding.isUnvalued(declared) {
                 // Unvalued with alternates, in a message holding text only they write, is ASCII (2.15.9.18 b; #73).
-                encoding = .utf8
-                let values = segments.flatMap(\.fields).flatMap(\.repetitions).flatMap(\.components).flatMap(\.subcomponents)
-                    .map { EscapeSequences.wireForm(of: $0, encoding: encodingCharacters) }
-                if !alternates.isEmpty, values.contains(where: { !$0.unicodeScalars.allSatisfy(\.isASCII) }),
-                   values.allSatisfy({ ISO2022.canWrite($0, defaultSet: .ascii, alternates: alternates) }) {
-                    encoding = .ascii
-                }
+                encoding = unvaluedDefault(alternates: alternates)
             } else if let known = CharacterEncoding.from(mshField18: declared) {
                 encoding = known
             } else {
                 throw MessageEditError.unsupportedCharacterEncoding(declared: declared)
             }
+        }
+        // Every value must still be written in the sets and scheme the edit leaves (#73; MSH-12 only when it crosses v2.3).
+        if header && (field == 18 || field == 20 || field == 12 && (version == .v2_3) != (newVersion == .v2_3)) {
             for (i, segment) in segments.enumerated() {
                 for field in (i == index ? fields : segment.fields) {
                     for repetition in field.repetitions {
@@ -193,7 +200,8 @@ extension Message {
                             // The check reads the text the serialiser will write (#13).
                             for subcomponent in component.subcomponents
                             where !canWriteDeclared(EscapeSequences.wireForm(of: subcomponent, encoding: encodingCharacters),
-                                                    defaultSet: encoding, alternates: alternates, switching: .some(switching)) {
+                                                    defaultSet: encoding, alternates: alternates, switching: .some(switching),
+                                                    version: newVersion) {
                                 throw MessageEditError.characterNotEncodable(encoding)
                             }
                         }
@@ -203,13 +211,19 @@ extension Message {
         }
         segments[index] = SegmentRegistry.hydrate(UnknownSegment(segmentID: id, fields: fields))
         characterEncoding = encoding
-        if header && field == 12 {
-            switch Version.reading(msh12: fields[12], subcomponentSeparator: encodingCharacters.subcomponentSeparator) {
-            case .recognised(let declared):
-                version = declared
-            case .unresolved, .empty:
-                version = .v2_5_1
+        version = newVersion
+        // The faults the edited field held, and the declaration faults an MSH-12, -18 or -20 edit settles, go (#73).
+        if !characterSetFaults.isEmpty {
+            let occurrence = segments[...index].filter { $0.segmentID == id }.count
+            characterSetFaults.removeAll {
+                $0.location.segmentID == id && $0.location.segmentIndex == occurrence && $0.location.fieldIndex == field
+                    || header && [12, 18, 20].contains(field) && ($0.fault == .undeclaredSet || $0.fault == .undeclaredScheme)
             }
+        }
+        // An unvalued first repetition with alternates follows the content, as the parser reads the bytes written (#73).
+        if !characterEncoding.isWide, let msh = segments.first, msh.segmentID == "MSH",
+           CharacterEncoding.isUnvalued(msh.field(18)?.repetitions.first?.stringValue ?? ""), !alternateCharacterSets.isEmpty {
+            characterEncoding = unvaluedDefault(alternates: alternateCharacterSets)
         }
     }
 

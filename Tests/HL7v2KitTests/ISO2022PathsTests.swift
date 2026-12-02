@@ -65,10 +65,11 @@ struct ISO2022PathsTests {
         let reported = Self.faults(messages[1])
         #expect(reported.map(\.code) == [.characterSetFault(.notReturned)])
         #expect(reported.first?.location == IssueLocation(segmentID: "PID", segmentIndex: 1, fieldIndex: 5))
-        #expect(throws: ParseError.self) { try BatchParser(options: .strict).parse(Data(file)) }
+        let at = Self.ascii("FHS|^~\\&\rBHS|^~\\&\r").count + good.count + Self.ascii(Self.header("ISO IR87", id: "2") + Self.pidHead).count + 5
+        #expect(throws: ParseError.characterSetFault(.notReturned, atByte: at)) { try BatchParser(options: .strict).parse(Data(file)) }
     }
 
-    @Test("StreamingBatchParser reads a switched message fed in chunks split inside an escape and inside a kanji pair")
+    @Test("StreamingBatchParser reads a switched message fed in chunks split inside an escape and inside a kanji pair (it holds whole lines)")
     func streaming() throws {
         let bytes = Self.message("ISO IR87", name: Self.jp("山田") + Self.ascii("^") + Self.jp("太郎"))
         let whole = try Parser().parse(Data(bytes))

@@ -66,6 +66,10 @@ public struct Message: Sendable, Equatable, Hashable {
     /// in equality.
     var characterSetFaults: [CharacterSetFaultRecord] = []
 
+    /// The scheme a parse saw the message switch with, so `serialize()` writes it back in that scheme where MSH-20
+    /// names none (v2.3, #73). Takes no part in equality.
+    var switchingRead: CharacterSetSwitching?
+
     public init(
         version: Version,
         encodingCharacters: EncodingCharacters,

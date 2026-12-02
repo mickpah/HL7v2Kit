@@ -142,11 +142,20 @@ public struct BatchParser: Sendable {
     /// ``Parser/parse(_:)-(Data)``: BOM stripping, NUL rejection, MSH-18
     /// detection. The MSH-18 detection probes the *first* message in
     /// the stream (the first MSH after any FHS / BHS) — all messages
-    /// in a single batch file are expected to share the same charset.
+    /// in a single batch file are expected to share the same charset. A
+    /// file that switches character sets (ISO 2022 or HL7's switching
+    /// escapes, or a first message naming an ISO 2022 set) is read message
+    /// by message instead, each under its own MSH-18, MSH-20 and MSH-12, as
+    /// ``Parser/parse(_:)-(Data)`` reads it alone; a switching fault in an
+    /// envelope line is not kept (#73).
     public func parse(_ data: Data) throws(ParseError) -> BatchFile {
-        var faults: [(fault: CharacterSetFault, scalar: Int)] = []
-        let (decoded, detected) = try Parser.decodeWirePayload(data, rejectFaults: options.rejectCharacterSetFaults) { faults = $0 }
-        return try parseString(decoded, wide: detected.isWide ? detected : nil, faults: faults)
+        // A file that switches character sets is read message by message, each under its own MSH-18, MSH-20 and
+        // MSH-12, as `Parser.parse(_:)` reads it alone (#73).
+        if let switched = try Self.switchedMessages(data, options: options) {
+            return try parseString(switched.text, readings: switched.readings)
+        }
+        let (decoded, detected) = try Parser.decodeWirePayload(data)
+        return try parseString(decoded, wide: detected.isWide ? detected : nil)
     }
 
     /// Parse a batch from an already-decoded string.
@@ -158,13 +167,13 @@ public struct BatchParser: Sendable {
     /// MSH-18 names that form, bare `UNICODE`, or nothing: from text alone it would take big-endian
     /// or UTF-8 (#70).
     private func parseString(_ raw: String, wide: CharacterEncoding? = nil,
-                             faults: [(fault: CharacterSetFault, scalar: Int)] = []) throws(ParseError) -> BatchFile {
+                             readings: [MessageReading]? = nil) throws(ParseError) -> BatchFile {
         // The lines as `Parser` ends them under the same policy (#43): `\r\n`, `\n` and `\r`
         // under `.lenient`, `\r` alone under `.strict`.
-        let slices = Parser.lineSlices(of: raw, policy: options.lineTerminator).filter { !$0.isEmpty }
-        let lines = slices.map(String.init)
-        // Each switching fault a lenient read passed, by line and scalar within it (#73).
-        let faultsByLine = Self.faultsByLine(faults, in: raw, lines: slices)
+        let lines = Parser.lineSlices(of: raw, policy: options.lineTerminator)
+            .filter { !$0.isEmpty }
+            .map(String.init)
+        var nextReading = 0
         guard !lines.isEmpty else { throw ParseError.emptyInput }
         // Under `.strict` a line feed standing as a terminator is rejected as `Parser` rejects
         // it. `Parser` checks each message's lines against the message's own separator; here,
@@ -187,24 +196,22 @@ public struct BatchParser: Sendable {
         var currentBHS: String? = nil
         var currentMessages: [Message] = []
         var currentMessageSegments: [String] = []
-        var currentMessageLines: [Int] = []
         let parser = Parser(options: options)
 
         func closeMessage() throws(ParseError) {
             guard !currentMessageSegments.isEmpty else { return }
             let wire = currentMessageSegments.joined(separator: "\r") + "\r"
-            var message = try parser.parse(wire)
-            // A fault's place in the message: the scalars of the lines before its own, each with its `\r`.
-            var before = 0
-            for (line, position) in zip(currentMessageSegments, currentMessageLines) {
-                for (fault, offset) in faultsByLine[position] ?? [] {
-                    message.characterSetFaults.append(CharacterSetFaultRecord(
-                        fault: fault, location: Parser.location(ofScalar: before + offset, in: wire,
-                                                                fieldSeparator: message.encodingCharacters.fieldSeparator)))
-                }
-                before += line.unicodeScalars.count + 1
+            var message: Message
+            if let readings, wire.hasPrefix("MSH"), nextReading < readings.count {
+                // Read already, in the set it was decoded in: a lenient fault's U+FFFD is no reason to refuse it.
+                let reading = readings[nextReading]
+                nextReading += 1
+                message = try parser.parse(wire, characterEncoding: reading.characterEncoding)
+                message.characterSetFaults = reading.faults
+                message.switchingRead = reading.scheme
+            } else {
+                message = try parser.parse(wire)
             }
-            currentMessageLines.removeAll(keepingCapacity: true)
             if let wide {
                 // Every message of a UTF-16 or UTF-32 batch is in that form, as `Parser.parse(_:)`
                 // would refuse its bytes alone if its MSH-18 named another set.
@@ -277,10 +284,8 @@ public struct BatchParser: Sendable {
             case "MSH":
                 try closeMessage()
                 currentMessageSegments.append(line)
-                currentMessageLines.append(position)
             default:
                 currentMessageSegments.append(line)
-                currentMessageLines.append(position)
             }
         }
         try closeBatch()
@@ -289,25 +294,74 @@ public struct BatchParser: Sendable {
                          envelopeOrderFindings: findings)
     }
 
-    /// Each fault, keyed by the index (among `lines`, slices of `raw`) of the line holding its scalar, with the
-    /// scalar's offset in that line. A fault on a line terminator goes to the line it ends (#73).
-    static func faultsByLine(_ faults: [(fault: CharacterSetFault, scalar: Int)], in raw: String,
-                             lines: [Substring]) -> [Int: [(CharacterSetFault, Int)]] {
-        guard !faults.isEmpty else { return [:] }
-        var starts: [Int] = []
-        var position = 0
-        var previous = raw.startIndex
-        for line in lines {
-            position += raw.unicodeScalars.distance(from: previous, to: line.startIndex)
-            starts.append(position)
-            previous = line.startIndex
+    /// How one message of a switched file was read: its character set, its faults where they lie, and its scheme (#73).
+    struct MessageReading: Sendable {
+        let characterEncoding: CharacterEncoding
+        let faults: [CharacterSetFaultRecord]
+        let scheme: CharacterSetSwitching?
+    }
+
+    /// A file holding ISO 2022 or HL7 switching escapes, or whose first message names an ISO 2022 set, read message by
+    /// message: its decoded text, and each message's reading in order. `nil` for any other file, read as one. Lines are
+    /// split on bytes (a switched run holds no CR or LF); an MSH line starts a message running to the next MSH or
+    /// envelope line, and an envelope line is read alone, in the first message's set or with its escapes. A switching
+    /// fault in an envelope line is not kept: a batch header is no ``Message``.
+    static func switchedMessages(_ data: Data, options: ParserOptions) throws(ParseError)
+        -> (text: String, readings: [MessageReading])? {
+        let payload = data.starts(with: [0xEF, 0xBB, 0xBF]) ? Data(data.dropFirst(3)) : data
+        guard !payload.isEmpty, CharacterEncoding.wideForm(of: payload) == nil else { return nil }
+        let head = CharacterEncoding.iso8859_1.decode(payload.prefix(8192)) ?? ""
+        let isoDefault = (try? CharacterEncoding.detect(in: head)).map { ISO2022.base(of: $0) != $0 } ?? false
+        guard isoDefault || CharacterEncoding.holdsISO2022Designation(payload)
+            || ISO2022.holdsHL7Switch(payload, escape: ISO2022.headerEscape(payload)) else { return nil }
+        let bytes = [UInt8](payload)
+        func starts(_ at: Int, with id: String) -> Bool { bytes[at...].starts(with: Array(id.utf8)) }
+        // Chunks: (range, whether a message).
+        var chunks: [(range: Range<Int>, message: Bool)] = []
+        var current: (start: Int, message: Bool)?
+        var line = 0
+        while line < bytes.count {
+            var end = line
+            while end < bytes.count, bytes[end] != 0x0D, bytes[end] != 0x0A { end += 1 }
+            let message = starts(line, with: "MSH")
+            if message || ["FHS", "BHS", "BTS", "FTS"].contains(where: { starts(line, with: $0) }) {
+                if let current { chunks.append((current.start..<line, current.message)) }
+                current = (line, message)
+            } else if current == nil {
+                current = (line, false)
+            }
+            line = end
+            while line < bytes.count, bytes[line] == 0x0D || bytes[line] == 0x0A { line += 1 }
         }
-        var byLine: [Int: [(CharacterSetFault, Int)]] = [:]
-        for (fault, scalar) in faults {
-            guard let line = starts.lastIndex(where: { $0 <= scalar }) else { continue }
-            let length = lines[line].unicodeScalars.count
-            byLine[line, default: []].append((fault, min(scalar - starts[line], length)))
+        if let current { chunks.append((current.start..<bytes.count, current.message)) }
+        var text = ""
+        var readings: [MessageReading] = []
+        var firstSet: CharacterEncoding?
+        if let first = chunks.first(where: \.message) {
+            firstSet = (try? Parser.readWirePayload(Data(bytes[first.range]), rejectFaults: false))?.characterEncoding
         }
-        return byLine
+        for chunk in chunks {
+            let part = Data(bytes[chunk.range])
+            guard chunk.message else {
+                text += CharacterEncoding.holdsISO2022Designation(part) ? ISO2022.probe(part, hl7: false)
+                    : (firstSet ?? .utf8).decode(part) ?? ISO2022.probe(part, hl7: false)
+                continue
+            }
+            let read: (decoded: String, characterEncoding: CharacterEncoding, switched: SwitchedRead?)
+            do {
+                read = try Parser.readWirePayload(part, rejectFaults: options.rejectCharacterSetFaults)
+            } catch .characterSetFault(let fault, let byte) {
+                throw ParseError.characterSetFault(fault, atByte: chunk.range.lowerBound + byte)
+            } catch .truncatedMessage(let byte) {
+                throw ParseError.truncatedMessage(atByte: chunk.range.lowerBound + byte)
+            } catch {
+                throw error
+            }
+            let separator = read.decoded.dropFirst(3).first ?? "|"
+            let faults = read.switched.map { Parser.records($0.faults, in: read.decoded, fieldSeparator: separator) } ?? []
+            readings.append(MessageReading(characterEncoding: read.characterEncoding, faults: faults, scheme: read.switched?.scheme))
+            text += read.decoded
+        }
+        return (text, readings)
     }
 }

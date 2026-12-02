@@ -49,6 +49,15 @@ extension ISO2022 {
         return false
     }
 
+    /// ``holdsHL7Switch(_:escape:)`` for text, with the escape character its header names; a scan of its bytes first.
+    static func holdsHL7Switch(_ text: String) -> Bool {
+        let escape = headerEscape(Data(text.utf8.prefix(8)))
+        var previous: UInt8 = 0
+        guard text.utf8.contains(where: { byte in defer { previous = byte }; return previous == escape && (byte == 0x4D || byte == 0x43) })
+        else { return false }
+        return holdsHL7Switch(Data(text.utf8), escape: escape)
+    }
+
     static func hexValue(_ byte: UInt8) -> UInt8? {
         switch byte {
         case 0x30...0x39: return byte - 0x30

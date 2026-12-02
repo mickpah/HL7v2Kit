@@ -80,7 +80,8 @@ public extension MessageBuilder {
     ///   serialised in the original's character set and must declare it.
     ///   This is a builder rule, not a spec echo: §2.9.2.2 lists MSH-3, MSH-4
     ///   and MSH-11 as the copied fields, and MSH-18 is not among them (nor
-    ///   in ADR-019 decision 9's original list; amended in P8-8).
+    ///   in ADR-019 decision 9's original list; amended in P8-8). With it,
+    ///   MSH-20, which names how the alternate sets are switched to (#73).
     /// - MSA-1: `code`. MSA-2: the original's MSH-10 field, copied so that an
     ///   escape sequence round-trips ("MSH-10 from MSH segment of incoming
     ///   message", v2.5.1 CH02 §2.9.2.2 table).
@@ -141,6 +142,8 @@ public extension MessageBuilder {
         ]
         if let charset = msh.field(18), charset.isPopulated {
             fields += Array(repeating: .scalar(""), count: 5) + [charset]  // MSH-13 to 17, MSH-18
+            // MSH-20 names the scheme the alternates are switched with, which the ACK's copied values may use (#73).
+            if let scheme = msh.field(20), scheme.isPopulated { fields += [.scalar(""), scheme] }  // MSH-19, MSH-20
         }
         builder.appendSegment(id: "MSH", fields: fields)
         builder.appendSegment(id: "MSA", fields: [.scalar(code.rawValue), controlID])
