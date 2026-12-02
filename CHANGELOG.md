@@ -12,7 +12,7 @@ The entries are condensed; the git history carries the detail.
 
 - `Path.withWildcards(segment:repetition:)`: a path with every segment occurrence, every
   repetition or both named, made from its parts (`PID[2]-3[1].1` with both is
-  `PID[*]-3[*].1`). It refuses the parts `Path(_:)` refuses (an index below 1, a segment alone
+  `PID[*]-3[*].1`). It refuses the parts `Path(_:)` refuses (an index below 1, a negative field, a segment alone
   carrying a field's parts, a subcomponent without a component) and keeps the segment ID as the
   path holds it. (#72)
 

@@ -140,8 +140,10 @@ struct FieldLengthValidationTests {
     @Test("occupiedLength counts no trailing separator: a trailing empty part is not present (v2.3 CH02 2.10)")
     func occupiedTrailing() throws {
         let cases: [(written: String, length: Int?)] = [
-            ("F^", 1), ("F^^", 1), ("F&", 1), ("F&^", 1), ("A&^B", 3), ("F^\"\"", 1),
+            ("F^", 1), ("F^^", 1), ("F&", 1), ("F&^", 1), ("A&^B", 3),
             ("^F", 2), ("A^^B", 4), ("A&&B", 4), ("A^&^B", 4), ("^^", nil), ("&", nil),
+            // The HL7 null is present, as the readers read it: the separator before it counts; it has no length itself.
+            ("F^\"\"", 2), ("F&\"\"", 2), ("F^\"\"&\"\"", 3), ("F^\"\"^", 2), ("\"\"", nil), ("\"\"^\"\"", nil),
         ]
         for (written, length) in cases {
             let message = try Parser().parse(msh231() + "PID|1||\(written)\r")

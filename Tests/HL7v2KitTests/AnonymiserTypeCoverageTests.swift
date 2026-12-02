@@ -156,7 +156,7 @@ struct AnonymiserTypeCoverageTests {
         // A number is kept; an OBX-5 left empty stays empty (fail closed adds no value).
         let number = Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1\rOBX|1|NM|C^Code^L||42\r"
         #expect(try Self.anonymised(number, keyed: keyed).wireText(at: try Path("OBX-5")) == "42")
-        let empty = Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1\rOBX|1|TX^X|C^Code^L\r"
+        let empty = Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1\rOBX|1|TX^X|C^Code^L||\r"
         #expect(try Self.anonymised(empty, keyed: keyed).wireText(at: try Path("OBX-5")) ?? "" == "")
     }
 
