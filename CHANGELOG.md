@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.46.0]
+
 ### Added
 
 - `Path.withWildcards(segment:repetition:)`: a path with every segment occurrence, every

@@ -53,6 +53,7 @@ not the boundary of the work.
 | 3.43 | An order group's own ORC and OBR in the ORC walk, where the structure gives each ORC one OBR |
 | 3.44 | Prose rules on fields printed O (CON-20, OMC-11 to OMC-13, TXA-14 and TXA-15) and v2.9's readings carried back; `anySegment` in the condition language |
 | 3.45 | The character sets of Table 0211 (ISO 8859, GB 18030, BIG-5, KS X 1001, CNS 11643, UTF-16 and UTF-32, ISO IR14); ISO 2022 escapes refused |
+| 3.46 | Trailing component and subcomponent separators are no value, in every reader, the length checks and the anonymiser; `Path.withWildcards(segment:repetition:)` |
 
 ## What remains
 
