@@ -21,8 +21,9 @@ struct AnonymiserTypeCoverageTests {
 
     // The identifying types and the kept fields, written here apart from the code under test, so a type
     // missing from its map or a field wrongly kept fails the test.
+    // QIP and QSC, a query's parameters, are redacted whole (#83), so their marker goes too.
     static let identifyingTypes: Set<String> = ["CX", "DLN", "CK", "XPN", "XAD", "XTN", "XCN", "PPN", "CNN",
-                                                "EI", "EIP", "PLN", "AUI", "NDL"]
+                                                "EI", "EIP", "PLN", "AUI", "NDL", "QIP", "QSC"]
     static let keptFields: Set<String> = [
         "MSH-21", "EQU-1", "TCC-2", "IPC-7", "SCP-4", "SDD-1", "SDD-2", "SLT-1", "SLT-3", "SLT-4",
         "ITM-1", "ITM-7", "ITM-25", "ITM-32", "IVT-2", "IVT-4", "IVT-7", "IVT-10", "IVT-19", "IVT-20",

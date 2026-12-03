@@ -37,6 +37,10 @@ extension Anonymiser {
         /// RXE-8 take on v2.3 to v2.4): replaced as an XAD's parts are; the point of care, room, bed, facility and
         /// building kept (#83).
         case addressInComponent
+        /// A staff or practitioner key held as a code (STF-1, PRA-1, and a coded MFE-4 or MFA-5 in a staff or
+        /// practitioner file): its identifier replaced as an identifier's is, so it maps as the same ID in STF-2 does;
+        /// its text, alternate identifier and text, and original text emptied; its coding system kept (#83).
+        case codedKey
         /// A location's address spelt out in components 9 to 16 (LA2, the CM RXA-11, RXD-13 and v2.3's RXE-8 take):
         /// street, other designation, city, state and postcode replaced, country and address type kept (#83).
         case addressInComponents
@@ -139,7 +143,7 @@ extension Anonymiser {
         // #67: fields a type rule reaches on some versions only, covered on every version: CTD-7 and PRA-6 are
         // a CM laid out as a PLN on v2.3 to v2.4; RXA-10 and RXO-14 are withdrawn on v2.9 and v2.9.1; FT1-2 is
         // text until v2.9 makes it a CX; CER-12 is an ID on v2.5.1 and v2.6.
-        "CTD": [(7, .entityIdentifier)], "PRA": [(6, .entityIdentifier)], "FT1": [(2, .identifier)],
+        "CTD": [(7, .entityIdentifier)], "PRA": [(1, .codedKey), (6, .entityIdentifier)], "FT1": [(2, .identifier)],
         "CER": [(12, .entityIdentifier)],
         // #83 (owner, 3 Dec): a delivery, dispensing or administration address, which can be the patient's home, on
         // every version, withdrawn ones included: RXO-8 and RXE-8 (deliver-to, LA1), RXD-13 (dispense-to) and RXA-11
@@ -147,6 +151,8 @@ extension Anonymiser {
         "RXO": [(8, .addressInComponent), (14, .provider)], "RXE": [(8, .addressInComponent)],
         "RXD": [(13, .addressInComponents)], "RXA": [(10, .provider), (11, .addressInComponents)],
         "RXG": [(28, .address)],
+        // #83 (owner, 3 Dec): the staff key, held as a code, which can carry the staff member's name as its text.
+        "STF": [(1, .codedKey)],
     ]
 
     /// The rule each identifying data type takes wherever the message's version types a field with it, in
@@ -161,6 +167,9 @@ extension Anonymiser {
         "XCN": .provider, "PPN": .provider, "CNN": .provider, "CN": .provider, "NDL": .provider,
         "EI": .entityIdentifier, "PLN": .entityIdentifier, "AUI": .entityIdentifier, "DLN": .entityIdentifier,
         "EIP": .entityIdentifierPair, "FN": .redact, "SAD": .redact,
+        // A query's input parameters (ERQ-3, SPR-4) and selection criteria (VTQ-5), v2.3 to v2.5.1: each names an item
+        // and a value of any type, so it is redacted whole (#83).
+        "QIP": .redact, "QSC": .redact,
     ]
 
     /// Fields of an identifying type that stay as read, each with its reason: they identify something
@@ -191,6 +200,28 @@ extension Anonymiser {
 
     /// The rules of segment `segmentID` whose grammar under the message's version is `grammar`: the rows of
     /// `coverage`, then the type rule of every other field the version types as identifying, less `kept`.
+    /// The rule an RDT column takes from its column description (RCD, 2.A.59): the rule of the field RCD.1 names
+    /// (`@PID.5`), or `[REDACTED]` for a part of one (`@PID.5.1`); else the rule of the type RCD.2 names; nil to keep
+    /// it (#83).
+    static func columnRule(_ rcd: Repetition, grammar: [String: SegmentGrammar]) -> Rule? {
+        if let name = value(rcd, 0), name.hasPrefix("@") {
+            let parts = name.dropFirst().split(separator: ".").map(String.init)
+            if parts.count >= 2, let field = Int(parts[1]), let rule = namedRule(parts[0], field, grammar: grammar[parts[0]]) {
+                return parts.count > 2 ? .redact : rule
+            }
+        }
+        return value(rcd, 1).flatMap { typeRules[$0.trimmingCharacters(in: .whitespaces).uppercased()] }
+    }
+
+    /// The rule field `field` of segment `segmentID` takes, MSH-3 to MSH-6, NTE-3 and OBX-5 included; nil when kept.
+    static func namedRule(_ segmentID: String, _ field: Int, grammar: SegmentGrammar?) -> Rule? {
+        switch (segmentID, field) {
+        case ("MSH", 3...6): return .facility
+        case ("NTE", 3), ("OBX", 5): return .redact
+        default: return rules(for: segmentID, grammar: grammar).first { $0.field == field }?.rule
+        }
+    }
+
     static func rules(for segmentID: String, grammar: SegmentGrammar?) -> [(field: Int, rule: Rule)] {
         let rows = coverage[segmentID] ?? []
         let listed = Set(rows.map(\.field))

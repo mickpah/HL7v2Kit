@@ -98,4 +98,61 @@ struct AnonymiserResidualTests {
         #expect(out.wireText(at: try Path("PV1-3.10")) == "LOCID&FAC")
         #expect(out.wireText(at: try Path("PRA-7.5")) == "FACID&FAC")
     }
+
+    // MARK: - Values without a stated type (P14-3, ruling D4)
+
+    @Test("QPD-3 on, the query's own parameters, are redacted whole; QPD-1 and QPD-2 are kept",
+          arguments: [Version.v2_4, .v2_5_1, .v2_9], [true, false])
+    func queryParameters(version: Version, keyed: Bool) throws {
+        let out = try Self.anonymised(version, ["QPD|Q22^Find Candidates^HL70471|TAG1|@PID.3.1^MKRID~@PID.5.1^MKRFAM|MKRMORE"],
+                                      keyed: keyed)
+        #expect(out["QPD-1.1"] == "Q22" && out["QPD-2"] == "TAG1", "\(version.rawValue)")
+        #expect(out.wireText(at: try Path("QPD-3")) == "[REDACTED]~[REDACTED]" || out["QPD-3"] == "[REDACTED]", "\(version.rawValue)")
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "\(version.rawValue) keyed \(keyed)")
+    }
+
+    @Test("QIP (ERQ-3, SPR-4) and QSC (VTQ-5) values are redacted whole", arguments: [Version.v2_3, .v2_4, .v2_5_1], [true, false])
+    func queryInputParameters(version: Version, keyed: Bool) throws {
+        let out = try Self.anonymised(version, ["ERQ|Q1|QE^Event^L|@PID.3.1^MKRID", "SPR|Q2|I|SP^Proc^L|@PID.5.1^MKRFAM",
+                                                "VTQ|Q3|I|VT^Query^L|SEL^Select^L|@PID.3.1&EQ&MKRID"], keyed: keyed)
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "\(version.rawValue) keyed \(keyed)")
+        #expect(out["ERQ-1"] == "Q1" && out["SPR-1"] == "Q2" && out["VTQ-1"] == "Q3", "\(version.rawValue)")
+    }
+
+    @Test("An RDT column takes the rule of the item its RCD names, else of its type, and is kept otherwise",
+          arguments: [Version.v2_4, .v2_5_1, .v2_9], [true, false])
+    func tabularColumns(version: Version, keyed: Bool) throws {
+        let rdf = "RDF|5|@PID.3^CX^20~@PID.5.1^ST^20~@PID.7^TS^8~@OBX.3^CE^20~^XPN^40"
+        let out = try Self.anonymised(version, [rdf, "RDT|MKRID^^^H^MR|MKRFAM|19800101|C^Code^L|MKRF^MKRG"], keyed: keyed)
+        let place = "\(version.rawValue) keyed \(keyed)"
+        #expect(!(out.wireText(at: try Path("RDT-1")) ?? "MKR").contains("MKR"), "\(place) identifier")
+        #expect(out["RDT-2"] == "[REDACTED]", "\(place) a component of a covered field")
+        #expect(out["RDT-3"] != "19800101", "\(place) date of birth moved")
+        #expect(out["RDT-4.1"] == "C", "\(place) an uncovered field kept")
+        #expect(!(out.wireText(at: try Path("RDT-5")) ?? "MKR").contains("MKR"), "\(place) by type")
+        #expect(out.wireText(at: try Path("RDF-2")) == "@PID.3^CX^20~@PID.5.1^ST^20~@PID.7^TS^8~@OBX.3^CE^20~^XPN^40", "\(place)")
+    }
+
+    @Test("MFE-4 and MFA-5 take the rule of the type MFE-5 and MFA-6 name; a coded key in a staff file is a staff key",
+          arguments: [Version.v2_5_1, .v2_9], [true, false])
+    func masterFileKeys(version: Version, keyed: Bool) throws {
+        let place = "\(version.rawValue) keyed \(keyed)"
+        let typed = try Self.anonymised(version, ["MFI|LOC^Location^HL70175||UPD", "MFE|MAD|1||MKRID^^^H^MR~LOCKEY^Ward^L|CX~CWE",
+                                                  "MFA|MAD|1||S|MKRID^^^H^MR|CX"], keyed: keyed)
+        #expect(!(typed.wireText(at: try Path("MFE-4[1]")) ?? "MKR").contains("MKR"), "\(place)")
+        #expect(typed.wireText(at: try Path("MFE-4[2]")) == "LOCKEY^Ward^L", "\(place) a location key kept")
+        #expect(!(typed.wireText(at: try Path("MFA-5")) ?? "MKR").contains("MKR"), "\(place)")
+        let staff = try Self.anonymised(version, ["MFI|STF^Staff^HL70175||UPD", "MFE|MAD|1||MKRKEY^MKRNAME^L|CWE"], keyed: keyed)
+        #expect(!staff.serialize().contains(Data("MKR".utf8)), "\(place) a staff key")
+    }
+
+    @Test("STF-1 and PRA-1, staff keys held as codes, are replaced as identifiers, their text emptied",
+          arguments: [Version.v2_4, .v2_5_1, .v2_9])
+    func staffKeys(version: Version) throws {
+        let out = try Self.anonymised(version, ["STF|4455667^MKRFAM, MKRGIV^L|4455667^^^H^EI|MKRFAM^MKRGIV",
+                                                "PRA|4455667^MKRFAM^L"], keyed: true)
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "\(version.rawValue)")
+        #expect(out["STF-1.1"] != "4455667" && out["STF-1.3"] == "L", "\(version.rawValue)")
+        #expect(out["STF-1.1"] == out["STF-2.1"] && out["PRA-1.1"] == out["STF-2.1"], "\(version.rawValue) linkage")
+    }
 }

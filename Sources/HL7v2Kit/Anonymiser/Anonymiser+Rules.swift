@@ -72,6 +72,21 @@ extension Anonymiser {
         }
     }
 
+    /// MFE-4 or MFA-5, a master file's key, repetition by repetition: the rule of the identifying type MFE-5 or MFA-6
+    /// names, or in a staff or practitioner file (MFI-1 `STF` or `PRA`) a coded key's when the type is coded or unnamed;
+    /// kept otherwise (#83; owner, 3 Dec).
+    func replaceMasterFileKey(_ fields: inout [Field], at index: Int, in segment: Segment, version: Version, staffFile: Bool) {
+        guard fields.indices.contains(index) else { return }
+        fields[index] = Field(repetitions: fields[index].repetitions.enumerated().map { r, repetition in
+            let type = DataTypeGrammarTable.effectiveDataType(in: segment, field: index, repetition: r + 1, version: version)
+            let coded = type.map { ["CE", "CWE", "CNE"].contains($0) } ?? true
+            guard repetition.components.contains(where: { $0.subcomponents.contains { !$0.value.isEmpty } }),
+                  let rule = type.flatMap({ Self.typeRules[$0] }) ?? (staffFile && coded ? .codedKey : nil)
+            else { return repetition }
+            return replaced(repetition, under: rule, repetition: r, ts: type == "TS")
+        })
+    }
+
     /// NTE-3, the comment. The tool replaces it even when empty; under a key an empty one is kept.
     func redactComment(_ fields: inout [Field]) {
         guard keyed else { return replace(&fields, 3, with: .scalar("[REDACTED]")) }
@@ -191,6 +206,10 @@ extension Anonymiser {
             var components = repetition.components
             components[8] = Component(subcomponents: synthetic.map(Subcomponent.init))
             return Repetition(components: components)
+        case .codedKey:
+            let id = repetition.components.first.map(Self.text) ?? ""
+            return setting(repetition, [0: syntheticIdentifier(matching: id, salt: source.pick("identifier", id, offset: i).salt),
+                                        1: "", 3: "", 4: "", 8: ""])
         case .addressInComponents:
             let parts = repetition.components.dropFirst(8).map(Self.text)
             guard !parts.isEmpty else { return repetition }

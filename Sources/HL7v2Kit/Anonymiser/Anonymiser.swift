@@ -46,7 +46,13 @@ import Foundation
 ///   death; fields a type rule reaches on some versions only (CTD-7, PRA-6, RXA-10, RXO-14, FT1-2,
 ///   CER-12); the address of a delivery, dispensing or administration location, which can be the
 ///   patient's home (RXO-8 and RXE-8, deliver-to; RXD-13, dispense-to; RXA-11, administered-at; and
-///   RXG-28, the dispensing pharmacy's), withdrawn versions included, the rest of the location kept; birth places, the patient's county and place of worship, an employer (XON), a military
+///   RXG-28, the dispensing pharmacy's), withdrawn versions included, the rest of the location kept; a
+///   query's own parameters (QPD-3 on) and its input parameters and selection criteria (QIP and QSC:
+///   ERQ-3, SPR-4, VTQ-5), whose type the query defines, which become `[REDACTED]` whole; each RDT
+///   column by its RDF column description, as the field it names (`@PID.5`) is replaced, a part of a
+///   covered field (`@PID.5.1`) becoming `[REDACTED]`, else by the type it names; MFE-4 and MFA-5 by
+///   the type MFE-5 and MFA-6 name; staff keys held as codes (STF-1, PRA-1, and a coded MFE-4 or MFA-5
+///   in a staff or practitioner file), their identifier replaced as STF-2's is and their text emptied; birth places, the patient's county and place of worship, an employer (XON), a military
 ///   unit and station and IN1's pre-admission certification, which become `[REDACTED]` whole; PID's
 ///   last update facility; free-text OBX-5, an OBX-5 whose OBX-2 reads as no type or names one the version does not
 ///   define (Table 0440, else 0125) and no rule covers, and NTE-3; and every field of GSP, GSR and GSC (gender and
@@ -87,8 +93,10 @@ import Foundation
 /// - Segments the message's version does not define, Z-segments included.
 /// - A location's or facility's own identifier, an EI nested in it: PL.10, and PIP.5 in PRA-7 (a CM on
 ///   v2.3.1 to v2.4), kept with the location and facility it names.
-/// - Values whose type the grammar does not state: query parameters (QPD-3 on, QIP), and the
-///   varying RDT-1, MFE-4 and MFA-5; and staff and practitioner keys typed as codes (STF-1, PRA-1).
+/// - A master file's key whose type does not identify (a location's, or a code outside a staff or
+///   practitioner file); an RDT column whose description names no covered field and no identifying
+///   type, or that has no RDF before it; and OMC-9 on v2.8.2, the answer type of a master file's
+///   question.
 ///
 /// A covered date, of birth or death, moves by one to four whole weeks, or as many whole months
 /// when given only to the month; one given only to the year is kept, and so is the HL7 null `""`.
@@ -148,10 +156,15 @@ public struct Anonymiser: Sendable {
         // The value types the version defines (Table 0440, else 0125), for OBX-5 (#83).
         let valueTypes = HL7TableRegistry.table("0440", resolving: message.version)
             ?? HL7TableRegistry.table("0125", resolving: message.version)
+        // RDF-2, the column descriptions the RDT rows after it take; whether MFI-1 names a staff file (#83).
+        var columns: [Repetition] = []
+        var staffFile = false
         let segments = message.segments.map { segment -> Segment in
             let id = segment.segmentID
+            if id == "RDF" { columns = segment.field(2)?.repetitions ?? [] }
+            if id == "MFI" { staffFile = ["STF", "PRA"].contains(segment.field(1)?.repetitions.first.flatMap { Self.value($0, 0) } ?? "") }
             let rules = Self.rules(for: id, grammar: grammar[id])
-            guard id == "MSH" || id == "NTE" || !rules.isEmpty else { return segment }
+            guard id == "MSH" || id == "NTE" || ["QPD", "RDT", "MFE", "MFA"].contains(id) || !rules.isEmpty else { return segment }
             var fields = segment.fields
             switch id {
             case "MSH": replaceFacilities(&fields)
@@ -170,6 +183,15 @@ public struct Anonymiser: Sendable {
                    let rule = Self.typeRules[type] {
                     apply(rule, to: &fields, at: 5, ts: false, inComponent: type == "NDL")
                 }
+            case "QPD":
+                // The query's own parameters, typed by its profile, not the grammar: redacted whole (#83; owner, 3 Dec).
+                for index in fields.indices where index >= 3 { apply(.redact, to: &fields, at: index, ts: false) }
+            case "RDT":
+                for index in fields.indices where index >= 1 && index <= columns.count {
+                    if let rule = Self.columnRule(columns[index - 1], grammar: grammar) { apply(rule, to: &fields, at: index, ts: false) }
+                }
+            case "MFE", "MFA":
+                replaceMasterFileKey(&fields, at: id == "MFE" ? 4 : 5, in: segment, version: message.version, staffFile: staffFile)
             default: break
             }
             for (index, rule) in rules {

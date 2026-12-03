@@ -26,6 +26,12 @@ The entries are condensed; the git history carries the detail.
   dispensing pharmacy's address, on v2.9 and v2.9.1 where it is withdrawn, as on v2.6 to v2.8.2. The rest of the location
   is kept, and under a key the address maps as the same address in PID-11 does. A location's and a facility's own
   identifier (PL.10, PIP.5) stay, with the location and facility they name.
+- **Values whose type the grammar does not state** (#83): QPD-3 on (the query's own parameters) and QIP and QSC values
+  (ERQ-3, SPR-4, VTQ-5, v2.3 to v2.5.1) are redacted whole; each RDT column takes the rule of the field its RDF column
+  description names (`@PID.5`), a part of a covered field (`@PID.5.1`) becoming `[REDACTED]`, else the rule of the type it
+  names; MFE-4 and MFA-5 take the rule of the type MFE-5 and MFA-6 name; and staff keys held as codes (STF-1, PRA-1, and
+  a coded MFE-4 or MFA-5 in a staff or practitioner file) have their identifier replaced, mapping as STF-2's does, and
+  their text emptied.
 
 ## [3.48.0]
 
