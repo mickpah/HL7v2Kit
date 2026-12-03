@@ -8,6 +8,11 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- **`Anonymiser.init(key:replacingIdentifier:zSegmentGrammars:)`** (#83): the caller's Z-segment grammars, as given to
+  `ValidationOptions.zSegmentGrammars`; a Z-segment one applies to has each field replaced by the rule its type takes.
+
 ### Fixed
 
 - **XTN.17 under a key** (#83): the phone rule emptied XTN.18 (Preference Order) and kept XTN.17, the Shared
@@ -37,6 +42,9 @@ The entries are condensed; the git history carries the detail.
   patient; 16 of the printed examples carry QRD or QRF there) is replaced; a later segment in an earlier version's
   message as the version that adds it. A segment no version defines, but a Z-segment, has every field but the first
   redacted.
+- **Z-segments are no longer passed whole** (#83): without a grammar from the caller, and always under the tool, a
+  Z-segment has every field but the first redacted. The tool's output on the fixtures changes on its eight Z-segment
+  lines (`Tests/Fixtures/Baselines/anonymise-tool-v3.18.0.txt`).
 
 ## [3.48.0]
 

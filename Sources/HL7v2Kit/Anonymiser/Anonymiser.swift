@@ -62,7 +62,9 @@ import Foundation
 /// A segment the message's version does not define is read by the nearest modelled version that defines it, the
 /// latest earlier one first: QRD and QRF, withdrawn on v2.7.1 on, as v2.6 types them (QRD-8 names the patient), and a
 /// later segment in an earlier version's message as the version that adds it. One no version defines, but a
-/// Z-segment, has every field but the first become `[REDACTED]`.
+/// Z-segment, has every field but the first become `[REDACTED]`. A Z-segment is read by the caller's grammar for it
+/// (``init(key:replacingIdentifier:zSegmentGrammars:)``), each field by the rule its type takes; without one, and
+/// always under the command-line tool, it too has every field but the first become `[REDACTED]`.
 ///
 /// PRT, ROL and DEV, the participations, roles and devices (on v2.9 and v2.9.1, where ORC-12 and
 /// OBR-16 are withdrawn, the ordering provider travels only in PRT), have every field replaced but
@@ -95,7 +97,6 @@ import Foundation
 ///   beside the same instant in clear would give that shift away, and with it every date of birth.
 /// - Codes (CE, CWE, CNE) but in GSP, GSR and GSC, a device type (PRT-22, DEV-3) included, whose UDI
 ///   can hold a lot number.
-/// - Z-segments.
 /// - A location's or facility's own identifier, an EI nested in it: PL.10, and PIP.5 in PRA-7 (a CM on
 ///   v2.3.1 to v2.4), kept with the location and facility it names.
 /// - A master file's key whose type does not identify (a location's, or a code outside a staff or
@@ -131,6 +132,7 @@ public struct Anonymiser: Sendable {
 
     let source: SyntheticSource
     let replacingIdentifier: (@Sendable (Identifier) -> String)?
+    let zSegmentGrammars: [ZSegmentGrammar]
 
     /// An anonymiser whose synthetic values are chosen from `key`.
     ///
@@ -145,14 +147,33 @@ public struct Anonymiser: Sendable {
     ///     identifier held as text (PID-19, IN2-2, FT1-2). An EI, such as an order number or GSP-3,
     ///     an EIP, a PLN, an AUI and a DLN are replaced without asking it, as providers are.
     public init(key: UInt64, replacingIdentifier: (@Sendable (Identifier) -> String)? = nil) {
+        self.init(key: key, replacingIdentifier: replacingIdentifier, zSegmentGrammars: [])
+    }
+
+    /// An anonymiser whose synthetic values are chosen from `key`, reading Z-segments by the caller's grammars.
+    ///
+    /// A Z-segment one of `zSegmentGrammars` applies to (the first whose ID matches and whose scope admits the
+    /// message's MSH-3.1, as the ``Validator`` chooses) has each field replaced by the rule its grammar's type takes,
+    /// as a standard segment's is; its other fields, text and dates included, are kept. A Z-segment no grammar applies
+    /// to has every field but the first `[REDACTED]` (#83). Pass the grammars given to
+    /// ``ValidationOptions/zSegmentGrammars``.
+    ///
+    /// - Parameters:
+    ///   - key: As ``init(key:replacingIdentifier:)`` takes it.
+    ///   - replacingIdentifier: As ``init(key:replacingIdentifier:)`` takes it.
+    ///   - zSegmentGrammars: The caller's Z-segment grammars.
+    public init(key: UInt64, replacingIdentifier: (@Sendable (Identifier) -> String)? = nil,
+                zSegmentGrammars: [ZSegmentGrammar]) {
         source = .keyed(key)
         self.replacingIdentifier = replacingIdentifier
+        self.zSegmentGrammars = zSegmentGrammars
     }
 
     /// The command-line tool's rule: every value chosen from one salt per file.
     package init(legacySalt: Int) {
         source = .legacy(salt: legacySalt)
         replacingIdentifier = nil
+        zSegmentGrammars = []
     }
 
     /// `message` with its covered fields replaced; see the type's discussion.
@@ -164,14 +185,18 @@ public struct Anonymiser: Sendable {
         // RDF-2, the column descriptions the RDT rows after it take; whether MFI-1 names a staff file (#83).
         var columns: [Repetition] = []
         var staffFile = false
+        let sender = message["MSH-3.1"]
         let segments = message.segments.map { segment -> Segment in
             let id = segment.segmentID
             if id == "RDF" { columns = segment.field(2)?.repetitions ?? [] }
             if id == "MFI" { staffFile = ["STF", "PRA"].contains(segment.field(1)?.repetitions.first.flatMap { Self.value($0, 0) } ?? "") }
             // The segment's own grammar, or for one its version does not define the nearest version's (#83).
+            // A Z-segment by the caller's grammar for it (#83; owner, 3 Dec).
             let read = Self.segmentGrammar(id, version: message.version, own: grammar)
-            if read == nil, !id.hasPrefix("Z"), !Parser.isSeparatorSegment(id) {
-                // No version defines it: every field but the first redacted (#83; owner, 3 Dec).
+                ?? (id.hasPrefix("Z") ? zSegmentGrammars.first { $0.applies(to: id, sendingApplication: sender) }
+                    .map { ($0.grammar, message.version) } : nil)
+            if read == nil, !Parser.isSeparatorSegment(id) {
+                // No version defines it and no grammar the caller gave: every field but the first redacted.
                 var fields = segment.fields
                 for index in fields.indices where index >= 2 { apply(.redact, to: &fields, at: index, ts: false) }
                 return SegmentRegistry.hydrate(UnknownSegment(segmentID: id, fields: fields))

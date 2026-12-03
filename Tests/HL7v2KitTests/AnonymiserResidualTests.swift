@@ -180,4 +180,34 @@ struct AnonymiserResidualTests {
         #expect(out["XYQ-1"] == "1", "keyed \(keyed)")
         #expect(!out.serialize().contains(Data("MKR".utf8)), "keyed \(keyed)")
     }
+
+    // MARK: - Z-segments (P14-5, ruling D5)
+
+    static let zpd = ZSegmentGrammar(SegmentGrammar(segmentID: "ZPD", version: "2.5.1", fields: [
+        FieldGrammar(index: 1, name: "Set ID", dataType: "SI", optionality: .optional, repeatability: .single),
+        FieldGrammar(index: 2, name: "Patient Name", dataType: "XPN", optionality: .optional, repeatability: .multiple),
+        FieldGrammar(index: 3, name: "Status Code", dataType: "ST", optionality: .optional, repeatability: .single),
+        FieldGrammar(index: 4, name: "Home Address", dataType: "XAD", optionality: .optional, repeatability: .multiple),
+    ]))
+
+    static let zpdWire = "ZPD|1|MKRFAM^MKRGIV|ACTIVE|MKRSTREET^^MKRCITY^NSW^2000"
+
+    @Test("A Z-segment with no grammar has every field but the first redacted, keyed and under the tool", arguments: [true, false])
+    func zSegmentWithoutGrammar(keyed: Bool) throws {
+        let out = try Self.anonymised(.v2_4, ["PID|1||MKRID^^^H^MR||MKRFAM", Self.zpdWire], keyed: keyed)
+        #expect(out["ZPD-1"] == "1" && out["ZPD-3"] == "[REDACTED]", "keyed \(keyed)")
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "keyed \(keyed)")
+    }
+
+    @Test("With the caller's grammar a Z-segment's fields take their types' rules, and the others are kept")
+    func zSegmentWithGrammar() throws {
+        let message = try Parser().parse("MSH|^~\\&|SND|FAC|RCV|FAC|20261203120000||ADT^A01|P14|P|2.4\r" + Self.zpdWire + "\r")
+        let out = Anonymiser(key: 7, zSegmentGrammars: [Self.zpd]).anonymise(message)
+        #expect(!out.serialize().contains(Data("MKR".utf8)))
+        #expect(out["ZPD-1"] == "1" && out["ZPD-3"] == "ACTIVE")
+        // Scoped to another sender, the grammar does not apply, and the segment is redacted.
+        let scoped = ZSegmentGrammar(Self.zpd.grammar, sendingApplications: ["OTHER"])
+        let other = Anonymiser(key: 7, zSegmentGrammars: [scoped]).anonymise(message)
+        #expect(other["ZPD-3"] == "[REDACTED]" && other["ZPD-1"] == "1")
+    }
 }
