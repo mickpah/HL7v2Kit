@@ -33,10 +33,10 @@ import Foundation
 ///   dates and point of care kept; written as an XCN, it is replaced as one. OBX-5 takes the rule of
 ///   the type its OBX-2 names when that type identifies, the older PN, CN, AD and TN included, and a
 ///   family name (FN) or street address (SAD) becomes `[REDACTED]`. The HL7 null `""` stays the
-///   null. Under a key the same value of the same kind (identifiers, names, providers, addresses,
-///   phones) maps alike in every field that holds it, so MRG-1 still matches PID-3, and a staff
-///   identifier the patient's identifier when they are the same; under the tool's rule, only at the
-///   same repetition. A parent
+///   null. The same value of the same kind (identifiers, names, providers, addresses, phones) maps
+///   alike in every field and repetition that holds it, under a key in every message and under the
+///   tool's rule within a file, so MRG-1 still matches PID-3, and a staff identifier the patient's
+///   identifier when they are the same; two different values map alike only by chance. A parent
 ///   or specimen reference names what the same number becomes elsewhere, at every repetition and
 ///   under both rules, so OBR-29 still matches its parent's OBR-2, and each repetition of OBX-33 the
 ///   SPM-2 it names.

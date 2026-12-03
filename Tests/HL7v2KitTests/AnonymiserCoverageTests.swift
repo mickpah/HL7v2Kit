@@ -325,17 +325,14 @@ struct AnonymiserCoverageTests {
         }
     }
 
-    @Test("A second pass under the tool's rule writes every segment byte for byte alike")
-    func secondPassUnderTheTool() throws {
-        let first = try Self.anonymised(Self.message, keyed: false)
-        #expect(try Self.anonymised(first, keyed: false) == first)
+    // The tool chooses each value by the value since #83, so a second pass replaces the synthetic values again, under
+    // a key as under the tool; what a second pass keeps is the same for both.
+    @Test("A second pass keeps the kept fields, [REDACTED] and every repetition count, under a key and under the tool",
+          arguments: [true, false])
+    func secondPass(keyed: Bool) throws {
+        let first = try Self.anonymised(Self.message, keyed: keyed)
         #expect(first != Self.message)
-    }
-
-    @Test("A second pass under a key keeps the kept fields, [REDACTED] and every repetition count")
-    func secondPassUnderAKey() throws {
-        let first = try Self.anonymised(Self.message, keyed: true)
-        let once = Self.fields(first), twice = Self.fields(try Self.anonymised(first, keyed: true))
+        let once = Self.fields(first), twice = Self.fields(try Self.anonymised(first, keyed: keyed))
         for id in Self.order {
             let a = try #require(once[id]), b = try #require(twice[id])
             #expect(a.count == b.count, "\(id)")

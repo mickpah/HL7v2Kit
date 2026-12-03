@@ -5,8 +5,9 @@
 //
 // If output is omitted, writes to stdout. The tool parses the input, replaces the PHI-bearing
 // fields with deterministic synthetic values through the library's Anonymiser, and
-// re-serialises. A salt derived from MSH-10 chooses every value, so the same input always
-// gives byte-identical output, which keeps the step reproducible for CI gates.
+// re-serialises. A salt derived from MSH-10 and each original value choose its replacement (every
+// date of the file moves by the salt's one shift), so the same input always gives byte-identical
+// output, which keeps the step reproducible for CI gates.
 
 import Foundation
 import HL7v2Kit
@@ -75,7 +76,7 @@ func deriveSalt(from message: Message) -> Int {
     return hash & 0x7FFFFFFF   // mask to non-negative
 }
 
-/// The tool's rule: every synthetic value chosen from `salt`.
+/// The tool's rule: every synthetic value chosen from `salt` and the value it replaces.
 func scrub(_ message: Message, salt: Int) -> Message {
     Anonymiser(legacySalt: salt).anonymise(message)
 }

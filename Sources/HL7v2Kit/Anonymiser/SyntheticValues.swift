@@ -1,27 +1,32 @@
 // SyntheticValues.swift
 // The synthetic values the anonymiser writes. Each is chosen from a salt and a slot, and
 // SyntheticSource says where those come from. The generators moved unchanged from the
-// HL7v2KitAnonymise tool, so the tool's output is unchanged.
+// HL7v2KitAnonymise tool.
 
 import Foundation
 
 /// Where a synthetic value's salt and slot come from.
 enum SyntheticSource: Sendable {
-    /// The command-line tool's rule: one salt per file (from MSH-10), offset by the
-    /// repetition or slot the tool has always used.
+    /// The command-line tool's rule: one salt per file (from MSH-10). Every date of the file moves by
+    /// one shift, the salt's; every other value is chosen from the salt, its kind and the value, as
+    /// under a key, so it maps alike wherever it stands and two values do not share one by design (#83).
     case legacy(salt: Int)
 
     /// The library's rule: every value chosen from a seed of the caller's key, its kind and the
     /// original value alone, so the same value gives the same output in every message.
     case keyed(UInt64)
 
-    /// The salt and slot a generator takes for `original`, a value of `kind`. `offset` and
-    /// `slot` are the tool's per-repetition and per-field adjustments.
-    func pick(_ kind: String, _ original: String, offset: Int = 0, slot: Int = 0) -> (salt: Int, slot: Int) {
+    /// The salt and slot a generator takes for `original`, a value of `kind`.
+    func pick(_ kind: String, _ original: String) -> (salt: Int, slot: Int) {
         switch self {
-        case .legacy(let salt): (salt &+ offset, slot)
-        case .keyed(let key): (Int(truncatingIfNeeded: mixed(anonymiserSeed(key: key, kind: kind, original: original)) & 0x7FFF_FFFF), 0)
+        case .legacy(let salt) where kind == "date": (salt, 0)
+        case .legacy(let salt): Self.chosen(UInt64(truncatingIfNeeded: salt), kind, original)
+        case .keyed(let key): Self.chosen(key, kind, original)
         }
+    }
+
+    private static func chosen(_ key: UInt64, _ kind: String, _ original: String) -> (salt: Int, slot: Int) {
+        (Int(truncatingIfNeeded: mixed(anonymiserSeed(key: key, kind: kind, original: original)) & 0x7FFF_FFFF), 0)
     }
 }
 

@@ -151,17 +151,12 @@ struct AnonymiserParticipationTests {
         #expect(out["DEV-2.3"] == "2.16.840.1.113883.3.3719" && out["DEV-9.3"] == "2.51.1.1" && out["DEV-15.4"] == "ISO")
     }
 
-    @Test("A second pass under the tool's rule writes PRT, ROL and DEV byte for byte alike")
-    func secondPassUnderTheTool() throws {
-        let first = try Self.anonymised(Self.message, keyed: false)
-        let once = Self.fields(first), twice = Self.fields(try Self.anonymised(first, keyed: false))
-        for id in ["PRT", "ROL", "DEV"] { #expect(twice[id] == once[id] && once[id] != nil, "\(id)") }
-    }
-
-    @Test("A second pass under a key keeps the kept fields, [REDACTED] and every repetition count")
-    func secondPassUnderAKey() throws {
-        let first = try Self.anonymised(Self.message, keyed: true)
-        let once = Self.fields(first), twice = Self.fields(try Self.anonymised(first, keyed: true))
+    // The tool chooses each value by the value since #83, so a second pass replaces it again, as under a key.
+    @Test("A second pass keeps the kept fields, [REDACTED] and every repetition count, under a key and under the tool",
+          arguments: [true, false])
+    func secondPass(keyed: Bool) throws {
+        let first = try Self.anonymised(Self.message, keyed: keyed)
+        let once = Self.fields(first), twice = Self.fields(try Self.anonymised(first, keyed: keyed))
         for (id, kept) in Self.kept {
             let a = try #require(once[id]), b = try #require(twice[id])
             #expect(a.count == b.count, "\(id)")

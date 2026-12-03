@@ -43,10 +43,10 @@ extension Anonymiser {
     /// MSH-3 to MSH-6, the sending and receiving applications and facilities. Under a key only
     /// a populated one is replaced, and only its namespace ID.
     func replaceFacilities(_ fields: inout [Field]) {
-        for (slot, index) in (3...6).enumerated() where fields.indices.contains(index) {
+        for index in 3...6 where fields.indices.contains(index) {
             let original = fields[index]
             if keyed, !isPopulated(original) { continue }
-            let pick = source.pick("facility", original.first.map(Self.text) ?? "", slot: slot)
+            let pick = source.pick("facility", original.first.map(Self.text) ?? "")
             let facility = syntheticFacility(salt: pick.salt, slot: pick.slot)
             fields[index] = keyed ? Field(repetitions: original.repetitions.map { setting($0, [0: facility]) })
                                   : .scalar(facility)
@@ -123,7 +123,7 @@ extension Anonymiser {
         case .identifier:
             guard case .keyed(let key) = source else {
                 let id = repetition.components.first?.stringValue ?? ""
-                return setting(repetition, [0: syntheticIdentifier(matching: id, salt: source.pick("identifier", id, offset: i).salt)])
+                return setting(repetition, [0: syntheticIdentifier(matching: id, salt: source.pick("identifier", id).salt)])
             }
             // CX-1 as text, so one held in subcomponents is replaced too; an empty one is kept.
             guard let first = repetition.components.first,
@@ -135,19 +135,19 @@ extension Anonymiser {
                 ?? syntheticIdentifier(matching: id, salt: source.pick("identifier", id).salt)
             return setting(repetition, [0: replacement, 1: ""])   // CX-2: the original's check digit
         case .name:
-            let family = source.pick("family", repetition.components.first.map(Self.text) ?? "", offset: i)
-            let given = source.pick("given", repetition.components.dropFirst().first.map(Self.text) ?? "", offset: i)
+            let family = source.pick("family", repetition.components.first.map(Self.text) ?? "")
+            let given = source.pick("given", repetition.components.dropFirst().first.map(Self.text) ?? "")
             return setting(repetition, [0: syntheticName(salt: family.salt, slot: family.slot).family,
                                         1: syntheticName(salt: given.salt, slot: given.slot).given, 2: ""])
         case .address:
-            let pick = source.pick("address", Self.text(repetition), slot: i)
+            let pick = source.pick("address", Self.text(repetition))
             let a = syntheticAddress(salt: pick.salt, slot: pick.slot)
             return keyed
                 ? setting(repetition, [0: a.street, 1: "", 2: a.city, 3: a.state, 4: a.postcode,
                                        7: "", 8: "", 9: "", 18: "", 19: "", 22: ""])
                 : .components([a.street, "", a.city, a.state, a.postcode, "AU"])
         case .phone:
-            let pick = source.pick("phone", Self.text(repetition), slot: i)
+            let pick = source.pick("phone", Self.text(repetition))
             let phone = syntheticPhone(salt: pick.salt, slot: pick.slot)
             let local = String(phone.filter(\.isNumber).suffix(8))
             return keyed
@@ -157,7 +157,7 @@ extension Anonymiser {
         case .provider where Self.holdsProviderInComponent(repetition, typed: inComponent):
             return providerInComponent(repetition, i)
         case .provider:
-            let pick = source.pick("provider", Self.text(repetition), slot: i)
+            let pick = source.pick("provider", Self.text(repetition))
             let id = syntheticProviderID(salt: pick.salt, slot: pick.slot)
             let name = syntheticName(salt: pick.salt &+ 100, slot: pick.slot)
             return keyed
@@ -181,11 +181,11 @@ extension Anonymiser {
                                         1: scrubDOB(end, salt: salt, at: coarser)])
         case .entityIdentifier:
             let id = repetition.components.first.map(Self.text) ?? ""
-            return setting(repetition, [0: syntheticIdentifier(matching: id, salt: source.pick("identifier", id, offset: i).salt)])
+            return setting(repetition, [0: syntheticIdentifier(matching: id, salt: source.pick("identifier", id).salt)])
         case .entityIdentifierPair:
-            // Each EI as `setting` treats a component: under a key only a populated entity identifier. Under the
-            // tool, at the first repetition's offset, so every repetition names what the same ID becomes in a
-            // field that does not repeat (OBX-33's second as the second specimen's SPM-2).
+            // Each EI as `setting` treats a component: under a key only a populated entity identifier. Chosen by
+            // the value, so every repetition names what the same ID becomes in a field that does not repeat
+            // (OBX-33's second as the second specimen's SPM-2).
             return Repetition(components: repetition.components.enumerated().map { k, component in
                 let id = component.subcomponents.first?.value ?? ""
                 guard k < 2, !keyed || !id.isEmpty else { return component }
@@ -197,7 +197,7 @@ extension Anonymiser {
             let parts = repetition.components[8].subcomponents.map(\.value)
             guard !keyed || parts.contains(where: { !$0.isEmpty }) else { return repetition }
             // Chosen from the parts as an XAD's text, so the same address maps alike in PID-11.
-            let pick = source.pick("address", parts.joined(separator: "^"), slot: i)
+            let pick = source.pick("address", parts.joined(separator: "^"))
             let a = syntheticAddress(salt: pick.salt, slot: pick.slot)
             let synthetic = keyed
                 ? parts.enumerated().map { k, part in
@@ -208,17 +208,17 @@ extension Anonymiser {
             return Repetition(components: components)
         case .codedKey:
             let id = repetition.components.first.map(Self.text) ?? ""
-            return setting(repetition, [0: syntheticIdentifier(matching: id, salt: source.pick("identifier", id, offset: i).salt),
+            return setting(repetition, [0: syntheticIdentifier(matching: id, salt: source.pick("identifier", id).salt),
                                         1: "", 3: "", 4: "", 8: ""])
         case .addressInComponents:
             let parts = repetition.components.dropFirst(8).map(Self.text)
             guard !parts.isEmpty else { return repetition }
-            let pick = source.pick("address", parts.joined(separator: "^"), slot: i)
+            let pick = source.pick("address", parts.joined(separator: "^"))
             let a = syntheticAddress(salt: pick.salt, slot: pick.slot)
             return setting(repetition, [8: a.street, 9: "", 10: a.city, 11: a.state, 12: a.postcode, 15: ""]
                 .merging(keyed ? [:] : [13: "AU"]) { old, _ in old })
         case .facility:
-            let pick = source.pick("facility", Self.text(repetition), slot: 1)
+            let pick = source.pick("facility", Self.text(repetition))
             let facility = syntheticFacility(salt: pick.salt, slot: pick.slot)
             return keyed ? setting(repetition, [0: facility]) : .scalar(facility)
         case .redact:
@@ -240,7 +240,7 @@ extension Anonymiser {
     func providerInComponent(_ repetition: Repetition, _ i: Int) -> Repetition {
         guard let first = repetition.components.first,
               !keyed || first.subcomponents.contains(where: { !$0.value.isEmpty }) else { return repetition }
-        let pick = source.pick("provider", first.subcomponents.map(\.value).joined(separator: "^"), slot: i)
+        let pick = source.pick("provider", first.subcomponents.map(\.value).joined(separator: "^"))
         let name = syntheticName(salt: pick.salt &+ 100, slot: pick.slot)
         let values = [syntheticProviderID(salt: pick.salt, slot: pick.slot), name.family, name.given, ""]
         let subcomponents = keyed

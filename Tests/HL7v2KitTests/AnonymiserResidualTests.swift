@@ -210,4 +210,44 @@ struct AnonymiserResidualTests {
         let other = Anonymiser(key: 7, zSegmentGrammars: [scoped]).anonymise(message)
         #expect(other["ZPD-3"] == "[REDACTED]" && other["ZPD-1"] == "1")
     }
+
+    // MARK: - The tool's rule (P14-6, ruling D7)
+
+    @Test("Under the tool an identifier maps alike at every repetition, and two identifiers of one form do not collide",
+          arguments: [Version.v2_4, .v2_5_1, .v2_9])
+    func toolIdentifiers(version: Version) throws {
+        let out = try Self.anonymised(version, ["PID|1||1111111^^^H^MR~2222222^^^H^MR||MKRFAM", "MRG|2222222^^^H^MR~1111111^^^H^MR"],
+                                      keyed: false)
+        let pid = (out.wireText(at: try Path("PID-3")) ?? "").split(separator: "~").map { $0.split(separator: "^").first ?? "" }
+        let mrg = (out.wireText(at: try Path("MRG-1")) ?? "").split(separator: "~").map { $0.split(separator: "^").first ?? "" }
+        #expect(pid.count == 2 && mrg.count == 2, "\(version.rawValue)")
+        #expect(mrg[0] == pid[1] && mrg[1] == pid[0], "\(version.rawValue): linkage across repetitions")
+        #expect(pid[0] != pid[1], "\(version.rawValue): two identifiers stay two")
+        #expect(!pid.contains("1111111") && !pid.contains("2222222"), "\(version.rawValue)")
+    }
+
+    @Test("Under the tool a name and an address map alike wherever they stand")
+    func toolNamesAndAddresses() throws {
+        let out = try Self.anonymised(.v2_5_1, ["PID|1||1^^^H^MR||MKRFAM^MKRGIV||||||MKRSTREET^^MKRCITY^NSW^2000",
+                                                "NK1|1|MKROTHER^MKRX~MKRFAM^MKRGIV|SPO^Spouse^HL70063|MKRSTREET^^MKRCITY^NSW^2000"],
+                                      keyed: false)
+        #expect(try out["PID-5.1"] == out.wireText(at: Path("NK1-2[2].1")) && out["PID-5.2"] == out.wireText(at: Path("NK1-2[2].2")))
+        #expect(out["PID-11.1"] == out["NK1-4.1"])
+        #expect(!out.serialize().contains(Data("MKR".utf8)))
+    }
+
+    @Test("Under the tool every date of a file still moves by one shift")
+    func toolDateShift() throws {
+        let out = try Self.anonymised(.v2_5_1, [Self.fields("PID", [1: "1", 3: "1^^^H^MR", 5: "MKRFAM", 7: "19800115", 29: "20200115"])],
+                                      keyed: false)
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd"
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        func shift(_ path: String, _ original: String) throws -> Double {
+            let moved = try #require(out[path].flatMap { formatter.date(from: String($0.prefix(8))) })
+            return moved.timeIntervalSince(try #require(formatter.date(from: original)))
+        }
+        let birth = try shift("PID-7", "19800115"), death = try shift("PID-29", "20200115")
+        #expect(birth != 0 && birth == death)
+    }
 }

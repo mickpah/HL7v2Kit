@@ -28,7 +28,7 @@ extension Anonymiser {
         /// entity identifier (subcomponent 1) replaced as `entityIdentifier` replaces it, so a parent or
         /// specimen reference still names what the same order number or specimen ID becomes.
         case entityIdentifierPair
-        /// HD: as MSH-3 to MSH-6 are, but only when populated. Under the tool, MSH-4's slot, so a facility
+        /// HD: as MSH-3 to MSH-6 are, but only when populated. Chosen by the value, so a facility
         /// equal to the sending facility is written as it is.
         case facility
         /// XAD.

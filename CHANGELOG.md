@@ -45,6 +45,12 @@ The entries are condensed; the git history carries the detail.
 - **Z-segments are no longer passed whole** (#83): without a grammar from the caller, and always under the tool, a
   Z-segment has every field but the first redacted. The tool's output on the fixtures changes on its eight Z-segment
   lines (`Tests/Fixtures/Baselines/anonymise-tool-v3.18.0.txt`).
+- **The tool chooses each value by the value** (#83): `HL7v2KitAnonymise` picked each synthetic value from the file's
+  salt and the repetition alone, so identifiers of one form at the same repetition became one value and a link (MRG-1
+  to PID-3) held only at the same repetition. Each value is now chosen from the salt, its kind and the value, as under
+  a key, so the same value maps alike at every repetition and different values stay different; the dates of a file
+  still move by one shift. The tool's output changes for every file (its golden output is rewritten); committed
+  fixtures do not, and a second pass replaces values again (the tool was one-shot already).
 
 ## [3.48.0]
 
