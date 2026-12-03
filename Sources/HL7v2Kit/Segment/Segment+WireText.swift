@@ -49,10 +49,14 @@ extension Segment {
               let field = self.field(index) else {
             return wireText(field: index, repetition: repetition, encoding: encoding)
         }
-        let repetitions = field.repetitions.map(Message.omittingTrailingEmptyParts)
-        guard let repetition else { return Serializer.serializeField(Field(repetitions: repetitions), encoding: encoding) }
-        guard repetition >= 1, repetition <= repetitions.count else { return nil }
-        return Serializer.serializeRepetition(repetitions[repetition - 1], encoding: encoding)
+        guard let repetition else {
+            let repetitions = field.repetitions.map(Message.omittingTrailingEmptyParts)
+            return Serializer.serializeField(Field(repetitions: repetitions), encoding: encoding)
+        }
+        // Only the repetition asked for, so reading each of n repetitions stays linear (#81).
+        guard repetition >= 1, repetition <= field.repetitions.count else { return nil }
+        return Serializer.serializeRepetition(Message.omittingTrailingEmptyParts(field.repetitions[repetition - 1]),
+                                              encoding: encoding)
     }
 
     // MSH-2 under `encoding`: as read while it is the encoding's four characters, alone or with a

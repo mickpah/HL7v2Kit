@@ -170,6 +170,22 @@ struct PerformanceTests {
         #expect(elapsed < 0.5, "Source map took \(elapsed)s; budget 0.5 s (R4)")
     }
 
+    @Test("Each of 10,003 repetitions read with .omitted within three times .kept and under 0.5 s (#81)")
+    func omittedRepetitionsLinear() throws {
+        let written = (0..<10_003).map { $0 % 3 == 0 ? "R\($0)^" : "R\($0)" }.joined(separator: "~")
+        let message = try Self.parser.parse("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.5.1\rPID|1||\(written)\r")
+        let pid = try #require(message.segments.last)
+        let encoding = message.encodingCharacters
+        func readAll(_ form: TrailingEmptyParts) {
+            for r in 1...10_003 { _ = pid.wireText(field: 3, repetition: r, encoding: encoding, trailingEmptyParts: form) }
+        }
+        let kept = Self.median { readAll(.kept) }
+        let omitted = Self.median { readAll(.omitted) }
+        print("perf omittedRepetitions kept \(kept) omitted \(omitted)")
+        #expect(omitted < max(3 * kept, 0.01), "omitted \(omitted)s against kept \(kept)s")
+        #expect(omitted < 0.5, "omitted took \(omitted)s; budget 0.5 s")
+    }
+
     /// The median of five timed runs of `block`, after one warm-up run.
     private static func median(_ block: () throws -> Void) rethrows -> TimeInterval {
         try block()

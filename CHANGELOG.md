@@ -8,6 +8,13 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`Segment.wireText(field:repetition:encoding:trailingEmptyParts: .omitted)` with a repetition named** (#81) left
+  out the trailing empty parts of every repetition of the field before giving the one asked for, so reading each of a
+  field's n repetitions took time in n squared: 4.9 s for 10,003 repetitions in a release build. It now reads only
+  that repetition, as fast as `.kept`; the text is unchanged.
+
 ## [3.49.0]
 
 ### Added

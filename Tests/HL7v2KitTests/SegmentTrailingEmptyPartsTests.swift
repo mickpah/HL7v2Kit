@@ -44,4 +44,22 @@ struct SegmentTrailingEmptyPartsTests {
             }
         }
     }
+
+    @Test("Each repetition of a long field reads alone as the whole field reads it (#81)")
+    func eachRepetitionOfALongField() throws {
+        let forms = ["F", "F^", "^F^", "A&B&^C^", "", "\"\"", "^", "X^^&^"]
+        let written = (0..<203).map { forms[$0 % forms.count] }.joined(separator: "~")
+        let message = try Parser().parse("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.5.1\rPID|1||\(written)\r")
+        let pid = try #require(message.segments.last)
+        let encoding = message.encodingCharacters
+        let whole = try #require(pid.wireText(field: 3, encoding: encoding, trailingEmptyParts: .omitted))
+        let parts = whole.split(separator: "~", omittingEmptySubsequences: false).map(String.init)
+        #expect(parts.count == 203)
+        for (index, part) in parts.enumerated() {
+            #expect(pid.wireText(field: 3, repetition: index + 1, encoding: encoding, trailingEmptyParts: .omitted) == part,
+                    "repetition \(index + 1)")
+        }
+        #expect(pid.wireText(field: 3, repetition: 204, encoding: encoding, trailingEmptyParts: .omitted) == nil)
+        #expect(pid.wireText(field: 3, repetition: 0, encoding: encoding, trailingEmptyParts: .omitted) == nil)
+    }
 }
