@@ -44,20 +44,23 @@ import Foundation
 ///   network addresses MSH-24 and MSH-25, as facilities; identifiers held as text (a social security,
 ///   Medicare, Medicaid or military number: PID-19, IN2-2, and the like); the dates of birth and
 ///   death; fields a type rule reaches on some versions only (CTD-7, PRA-6, RXA-10, RXO-14, FT1-2,
-///   CER-12); the address of a delivery, dispensing or administration location, which can be the
-///   patient's home (RXO-8 and RXE-8, deliver-to; RXD-13, dispense-to; RXA-11, administered-at; and
-///   RXG-28, the dispensing pharmacy's), withdrawn versions included, the rest of the location kept; a
-///   query's own parameters (QPD-3 on) and its input parameters and selection criteria (QIP and QSC:
-///   ERQ-3, SPR-4, VTQ-5), whose type the query defines, which become `[REDACTED]` whole; each RDT
-///   column by its RDF column description, as the field it names (`@PID.5`) is replaced, a part of a
-///   covered field (`@PID.5.1`) becoming `[REDACTED]`, else by the type it names; MFE-4 and MFA-5 by
-///   the type MFE-5 and MFA-6 name; staff keys held as codes (STF-1, PRA-1, and a coded MFE-4 or MFA-5
-///   in a staff or practitioner file), their identifier replaced as STF-2's is and their text emptied; birth places, the patient's county and place of worship, an employer (XON), a military
+///   CER-12); birth places, the patient's county and place of worship, an employer (XON), a military
 ///   unit and station and IN1's pre-admission certification, which become `[REDACTED]` whole; PID's
-///   last update facility; free-text OBX-5, an OBX-5 whose OBX-2 reads as no type or names one the version does not
-///   define (Table 0440, else 0125) and no rule covers, and NTE-3; and every field of GSP, GSR and GSC (gender and
-///   sex) but the set ID, the action code, GSR-8 (the acquisition date) and GSC's context and
-///   evidence, a coded value there becoming `[REDACTED]` whole, its coding system included.
+///   last update facility; free-text OBX-5, an OBX-5 whose OBX-2 reads as no type or names one the
+///   version does not define (Table 0440, else 0125) and no rule covers, and NTE-3; and every field
+///   of GSP, GSR and GSC (gender and sex) but the set ID, the action code, GSR-8 (the acquisition
+///   date) and GSC's context and evidence, a coded value there becoming `[REDACTED]` whole, its coding
+///   system included.
+/// - The address of a delivery, dispensing or administration location, which can be the patient's
+///   home: RXO-8 and RXE-8 (deliver-to), RXD-13 (dispense-to), RXA-11 (administered-at) and RXG-28 (the
+///   dispensing pharmacy's), withdrawn versions included, the rest of the location kept.
+/// - Values whose type the message states, not the grammar: a query's own parameters (QPD-3 on) and
+///   its input parameters and selection criteria (QIP and QSC: ERQ-3, SPR-4, VTQ-5), whose type the
+///   query defines, become `[REDACTED]` whole; each RDT column follows its RDF column description,
+///   replaced as the field it names (`@PID.5`) is, `[REDACTED]` for a part of a covered field
+///   (`@PID.5.1`), else by the type it names; MFE-4 and MFA-5 follow the type MFE-5 and MFA-6 name; and
+///   staff keys held as codes (STF-1, PRA-1, and a coded MFE-4 or MFA-5 in a staff or practitioner
+///   file) have their identifier replaced, as STF-2's is, and their text emptied.
 ///
 /// A segment the message's version does not define is read by the nearest modelled version that defines it, the
 /// latest earlier one first: QRD and QRF, withdrawn on v2.7.1 on, as v2.6 types them (QRD-8 names the patient), and a
