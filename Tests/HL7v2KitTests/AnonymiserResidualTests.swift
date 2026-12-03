@@ -155,4 +155,29 @@ struct AnonymiserResidualTests {
         #expect(out["STF-1.1"] != "4455667" && out["STF-1.3"] == "L", "\(version.rawValue)")
         #expect(out["STF-1.1"] == out["STF-2.1"] && out["PRA-1.1"] == out["STF-2.1"], "\(version.rawValue) linkage")
     }
+
+    // MARK: - Segments the message's version does not define (P14-4, ruling D6)
+
+    @Test("A segment the version withdrew is read by the nearest version that defines it: QRD-8 replaced as an XCN",
+          arguments: [Version.v2_7_1, .v2_9_1], [true, false])
+    func withdrawnSegment(version: Version, keyed: Bool) throws {
+        let out = try Self.anonymised(version, ["QRD|20260101|R|I|Q1|||10^RD|MKRID^MKRFAM^MKRGIV|DEM"], keyed: keyed)
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "\(version.rawValue) keyed \(keyed)")
+        #expect(out["QRD-4"] == "Q1" && out["QRD-9.1"] == "DEM", "\(version.rawValue) keyed \(keyed)")
+    }
+
+    @Test("A later segment in an earlier version's message is read by the earliest version that defines it", arguments: [true, false])
+    func laterSegment(keyed: Bool) throws {
+        // ABS (abstract) is not on v2.3; ABS-1, the discharge care provider, is an XCN where it is defined.
+        let out = try Self.anonymised(.v2_3, ["ABS|MKRID^MKRFAM^MKRGIV|TRANSFER^Transfer^L"], keyed: keyed)
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "keyed \(keyed)")
+        #expect(out["ABS-2.1"] == "TRANSFER", "keyed \(keyed)")
+    }
+
+    @Test("A segment no version defines (other than Z) has every field but the first redacted", arguments: [true, false])
+    func undefinedSegment(keyed: Bool) throws {
+        let out = try Self.anonymised(.v2_5_1, ["XYQ|1|MKRSECRET|MKRMORE~MKRAGAIN"], keyed: keyed)
+        #expect(out["XYQ-1"] == "1", "keyed \(keyed)")
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "keyed \(keyed)")
+    }
 }

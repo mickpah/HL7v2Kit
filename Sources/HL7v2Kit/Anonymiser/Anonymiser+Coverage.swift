@@ -200,6 +200,20 @@ extension Anonymiser {
 
     /// The rules of segment `segmentID` whose grammar under the message's version is `grammar`: the rows of
     /// `coverage`, then the type rule of every other field the version types as identifying, less `kept`.
+    /// The grammar segment `id` is read by and the version it is from: the message's own, or, for a segment that version
+    /// does not define (QRD and QRF, withdrawn on v2.7.1 on; a later segment in an earlier version's message), the nearest
+    /// modelled version that defines it, the latest earlier one first. Nil when no version defines it (#83; owner, 3 Dec).
+    static func segmentGrammar(_ id: String, version: Version, own: [String: SegmentGrammar])
+        -> (grammar: SegmentGrammar, version: Version)? {
+        if let grammar = own[id] { return (grammar, version) }
+        let modelled = Version.allCases.filter { $0.grammarVersion == $0 }
+        guard let at = modelled.firstIndex(of: version.grammarVersion) else { return nil }
+        for candidate in modelled[..<at].reversed() + modelled[(at + 1)...] {
+            if let grammar = SegmentGrammarTable.table(for: candidate)[id] { return (grammar, candidate) }
+        }
+        return nil
+    }
+
     /// The rule an RDT column takes from its column description (RCD, 2.A.59): the rule of the field RCD.1 names
     /// (`@PID.5`), or `[REDACTED]` for a part of one (`@PID.5.1`); else the rule of the type RCD.2 names; nil to keep
     /// it (#83).

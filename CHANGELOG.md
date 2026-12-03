@@ -32,6 +32,11 @@ The entries are condensed; the git history carries the detail.
   names; MFE-4 and MFA-5 take the rule of the type MFE-5 and MFA-6 name; and staff keys held as codes (STF-1, PRA-1, and
   a coded MFE-4 or MFA-5 in a staff or practitioner file) have their identifier replaced, mapping as STF-2's does, and
   their text emptied.
+- **A segment the message's version does not define is read by the nearest version that defines it** (#83): QRD and
+  QRF on v2.7.1 on, where they are withdrawn, as v2.6 types them, so QRD-8 (the Who Subject Filter, an XCN naming the
+  patient; 16 of the printed examples carry QRD or QRF there) is replaced; a later segment in an earlier version's
+  message as the version that adds it. A segment no version defines, but a Z-segment, has every field but the first
+  redacted.
 
 ## [3.48.0]
 

@@ -59,6 +59,11 @@ import Foundation
 ///   sex) but the set ID, the action code, GSR-8 (the acquisition date) and GSC's context and
 ///   evidence, a coded value there becoming `[REDACTED]` whole, its coding system included.
 ///
+/// A segment the message's version does not define is read by the nearest modelled version that defines it, the
+/// latest earlier one first: QRD and QRF, withdrawn on v2.7.1 on, as v2.6 types them (QRD-8 names the patient), and a
+/// later segment in an earlier version's message as the version that adds it. One no version defines, but a
+/// Z-segment, has every field but the first become `[REDACTED]`.
+///
 /// PRT, ROL and DEV, the participations, roles and devices (on v2.9 and v2.9.1, where ORC-12 and
 /// OBR-16 are withdrawn, the ordering provider travels only in PRT), have every field replaced but
 /// the action code, the coded fields and the dates: the person as a provider, the address and
@@ -90,7 +95,7 @@ import Foundation
 ///   beside the same instant in clear would give that shift away, and with it every date of birth.
 /// - Codes (CE, CWE, CNE) but in GSP, GSR and GSC, a device type (PRT-22, DEV-3) included, whose UDI
 ///   can hold a lot number.
-/// - Segments the message's version does not define, Z-segments included.
+/// - Z-segments.
 /// - A location's or facility's own identifier, an EI nested in it: PL.10, and PIP.5 in PRA-7 (a CM on
 ///   v2.3.1 to v2.4), kept with the location and facility it names.
 /// - A master file's key whose type does not identify (a location's, or a code outside a staff or
@@ -163,7 +168,16 @@ public struct Anonymiser: Sendable {
             let id = segment.segmentID
             if id == "RDF" { columns = segment.field(2)?.repetitions ?? [] }
             if id == "MFI" { staffFile = ["STF", "PRA"].contains(segment.field(1)?.repetitions.first.flatMap { Self.value($0, 0) } ?? "") }
-            let rules = Self.rules(for: id, grammar: grammar[id])
+            // The segment's own grammar, or for one its version does not define the nearest version's (#83).
+            let read = Self.segmentGrammar(id, version: message.version, own: grammar)
+            if read == nil, !id.hasPrefix("Z"), !Parser.isSeparatorSegment(id) {
+                // No version defines it: every field but the first redacted (#83; owner, 3 Dec).
+                var fields = segment.fields
+                for index in fields.indices where index >= 2 { apply(.redact, to: &fields, at: index, ts: false) }
+                return SegmentRegistry.hydrate(UnknownSegment(segmentID: id, fields: fields))
+            }
+            let segmentVersion = read?.version ?? message.version
+            let rules = Self.rules(for: id, grammar: read?.grammar)
             guard id == "MSH" || id == "NTE" || ["QPD", "RDT", "MFE", "MFA"].contains(id) || !rules.isEmpty else { return segment }
             var fields = segment.fields
             switch id {
@@ -195,14 +209,14 @@ public struct Anonymiser: Sendable {
             default: break
             }
             for (index, rule) in rules {
-                let type = grammar[id]?.field(index)?.dataType
+                let type = read?.grammar.field(index)?.dataType
                 // A field the version types EIP (ORC-4 on v2.8.2) holds two EIs; one it types NDL, or a CM whose
                 // component 1 is a CN (OBR-32 to OBR-35 on v2.3 and v2.4), holds the provider in component 1.
                 let inComponent = type == "NDL" || type == "CM" && DataTypeGrammarTable.grammar(
-                    segment: id, field: index, version: message.version)?.components.first?.dataType == "CN"
+                    segment: id, field: index, version: segmentVersion)?.components.first?.dataType == "CN"
                 // v2.3 prints RXE-8 with its address spelt out (16 components), as RXD-13 is, not as one AD.
                 let spelt = rule == .addressInComponent && (DataTypeGrammarTable.grammar(
-                    segment: id, field: index, version: message.version)?.components.count ?? 0) > 9
+                    segment: id, field: index, version: segmentVersion)?.components.count ?? 0) > 9
                 apply(rule == .entityIdentifier && type == "EIP" ? .entityIdentifierPair : spelt ? .addressInComponents : rule,
                       to: &fields, at: index, ts: type == "TS", inComponent: inComponent)
             }
