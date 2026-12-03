@@ -73,15 +73,14 @@ extension Anonymiser {
     }
 
     /// MFE-4 or MFA-5, a master file's key, repetition by repetition: the rule of the identifying type MFE-5 or MFA-6
-    /// names, or in a staff or practitioner file (MFI-1 `STF` or `PRA`) a coded key's when the type is coded or unnamed;
+    /// names, or in a staff or practitioner file (MFI-1 `STF` or `PRA`, any case) a coded key's whatever the type;
     /// kept otherwise (#83; owner, 3 Dec).
     func replaceMasterFileKey(_ fields: inout [Field], at index: Int, in segment: Segment, version: Version, staffFile: Bool) {
         guard fields.indices.contains(index) else { return }
         fields[index] = Field(repetitions: fields[index].repetitions.enumerated().map { r, repetition in
             let type = DataTypeGrammarTable.effectiveDataType(in: segment, field: index, repetition: r + 1, version: version)
-            let coded = type.map { ["CE", "CWE", "CNE"].contains($0) } ?? true
             guard repetition.components.contains(where: { $0.subcomponents.contains { !$0.value.isEmpty } }),
-                  let rule = type.flatMap({ Self.typeRules[$0] }) ?? (staffFile && coded ? .codedKey : nil)
+                  let rule = type.flatMap({ Self.typeRules[$0] }) ?? (staffFile ? .codedKey : nil)
             else { return repetition }
             return replaced(repetition, under: rule, repetition: r, ts: type == "TS")
         })
@@ -193,9 +192,11 @@ extension Anonymiser {
                 return Component(subcomponents: [Subcomponent(replacement)] + component.subcomponents.dropFirst())
             })
         case .addressInComponent:
+            // Written spelt out (components past 9), it is read so, as LA2 is (the review, #83).
+            if repetition.components.count > 9 { return replaced(repetition, under: .addressInComponents, repetition: i, ts: ts) }
             guard repetition.components.count > 8 else { return repetition }
             let parts = repetition.components[8].subcomponents.map(\.value)
-            guard !keyed || parts.contains(where: { !$0.isEmpty }) else { return repetition }
+            guard parts.contains(where: { !$0.isEmpty }) else { return repetition }
             // Chosen from the parts as an XAD's text, so the same address maps alike in PID-11.
             let pick = source.pick("address", parts.joined(separator: "^"))
             let a = syntheticAddress(salt: pick.salt, slot: pick.slot)
@@ -209,10 +210,10 @@ extension Anonymiser {
         case .codedKey:
             let id = repetition.components.first.map(Self.text) ?? ""
             return setting(repetition, [0: syntheticIdentifier(matching: id, salt: source.pick("identifier", id).salt),
-                                        1: "", 3: "", 4: "", 8: ""])
+                                        1: "", 3: "", 4: "", 8: "", 9: "", 10: ""])
         case .addressInComponents:
             let parts = repetition.components.dropFirst(8).map(Self.text)
-            guard !parts.isEmpty else { return repetition }
+            guard parts.contains(where: { !$0.isEmpty }) else { return repetition }
             let pick = source.pick("address", parts.joined(separator: "^"))
             let a = syntheticAddress(salt: pick.salt, slot: pick.slot)
             return setting(repetition, [8: a.street, 9: "", 10: a.city, 11: a.state, 12: a.postcode, 15: ""]

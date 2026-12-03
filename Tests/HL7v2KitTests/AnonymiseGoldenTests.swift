@@ -13,7 +13,7 @@ struct AnonymiseGoldenTests {
     /// The tool's output for `data`, read as the tool reads a file, one segment per line.
     static func output(_ data: Data) throws -> [String] {
         let message = try Parser().parse(data)
-        return String(decoding: scrub(message, salt: deriveSalt(from: message)).serialize(), as: UTF8.self)
+        return String(decoding: scrub(message, salt: deriveSalt(from: data)).serialize(), as: UTF8.self)
             .split(separator: "\r", omittingEmptySubsequences: false).map(String.init)
     }
 

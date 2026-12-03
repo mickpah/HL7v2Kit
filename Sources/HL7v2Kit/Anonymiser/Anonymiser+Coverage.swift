@@ -38,8 +38,9 @@ extension Anonymiser {
         /// building kept (#83).
         case addressInComponent
         /// A staff or practitioner key held as a code (STF-1, PRA-1, and a coded MFE-4 or MFA-5 in a staff or
-        /// practitioner file): its identifier replaced as an identifier's is, so it maps as the same ID in STF-2 does;
-        /// its text, alternate identifier and text, and original text emptied; its coding system kept (#83).
+        /// practitioner file): its identifier replaced as an identifier's is, so it maps as the same ID in STF-2 does
+        /// unless the caller's `replacingIdentifier` replaces STF-2; its text, alternate and second alternate identifier
+        /// and text, and original text emptied; its coding system kept (#83).
         case codedKey
         /// A location's address spelt out in components 9 to 16 (LA2, the CM RXA-11, RXD-13 and v2.3's RXE-8 take):
         /// street, other designation, city, state and postcode replaced, country and address type kept (#83).
@@ -153,6 +154,8 @@ extension Anonymiser {
         "RXG": [(28, .address)],
         // #83 (owner, 3 Dec): the staff key, held as a code, which can carry the staff member's name as its text.
         "STF": [(1, .codedKey)],
+        // #83 (owner, 3 Dec, after the review): the older query's free-text filters, which can name the patient.
+        "QRF": [(1, .redact), (5, .redact)],
     ]
 
     /// The rule each identifying data type takes wherever the message's version types a field with it, in
@@ -198,8 +201,6 @@ extension Anonymiser {
         "SAC": [10: "a carrier", 13: "a tray"],
     ]
 
-    /// The rules of segment `segmentID` whose grammar under the message's version is `grammar`: the rows of
-    /// `coverage`, then the type rule of every other field the version types as identifying, less `kept`.
     /// The grammar segment `id` is read by and the version it is from: the message's own, or, for a segment that version
     /// does not define (QRD and QRF, withdrawn on v2.7.1 on; a later segment in an earlier version's message), the nearest
     /// modelled version that defines it, the latest earlier one first. Nil when no version defines it (#83; owner, 3 Dec).
@@ -215,16 +216,23 @@ extension Anonymiser {
     }
 
     /// The rule an RDT column takes from its column description (RCD, 2.A.59): the rule of the field RCD.1 names
-    /// (`@PID.5`), or `[REDACTED]` for a part of one (`@PID.5.1`); else the rule of the type RCD.2 names; nil to keep
-    /// it (#83).
-    static func columnRule(_ rcd: Repetition, grammar: [String: SegmentGrammar]) -> Rule? {
-        if let name = value(rcd, 0), name.hasPrefix("@") {
-            let parts = name.dropFirst().split(separator: ".").map(String.init)
-            if parts.count >= 2, let field = Int(parts[1]), let rule = namedRule(parts[0], field, grammar: grammar[parts[0]]) {
-                return parts.count > 2 ? .redact : rule
-            }
+    /// (`@PID.5`, read in any case, with or without `@`, and `PID-5` too), or `[REDACTED]` for a part of one
+    /// (`@PID.5.1`); else the rule of the type RCD.2 names; `[REDACTED]` for a column typed as text (ST, TX, FT) or CM,
+    /// untyped, or typed as `valueTypes` does not define, as free-text OBX-5 is; nil to keep it (#83; owner, 3 Dec).
+    static func columnRule(_ rcd: Repetition, grammar: [String: SegmentGrammar], valueTypes: HL7Table?) -> Rule? {
+        let name = (value(rcd, 0) ?? "").trimmingCharacters(in: .whitespaces).uppercased()
+        let parts = (name.hasPrefix("@") ? name.dropFirst() : Substring(name))
+            .split(whereSeparator: { $0 == "." || $0 == "-" }).map(String.init)
+        if parts.count >= 2, parts[0].count == 3, let field = Int(parts[1]),
+           let rule = namedRule(parts[0], field, grammar: grammar[parts[0]]) {
+            return parts.count > 2 ? .redact : rule
         }
-        return value(rcd, 1).flatMap { typeRules[$0.trimmingCharacters(in: .whitespaces).uppercased()] }
+        let type = (value(rcd, 1) ?? "").trimmingCharacters(in: .whitespaces).uppercased()
+        if let rule = typeRules[type] { return rule }
+        guard !type.isEmpty, !["ST", "TX", "FT", "CM"].contains(type), valueTypes?.codes.contains(type) != false else {
+            return .redact
+        }
+        return nil
     }
 
     /// The rule field `field` of segment `segmentID` takes, MSH-3 to MSH-6, NTE-3 and OBX-5 included; nil when kept.
@@ -236,6 +244,8 @@ extension Anonymiser {
         }
     }
 
+    /// The rules of segment `segmentID` whose grammar under the message's version is `grammar`: the rows of
+    /// `coverage`, then the type rule of every other field the version types as identifying, less `kept`.
     static func rules(for segmentID: String, grammar: SegmentGrammar?) -> [(field: Int, rule: Rule)] {
         let rows = coverage[segmentID] ?? []
         let listed = Set(rows.map(\.field))

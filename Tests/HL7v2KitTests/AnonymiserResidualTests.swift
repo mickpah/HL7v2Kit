@@ -4,6 +4,7 @@
 import Foundation
 import Testing
 @testable import HL7v2Kit
+@testable import HL7v2KitAnonymise
 
 @Suite("Anonymiser: the residuals (#83)")
 struct AnonymiserResidualTests {
@@ -249,5 +250,105 @@ struct AnonymiserResidualTests {
         }
         let birth = try shift("PID-7", "19800115"), death = try shift("PID-29", "20200115")
         #expect(birth != 0 && birth == death)
+    }
+
+    // MARK: - Review fixes (P14-8)
+
+    @Test("The tool's salt is a hash of the whole input, not of MSH-10 the output keeps")
+    func toolSaltFromInput() throws {
+        let a = Data("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|CTRL1|P|2.5.1\rEVN|A01|20260101\rPID|1||4000042^^^H^MR\r".utf8)
+        let b = Data("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|CTRL1|P|2.5.1\rEVN|A01|20260102\rPID|1||4000042^^^H^MR\r".utf8)
+        #expect(deriveSalt(from: a) != deriveSalt(from: b))
+        #expect(deriveSalt(from: a) == deriveSalt(from: a) && deriveSalt(from: a) >= 0)
+        let out = { (data: Data) throws -> String? in scrub(try Parser().parse(data), salt: deriveSalt(from: data))["PID-3.1"] }
+        #expect(try out(a) != out(b))
+    }
+
+    @Test("A staff key's second alternate identifier and text are emptied (CWE.10, CWE.11)", arguments: [Version.v2_7_1, .v2_9])
+    func staffKeySecondAlternate(version: Version) throws {
+        let out = try Self.anonymised(version, ["STF|SID1^MKRNAME^L^^^^^^^MKRALT2^MKRNAME2"], keyed: true)
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "\(version.rawValue)")
+        #expect(out["STF-1.3"] == "L", "\(version.rawValue)")
+    }
+
+    @Test("Field 1 is kept only when it reads as a set ID; fields past a grammar's last are redacted", arguments: [true, false])
+    func fieldOneAndOverflow(keyed: Bool) throws {
+        let out = try Self.anonymised(.v2_5_1, ["ZPN|MKRFAM^MKRGIV|X", "XYQ|MKRFAM|X", "ZPD|1|MKRX"], keyed: keyed)
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "keyed \(keyed)")
+        #expect(out["ZPD-1"] == "1", "keyed \(keyed)")
+        let message = try Parser().parse("MSH|^~\\&|SND|FAC|RCV|FAC|20261203120000||ADT^A01|P14|P|2.4\r"
+                                         + Self.zpdWire + "|MKREXTRA|MKRMORE\r")
+        let typed = Anonymiser(key: 7, zSegmentGrammars: [Self.zpd]).anonymise(message)
+        #expect(!typed.serialize().contains(Data("MKR".utf8)))
+        #expect(typed["ZPD-3"] == "ACTIVE")
+    }
+
+    @Test("An RDT column is read in any spelling of RCD.1; a text, untyped or unknown column is redacted",
+          arguments: [Version.v2_5_1, .v2_9], [true, false])
+    func tabularColumnsFailClosed(version: Version, keyed: Bool) throws {
+        let rdf = "RDF|6|@pid.19^ST^20~PID-5^ST^30~PATIENT_NAME^ST^30~^NM^5~^^10~^XYZ^10"
+        let out = try Self.anonymised(version, [rdf, "RDT|MKRSSN|MKRFAM^MKRGIV|MKRNAME|42|MKRUNTYPED|MKRUNKNOWN"], keyed: keyed)
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "\(version.rawValue) keyed \(keyed)")
+        #expect(out["RDT-4"] == "42", "\(version.rawValue) a typed non-identifying column kept")
+    }
+
+    @Test("OBX-5 under OBX-2 CM, which has no structure, is redacted", arguments: [Version.v2_3, .v2_5_1, .v2_9])
+    func observationValueCM(version: Version) throws {
+        let out = try Self.anonymised(version, ["OBX|1|CM|C^Code^L||MKRFAM^MKRGIV"], keyed: true)
+        #expect(out["OBX-5"] == "[REDACTED]", "\(version.rawValue)")
+    }
+
+    @Test("A deliver-to address written spelt out where one AD is expected is replaced whole", arguments: [true, false])
+    func deliveryAddressOtherLayout(keyed: Bool) throws {
+        let out = try Self.anonymised(.v2_5_1, [Self.fields("RXE", [1: "1", 8: "^^^^^^^^MKRSTREET^^MKRCITY^NSW^2999"])], keyed: keyed)
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "keyed \(keyed)")
+    }
+
+    @Test("A staff file is named in any case, and its key is replaced whatever type MFE-5 names", arguments: [true, false])
+    func staffFileAnyCase(keyed: Bool) throws {
+        let out = try Self.anonymised(.v2_5_1, ["MFI|stf^Staff^HL70175||UPD", "MFE|MAD|1||MKRKEY|ST"], keyed: keyed)
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "keyed \(keyed)")
+    }
+
+    @Test("An empty address in a location is left empty, under the tool too", arguments: [true, false])
+    func emptyLocationAddress(keyed: Bool) throws {
+        let out = try Self.anonymised(.v2_5_1, [Self.fields("RXE", [1: "1", 8: "WARD1^^^^^^^^"]),
+                                                Self.fields("RXA", [1: "1", 11: "CLINIC^^^^^^^^^^^^^^^"])], keyed: keyed)
+        #expect(out.wireText(at: try Path("RXE-8"))?.hasPrefix("WARD1") == true, "keyed \(keyed)")
+        #expect((out.wireText(at: try Path("RXE-8")) ?? "").filter { $0 != "^" } == "WARD1", "keyed \(keyed)")
+        #expect((out.wireText(at: try Path("RXA-11")) ?? "").filter { $0 != "^" } == "CLINIC", "keyed \(keyed)")
+    }
+
+    @Test("QRF-1 and QRF-5, the free-text query filters, are redacted", arguments: [Version.v2_3, .v2_5_1, .v2_9], [true, false])
+    func queryFilters(version: Version, keyed: Bool) throws {
+        let out = try Self.anonymised(version, ["QRF|MKRWHERE|20260101|20260102||MKROTHER"], keyed: keyed)
+        #expect(!out.serialize().contains(Data("MKR".utf8)), "\(version.rawValue) keyed \(keyed)")
+        #expect(out["QRF-2"] == "20260101", "\(version.rawValue)")
+    }
+
+    @Test("Field 1 is a set ID only as up to four ASCII digits: an all-digit identifier, date or phone there is redacted",
+          arguments: [true, false])
+    func setIDShape(keyed: Bool) throws {
+        let out = try Self.anonymised(.v2_5_1, ["ZPN|8003608166690503|X", "ZDB|19800101|X", "QQQ|0412345678|X",
+                                                "ZNU|\u{00BD}\u{216B}|X", "ZPD|12|Y"], keyed: keyed)
+        for (path, original) in [("ZPN-1", "8003608166690503"), ("ZDB-1", "19800101"), ("QQQ-1", "0412345678"),
+                                 ("ZNU-1", "\u{00BD}\u{216B}")] {
+            #expect(out[path] == "[REDACTED]", "\(path) \(original) keyed \(keyed)")
+        }
+        #expect(out["ZPD-1"] == "12", "keyed \(keyed)")
+    }
+
+    @Test("A field the caller's Z grammar does not list is redacted, in a gap or an empty grammar")
+    func zGrammarGaps() throws {
+        let sparse = ZSegmentGrammar(SegmentGrammar(segmentID: "ZPS", version: "2.5.1", fields: [
+            FieldGrammar(index: 1, name: "Set ID", dataType: "SI", optionality: .optional, repeatability: .single),
+            FieldGrammar(index: 4, name: "Status", dataType: "ST", optionality: .optional, repeatability: .single),
+        ]))
+        let empty = ZSegmentGrammar(SegmentGrammar(segmentID: "ZPE", version: "2.5.1", fields: []))
+        let message = try Parser().parse("MSH|^~\\&|SND|FAC|RCV|FAC|20261203120000||ADT^A01|P14|P|2.4\r"
+                                         + "ZPS|1|MKRA|MKRB|ACTIVE\rZPE|MKRC|MKRD\r")
+        let out = Anonymiser(key: 7, zSegmentGrammars: [sparse, empty]).anonymise(message)
+        #expect(!out.serialize().contains(Data("MKR".utf8)))
+        #expect(out["ZPS-1"] == "1" && out["ZPS-4"] == "ACTIVE")
     }
 }

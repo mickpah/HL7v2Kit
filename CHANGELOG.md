@@ -23,34 +23,39 @@ The entries are condensed; the git history carries the detail.
 
 - **The anonymiser fails closed on OBX-5 under an OBX-2 the version does not define** (#83): a code its Table 0440
   (else 0125) does not list, and no rule covers (`XYZ`), has OBX-5 redacted as free text is, under a key and under the
-  tool; 3.46.0 did so only for an OBX-2 that reads as no type. None of the printed examples' OBX segments names such a
-  type.
+  tool; 3.46.0 did so only for an OBX-2 that reads as no type. So is OBX-2 `CM`, which Table 0440 lists but which has no
+  structure. None of the printed examples' OBX segments names such a type.
 - **Delivery, dispensing and administration addresses are replaced** (#83), as they can be the patient's home: RXO-8
   and RXE-8 (deliver-to, the address an AD in component 9) and RXD-13 and RXA-11 (dispense-to and administered-at, the
   address in components 9 to 16, as v2.3 prints RXE-8 too), on every version, withdrawn ones included; and RXG-28, the
-  dispensing pharmacy's address, on v2.9 and v2.9.1 where it is withdrawn, as on v2.6 to v2.8.2. The rest of the location
-  is kept, and under a key the address maps as the same address in PID-11 does. A location's and a facility's own
+  dispensing pharmacy's address, on v2.9 and v2.9.1 where it is withdrawn, as on v2.6 to v2.8.2; an address written
+  spelt out where one AD is expected is replaced whole, and an empty one stays empty. The rest of the location is
+  kept, and under a key the address maps as the same address in PID-11 does. A location's and a facility's own
   identifier (PL.10, PIP.5) stay, with the location and facility they name.
 - **Values whose type the grammar does not state** (#83): QPD-3 on (the query's own parameters) and QIP and QSC values
   (ERQ-3, SPR-4, VTQ-5, v2.3 to v2.5.1) are redacted whole; each RDT column takes the rule of the field its RDF column
-  description names (`@PID.5`), a part of a covered field (`@PID.5.1`) becoming `[REDACTED]`, else the rule of the type it
-  names; MFE-4 and MFA-5 take the rule of the type MFE-5 and MFA-6 name; and staff keys held as codes (STF-1, PRA-1, and
-  a coded MFE-4 or MFA-5 in a staff or practitioner file) have their identifier replaced, mapping as STF-2's does, and
-  their text emptied.
+  description names (`@PID.5`), a part of a covered field (`@PID.5.1`) becoming `[REDACTED]`, else the rule of the type
+  it names, a column of a text type (ST, TX, FT), CM, no type or a type the version does not define being redacted, and
+  RCD.1 is read in any case and as `PID-5` too; MFE-4 and MFA-5 take the rule of the type MFE-5 and MFA-6 name; staff
+  keys held as codes (STF-1, PRA-1, and MFE-4 or MFA-5 in a staff or practitioner file, MFI-1 in any case, whatever type
+  MFE-5 names) have their identifier replaced, mapping as STF-2's does, and their texts and alternates (CWE.2, 4, 5, 9,
+  10, 11) emptied; and QRF-1 and QRF-5, the older query's free-text filters, are redacted.
 - **A segment the message's version does not define is read by the nearest version that defines it** (#83): QRD and
   QRF on v2.7.1 on, where they are withdrawn, as v2.6 types them, so QRD-8 (the Who Subject Filter, an XCN naming the
   patient; 16 of the printed examples carry QRD or QRF there) is replaced; a later segment in an earlier version's
-  message as the version that adds it. A segment no version defines, but a Z-segment, has every field but the first
-  redacted.
+  message as the version that adds it. A segment no version defines, but a Z-segment, has every field redacted but a
+  set ID in the first (up to four ASCII digits, or empty).
 - **Z-segments are no longer passed whole** (#83): without a grammar from the caller, and always under the tool, a
-  Z-segment has every field but the first redacted. The tool's output on the fixtures changes on its eight Z-segment
-  lines (`Tests/Fixtures/Baselines/anonymise-tool-v3.18.0.txt`).
+  Z-segment has every field redacted but a set ID in the first; with one, a field the grammar does not list is
+  redacted.
 - **The tool chooses each value by the value** (#83): `HL7v2KitAnonymise` picked each synthetic value from the file's
   salt and the repetition alone, so identifiers of one form at the same repetition became one value and a link (MRG-1
   to PID-3) held only at the same repetition. Each value is now chosen from the salt, its kind and the value, as under
   a key, so the same value maps alike at every repetition and different values stay different; the dates of a file
-  still move by one shift. The tool's output changes for every file (its golden output is rewritten); committed
-  fixtures do not, and a second pass replaces values again (the tool was one-shot already).
+  still move by one shift. **The salt is a hash of the whole input file and is no longer printed:** it was MSH-10's
+  hash, which the output keeps, so anyone could recompute the date shift (and so every exact date of birth) and,
+  with values chosen by value, test candidate originals. The tool's output changes for every file (its golden output
+  is rewritten); committed fixtures do not, and a second pass replaces values again (the tool was one-shot already).
 
 ## [3.48.0]
 

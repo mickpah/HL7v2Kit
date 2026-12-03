@@ -64,7 +64,7 @@ struct AnonymiseTests {
 
     static func scrubbed(_ wire: String) throws -> Message {
         let message = try Parser().parse(wire)
-        return scrub(message, salt: deriveSalt(from: message))
+        return scrub(message, salt: deriveSalt(from: Data(wire.utf8)))
     }
 
     @Test("Every covered field loses its original value", arguments: AnonymiseTests.covered)
@@ -214,7 +214,7 @@ struct AnonymiseTests {
         let good = run([tool, goodURL.path, outURL.path])
         #expect(good.status == 0)
         #expect(good.lines.count == 1)
-        #expect(good.lines.first?.hasPrefix("anonymised good.hl7 \u{2192} good-out.hl7 (salt=") == true)
+        #expect(good.lines.first == "anonymised good.hl7 \u{2192} good-out.hl7\n")   // the salt is not printed (#83)
         #expect(FileManager.default.fileExists(atPath: outURL.path))
     }
 }

@@ -7,7 +7,7 @@ import Foundation
 
 /// Where a synthetic value's salt and slot come from.
 enum SyntheticSource: Sendable {
-    /// The command-line tool's rule: one salt per file (from MSH-10). Every date of the file moves by
+    /// The command-line tool's rule: one salt per file, hashed from the whole input. Every date of the file moves by
     /// one shift, the salt's; every other value is chosen from the salt, its kind and the value, as
     /// under a key, so it maps alike wherever it stands and two values do not share one by design (#83).
     case legacy(salt: Int)
