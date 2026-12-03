@@ -69,6 +69,9 @@ struct ISO2022Reading: Sendable {
     var faults: [ISO2022Fault] = []
     /// Each designation of a set other than ASCII, where it starts.
     var switches: [Switch] = []
+    /// With `recordsStates`, one entry per Unicode scalar: whether both graphic sets are at their defaults where the
+    /// scalar's bytes begin, any switch counted on it included (#80: where `SourceMap.bytes(for:)` may cut).
+    var defaultBefore: [Bool] = []
 
     struct Switch: Sendable, Equatable {
         let byteOffset: Int
@@ -87,7 +90,8 @@ enum ISO2022 {
     /// `hl7Escape`, HL7's `\Cxxyy\` and `\Mxxyyzz\` (that byte as the escape character) switch too, read at a
     /// character boundary, and any other HL7 escape in the basic set is read whole, so `\E\M2442\E\` is text.
     static func read(_ data: Data, defaultSet: CharacterEncoding, delimiters: Set<UInt8>,
-                     declared: Set<ISO2022Set>? = nil, hl7Escape: UInt8? = nil) -> ISO2022Reading {
+                     declared: Set<ISO2022Set>? = nil, hl7Escape: UInt8? = nil,
+                     recordsStates: Bool = false) -> ISO2022Reading {
         let bytes = [UInt8](data)
         let breaks = delimiters.union([0x0D, 0x0A])
         let defaultG1 = upperHalf(of: defaultSet)
@@ -95,12 +99,15 @@ enum ISO2022 {
         var g0 = ISO2022Set.ascii
         var g1 = defaultG1
         var pending = 0  // escape bytes waiting for the next scalar
+        var startsDefault = true  // whether the sets are at their defaults where the next scalar's bytes begin
         var i = 0
 
         func emit(_ scalar: Unicode.Scalar, width: Int) {
             reading.text.unicodeScalars.append(scalar)
             reading.scalarWidths.append(width + pending)
             pending = 0
+            if recordsStates { reading.defaultBefore.append(startsDefault) }
+            startsDefault = g0 == .ascii && g1 == defaultG1
         }
         func fault(_ kind: ISO2022Fault.Kind, at offset: Int) {
             reading.faults.append(ISO2022Fault(kind: kind, byteOffset: offset))
@@ -111,6 +118,7 @@ enum ISO2022 {
                 // Escapes waiting since the last character (a G1 return before a G0 one) go with this return.
                 reading.scalarWidths[reading.scalarWidths.count - 1] += length + pending
                 pending = 0
+                startsDefault = true
             } else {
                 pending += length
             }

@@ -11,4 +11,11 @@ extension SignatureCompatibilityTests {
         let write: (Message) -> (SourceMap) -> Data = Message.serialize(keepingBytesOf:)
         _ = write
     }
+
+    @Test("#80: SourceMap.bytes(for:) and SourceMap.WriteError keep their signatures")
+    func sourceMapBytesForSignature() {
+        let write: (SourceMap) -> (String) throws(SourceMap.WriteError) -> Data = SourceMap.bytes(for:)
+        let errors: [SourceMap.WriteError] = [.characterNotWritable(utf16Offset: 0), .unsupportedCharacterEncoding(declared: "")]
+        _ = (write, errors)
+    }
 }

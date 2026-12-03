@@ -450,6 +450,14 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
 
     /// MSH-`index` as written (every repetition) and MSH-2's repetition separator, from the first
     /// MSH line of `probe`, or `nil` when there is no MSH or it is shorter.
+    /// MSH-1, MSH-2, MSH-18 and MSH-20 as `text` spells them, each nil where absent: what decides how
+    /// `SourceMap.bytes(for:)` writes a text (#80).
+    static func writingDeclaration(in text: String) -> [String?] {
+        let msh2 = mshField(2, in: text)?.value
+        let msh1 = msh2.map { String(text[text.index(before: $0.startIndex)]) }
+        return [msh1, msh2.map(String.init)] + [18, 20].map { mshField($0, in: text).map { String($0.value) } }
+    }
+
     private static func mshField(_ index: Int, in probe: String) -> (value: Substring, repetition: Character?)? {
         var lineStart = probe.startIndex
         while lineStart < probe.endIndex {

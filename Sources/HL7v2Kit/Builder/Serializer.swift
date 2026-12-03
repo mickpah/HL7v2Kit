@@ -47,15 +47,32 @@ enum Serializer {
     /// the default set; a character no declared set writes becomes `?`, the rest keeping its bytes (#73; owner, 2 Dec).
     /// `serialize(keepingBytesOf:)` writes each changed value with it (#82).
     static func encoded(_ text: String, for message: Message) -> Data? {
-        let encoding = message.characterEncoding
-        if ISO2022.switches(under: encoding), ISO2022.base(of: encoding) != encoding || !message.alternateCharacterSets.isEmpty {
-            // HL7's escapes where MSH-20 names 2.3, or, MSH-20 naming none (v2.3), where the parse saw them.
-            let scheme = message.characterSetSwitching ?? message.switchingRead
-            let hl7 = scheme == .hl7Escapes ? message.encodingCharacters.escapeCharacter : nil
-            if let bytes = ISO2022.encode(text, defaultSet: encoding, alternates: message.alternateCharacterSets,
-                                          hl7Escape: hl7, lenient: true) {
+        encoded(text, in: message.characterEncoding, alternates: message.alternateCharacterSets,
+                hl7Escape: hl7Escape(of: message), lenient: true)
+    }
+
+    /// HL7's escape character where `message` switches by HL7's escapes: where MSH-20 names 2.3, or, MSH-20 naming
+    /// none (v2.3), where the parse saw them.
+    static func hl7Escape(of message: Message) -> Character? {
+        (message.characterSetSwitching ?? message.switchingRead) == .hl7Escapes ? message.encodingCharacters.escapeCharacter : nil
+    }
+
+    /// Whether text in `encoding` with `alternates` is written with switching escapes: alternates declared, or an
+    /// ISO 2022 default.
+    static func switches(_ encoding: CharacterEncoding, alternates: [CharacterEncoding]) -> Bool {
+        ISO2022.switches(under: encoding) && (ISO2022.base(of: encoding) != encoding || !alternates.isEmpty)
+    }
+
+    /// `text` in these sets, or nil when they cannot write it. Not `lenient` (`SourceMap.bytes(for:)`, #80), a
+    /// character no declared set writes gives nil rather than `?`.
+    static func encoded(_ text: String, in encoding: CharacterEncoding, alternates: [CharacterEncoding],
+                        hl7Escape: Character?, lenient: Bool) -> Data? {
+        if switches(encoding, alternates: alternates) {
+            if let bytes = ISO2022.encode(text, defaultSet: encoding, alternates: alternates,
+                                          hl7Escape: hl7Escape, lenient: lenient) {
                 return bytes
             }
+            if !lenient { return nil }
         }
         return encoding.encode(text)
     }

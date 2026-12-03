@@ -19,6 +19,15 @@ The entries are condensed; the git history carries the detail.
   `serialize(keepingSegmentTerminators: true)` writes it. A map now holds its input and the parsed segments, shared
   with the returned message until it is edited. `serialize()` and `serialize(keepingSegmentTerminators:)` are
   unchanged.
+- **`SourceMap.bytes(for:)` and `SourceMap.WriteError`** (#80): the inverse of `SourceMap.text`. A message's text as
+  edited, which need not parse, is written in the character sets MSH-18 declares and by the message's switching
+  scheme (ISO 2022's escapes, or HL7's under MSH-20 `2.3` and on v2.3); the text left unchanged at the start and the
+  end keeps the input's bytes, so unchanged text gives the input. In a switched message the changed span widens to
+  where the input is in its default set: a typed kanji inside a run joins it, one between characters each switched
+  on their own comes with its own switch, and a deletion takes only its bytes. One span per call: two changes made in
+  one call rewrite a run written in another form between them in the package's form. A character no declared set
+  writes is refused at its UTF-16 offset; a text whose MSH-1, MSH-2, MSH-18 or MSH-20 now reads otherwise is written
+  afresh in the sets it declares.
 
 ### Fixed
 

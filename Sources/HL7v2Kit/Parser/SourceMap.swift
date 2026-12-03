@@ -49,6 +49,8 @@ public struct SourceMap: Sendable {
         let characterEncoding: CharacterEncoding
         let alternateCharacterSets: [CharacterEncoding]
         let characterSetSwitching: CharacterSetSwitching?
+        // HL7's escape character where the message switches by HL7's escapes, as its serialiser writes them.
+        let hl7Escape: Character?
 
         init(_ data: Data, _ message: Message) {
             self.data = data
@@ -58,6 +60,7 @@ public struct SourceMap: Sendable {
             characterEncoding = message.characterEncoding
             alternateCharacterSets = message.alternateCharacterSets
             characterSetSwitching = message.characterSetSwitching
+            hl7Escape = Serializer.hl7Escape(of: message)
         }
 
         // Whether `message` writes its values as the parsed one did: the same delimiters and character sets.
