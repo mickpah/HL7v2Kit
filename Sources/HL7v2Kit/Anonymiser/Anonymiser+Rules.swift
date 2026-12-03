@@ -177,6 +177,27 @@ extension Anonymiser {
                 let replacement = syntheticIdentifier(matching: id, salt: source.pick("identifier", id).salt)
                 return Component(subcomponents: [Subcomponent(replacement)] + component.subcomponents.dropFirst())
             })
+        case .addressInComponent:
+            guard repetition.components.count > 8 else { return repetition }
+            let parts = repetition.components[8].subcomponents.map(\.value)
+            guard !keyed || parts.contains(where: { !$0.isEmpty }) else { return repetition }
+            // Chosen from the parts as an XAD's text, so the same address maps alike in PID-11.
+            let pick = source.pick("address", parts.joined(separator: "^"), slot: i)
+            let a = syntheticAddress(salt: pick.salt, slot: pick.slot)
+            let synthetic = keyed
+                ? parts.enumerated().map { k, part in
+                    part.isEmpty ? part : [0: a.street, 1: "", 2: a.city, 3: a.state, 4: a.postcode, 7: ""][k] ?? part }
+                : [a.street, "", a.city, a.state, a.postcode, "AU"]
+            var components = repetition.components
+            components[8] = Component(subcomponents: synthetic.map(Subcomponent.init))
+            return Repetition(components: components)
+        case .addressInComponents:
+            let parts = repetition.components.dropFirst(8).map(Self.text)
+            guard !parts.isEmpty else { return repetition }
+            let pick = source.pick("address", parts.joined(separator: "^"), slot: i)
+            let a = syntheticAddress(salt: pick.salt, slot: pick.slot)
+            return setting(repetition, [8: a.street, 9: "", 10: a.city, 11: a.state, 12: a.postcode, 15: ""]
+                .merging(keyed ? [:] : [13: "AU"]) { old, _ in old })
         case .facility:
             let pick = source.pick("facility", Self.text(repetition), slot: 1)
             let facility = syntheticFacility(salt: pick.salt, slot: pick.slot)

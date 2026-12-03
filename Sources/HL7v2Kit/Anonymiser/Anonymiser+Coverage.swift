@@ -33,6 +33,13 @@ extension Anonymiser {
         case facility
         /// XAD.
         case address
+        /// A location's address held as an AD in component 9, its parts as subcomponents (LA1, the CM RXO-8 and
+        /// RXE-8 take on v2.3 to v2.4): replaced as an XAD's parts are; the point of care, room, bed, facility and
+        /// building kept (#83).
+        case addressInComponent
+        /// A location's address spelt out in components 9 to 16 (LA2, the CM RXA-11, RXD-13 and v2.3's RXE-8 take):
+        /// street, other designation, city, state and postcode replaced, country and address type kept (#83).
+        case addressInComponents
         /// XTN.
         case phone
         /// XCN: ID, family and given names. Where the provider is held in component 1's subcomponents and
@@ -132,8 +139,14 @@ extension Anonymiser {
         // #67: fields a type rule reaches on some versions only, covered on every version: CTD-7 and PRA-6 are
         // a CM laid out as a PLN on v2.3 to v2.4; RXA-10 and RXO-14 are withdrawn on v2.9 and v2.9.1; FT1-2 is
         // text until v2.9 makes it a CX; CER-12 is an ID on v2.5.1 and v2.6.
-        "CTD": [(7, .entityIdentifier)], "PRA": [(6, .entityIdentifier)], "RXA": [(10, .provider)],
-        "RXO": [(14, .provider)], "FT1": [(2, .identifier)], "CER": [(12, .entityIdentifier)],
+        "CTD": [(7, .entityIdentifier)], "PRA": [(6, .entityIdentifier)], "FT1": [(2, .identifier)],
+        "CER": [(12, .entityIdentifier)],
+        // #83 (owner, 3 Dec): a delivery, dispensing or administration address, which can be the patient's home, on
+        // every version, withdrawn ones included: RXO-8 and RXE-8 (deliver-to, LA1), RXD-13 (dispense-to) and RXA-11
+        // (administered-at, LA2); and RXG-28, the dispense-to pharmacy's address, an XAD withdrawn on v2.9 and v2.9.1.
+        "RXO": [(8, .addressInComponent), (14, .provider)], "RXE": [(8, .addressInComponent)],
+        "RXD": [(13, .addressInComponents)], "RXA": [(10, .provider), (11, .addressInComponents)],
+        "RXG": [(28, .address)],
     ]
 
     /// The rule each identifying data type takes wherever the message's version types a field with it, in

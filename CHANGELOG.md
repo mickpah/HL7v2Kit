@@ -20,6 +20,12 @@ The entries are condensed; the git history carries the detail.
   (else 0125) does not list, and no rule covers (`XYZ`), has OBX-5 redacted as free text is, under a key and under the
   tool; 3.46.0 did so only for an OBX-2 that reads as no type. None of the printed examples' OBX segments names such a
   type.
+- **Delivery, dispensing and administration addresses are replaced** (#83), as they can be the patient's home: RXO-8
+  and RXE-8 (deliver-to, the address an AD in component 9) and RXD-13 and RXA-11 (dispense-to and administered-at, the
+  address in components 9 to 16, as v2.3 prints RXE-8 too), on every version, withdrawn ones included; and RXG-28, the
+  dispensing pharmacy's address, on v2.9 and v2.9.1 where it is withdrawn, as on v2.6 to v2.8.2. The rest of the location
+  is kept, and under a key the address maps as the same address in PID-11 does. A location's and a facility's own
+  identifier (PL.10, PIP.5) stay, with the location and facility they name.
 
 ## [3.48.0]
 

@@ -44,7 +44,9 @@ import Foundation
 ///   network addresses MSH-24 and MSH-25, as facilities; identifiers held as text (a social security,
 ///   Medicare, Medicaid or military number: PID-19, IN2-2, and the like); the dates of birth and
 ///   death; fields a type rule reaches on some versions only (CTD-7, PRA-6, RXA-10, RXO-14, FT1-2,
-///   CER-12); birth places, the patient's county and place of worship, an employer (XON), a military
+///   CER-12); the address of a delivery, dispensing or administration location, which can be the
+///   patient's home (RXO-8 and RXE-8, deliver-to; RXD-13, dispense-to; RXA-11, administered-at; and
+///   RXG-28, the dispensing pharmacy's), withdrawn versions included, the rest of the location kept; birth places, the patient's county and place of worship, an employer (XON), a military
 ///   unit and station and IN1's pre-admission certification, which become `[REDACTED]` whole; PID's
 ///   last update facility; free-text OBX-5, an OBX-5 whose OBX-2 reads as no type or names one the version does not
 ///   define (Table 0440, else 0125) and no rule covers, and NTE-3; and every field of GSP, GSR and GSC (gender and
@@ -82,9 +84,9 @@ import Foundation
 ///   beside the same instant in clear would give that shift away, and with it every date of birth.
 /// - Codes (CE, CWE, CNE) but in GSP, GSR and GSC, a device type (PRT-22, DEV-3) included, whose UDI
 ///   can hold a lot number.
-/// - Segments the message's version does not define, Z-segments included, and an identifying type
-///   nested in another (an EI in PL.10) or in a field-local CM of v2.3 and v2.4 other than those
-///   listed above.
+/// - Segments the message's version does not define, Z-segments included.
+/// - A location's or facility's own identifier, an EI nested in it: PL.10, and PIP.5 in PRA-7 (a CM on
+///   v2.3.1 to v2.4), kept with the location and facility it names.
 /// - Values whose type the grammar does not state: query parameters (QPD-3 on, QIP), and the
 ///   varying RDT-1, MFE-4 and MFA-5; and staff and practitioner keys typed as codes (STF-1, PRA-1).
 ///
@@ -176,7 +178,10 @@ public struct Anonymiser: Sendable {
                 // component 1 is a CN (OBR-32 to OBR-35 on v2.3 and v2.4), holds the provider in component 1.
                 let inComponent = type == "NDL" || type == "CM" && DataTypeGrammarTable.grammar(
                     segment: id, field: index, version: message.version)?.components.first?.dataType == "CN"
-                apply(rule == .entityIdentifier && type == "EIP" ? .entityIdentifierPair : rule,
+                // v2.3 prints RXE-8 with its address spelt out (16 components), as RXD-13 is, not as one AD.
+                let spelt = rule == .addressInComponent && (DataTypeGrammarTable.grammar(
+                    segment: id, field: index, version: message.version)?.components.count ?? 0) > 9
+                apply(rule == .entityIdentifier && type == "EIP" ? .entityIdentifierPair : spelt ? .addressInComponents : rule,
                       to: &fields, at: index, ts: type == "TS", inComponent: inComponent)
             }
             // Re-hydrated as the path editor does, so a typed segment stays typed (#12).
