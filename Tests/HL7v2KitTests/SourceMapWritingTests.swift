@@ -90,6 +90,91 @@ struct SourceMapWritingTests {
         #expect(throws: SourceMap.WriteError.characterNotWritable(utf16Offset: offset)) { try map.bytes(for: text) }
     }
 
+    @Test("Text typed after the input's last character is appended, a final terminator or none")
+    func typedAtTheEnd() throws {
+        let input = Self.message(.packageForm, family: "山田")
+        #expect(try Self.write(input) { $0 + "NTE|1\r" } == input + Self.ascii("NTE|1\r"))
+        let open = Array(input.dropLast())
+        #expect(try Self.write(open) { $0 + "X" } == open + Self.ascii("X"))
+    }
+
+    @Test("Text the declared scheme would read as a switch is refused at its first character", arguments: [
+        (Form.packageForm, "\u{1B}$B"), (.hl7Escapes, "\\M2442\\"),
+    ])
+    func switchTypedAsText(_ form: Form, typed: String) throws {
+        let map = try Parser().sourceMap(of: Data(Self.message(form, family: "山田")))
+        let text = map.text.replacingOccurrences(of: "|F\r", with: "|F\(typed)\r")
+        let offset = text.utf16.distance(from: text.startIndex, to: try #require(text.range(of: "|F\(typed)")).lowerBound) + 2
+        #expect(throws: SourceMap.WriteError.characterNotWritable(utf16Offset: offset)) { try map.bytes(for: text) }
+    }
+
+    @Test("A switch formed with bytes kept beside the edit, or one the parser reads on v2.3 whatever MSH-20 says, is refused")
+    func switchFormedAcrossTheEdit() throws {
+        // `input` with its PID-3 replaced; then `edit` must be refused at the first character of `at`.
+        func refused(_ form: Form, pid3: String, _ edit: (String) -> String, at: String) throws {
+            let base = String(decoding: Self.message(form, family: "山田"), as: UTF8.self)  // seven-bit: JIS bytes are ASCII
+            let map = try Parser().sourceMap(of: Data(base.replacingOccurrences(of: "X^^^H^MR", with: pid3).utf8))
+            let text = edit(map.text)
+            let offset = text.utf16.distance(from: text.startIndex, to: try #require(text.range(of: at)).lowerBound)
+            #expect(throws: SourceMap.WriteError.characterNotWritable(utf16Offset: offset)) { try map.bytes(for: text) }
+        }
+        try refused(.hl7Escapes, pid3: "AM2442\\F\\B", { $0.replacingOccurrences(of: "AM2442", with: "A\\M2442") },
+                    at: "\\M2442")
+        try refused(.hl7Escapes, pid3: "\\M24X42\\F\\B", { $0.replacingOccurrences(of: "M24X42", with: "M2442") },
+                    at: "\\M2442")
+        try refused(.packageForm, pid3: "$BAB", { $0.replacingOccurrences(of: "|$BAB|", with: "|\u{1B}$BAB|") },
+                    at: "\u{1B}")
+        try refused(.packageForm, pid3: "Y", {
+            $0.replacingOccurrences(of: "|P|2.5.1|", with: "|P|2.3|").replacingOccurrences(of: "||Y||", with: "||\\M2442\\AB||")
+        }, at: "\\M2442")
+    }
+
+    @Test("A typed U+FEFF in UTF-8 is written, not taken for a byte-order mark")
+    func typedZeroWidthNoBreakSpace() throws {
+        func wire(_ name: String) -> [UInt8] {
+            [0xEF, 0xBB, 0xBF] + Self.ascii("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.5.1||||||UNICODE UTF-8\rPID|1||X^^^H^MR||\(name)\r")
+        }
+        #expect(try Self.write(wire("DOE")) { $0.replacingOccurrences(of: "DOE", with: "D\u{FEFF}OE") } == wire("D\u{FEFF}OE"))
+        // The encoder writes a text that starts with one (it wrote nothing, its check taking the bytes for a mark).
+        #expect(CharacterEncoding.utf8.encode("\u{FEFF}") == Data([0xEF, 0xBB, 0xBF]))
+        // An emptied text keeps only the input's mark.
+        #expect(try Parser().sourceMap(of: Data(wire("DOE"))).bytes(for: "") == Data([0xEF, 0xBB, 0xBF]))
+    }
+
+    @Test("A text that differs only in its scalars (a decomposed u-umlaut) is written, not taken as unchanged")
+    func decomposedText() throws {
+        let text = "MSH|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.5.1||||||8859/1\rPID|1||X^^^H^MR||M\u{FC}ller\r"
+        let map = try Parser().sourceMap(of: try #require(CharacterEncoding.iso8859_1.encode(text)))
+        let decomposed = String(String.UnicodeScalarView(map.text.unicodeScalars.flatMap {
+            $0 == "\u{FC}" ? ["u", "\u{308}"] as [Unicode.Scalar] : [$0]
+        }))
+        let offset = try #require(map.text.utf16.firstIndex(of: 0xFC)).utf16Offset(in: map.text)
+        #expect(throws: SourceMap.WriteError.characterNotWritable(utf16Offset: offset)) { try map.bytes(for: decomposed) }
+    }
+
+    @Test("A UTF-16 or UTF-8 message written afresh keeps its byte order and byte-order mark", arguments: [
+        ("UNICODE UTF-16", CharacterEncoding.utf16LittleEndian, [UInt8]([0xFF, 0xFE])),
+        ("UNICODE UTF-8", .utf8, [0xEF, 0xBB, 0xBF]),
+    ])
+    func afreshKeepsByteOrder(declared: String, encoding: CharacterEncoding, mark: [UInt8]) throws {
+        let text = "MSH|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.5.1||||||\(declared)\rPID|1||X^^^H^MR||Δοκιμή\r"
+        let map = try Parser().sourceMap(of: Data(mark + [UInt8](try #require(encoding.encode(text)))))
+        let edited = map.text.replacingOccurrences(of: "\(declared)\r", with: "\(declared)||ISO 2022-1994\r")
+        #expect([UInt8](try map.bytes(for: edited)) == mark + [UInt8](try #require(encoding.encode(edited))))
+    }
+
+    @Test("MSH-12 moved off v2.3 in a message switched by HL7's escapes: written afresh, read back as the text")
+    func versionLeavesV23() throws {
+        let input = Self.ascii("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.3||||||ASCII~ISO IR87\rPID|1||X^^^H^MR||")
+            + Self.hl7("山田") + Self.ascii("||19800101|F\r")
+        let map = try Parser().sourceMap(of: Data(input))
+        let text = map.text.replacingOccurrences(of: "|P|2.3|", with: "|P|2.5|")
+        let written = try map.bytes(for: text)
+        #expect(try Parser().sourceMap(of: written).text == text)
+        #expect([UInt8](written) == Self.ascii("MSH|^~\\&|A|B|C|D|20260101||ADT^A01|1|P|2.5||||||ASCII~ISO IR87\rPID|1||X^^^H^MR||")
+                + Self.run("山田") + Self.ascii("||19800101|F\r"))
+    }
+
     @Test("A text whose MSH-18 now declares other sets is written afresh in them")
     func newDeclaration() throws {
         let input = Self.message(.eachOnItsOwn, family: "山田")

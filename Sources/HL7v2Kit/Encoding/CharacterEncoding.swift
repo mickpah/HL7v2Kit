@@ -174,7 +174,8 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
             let lead = text.unicodeScalars.first == "\u{FEFF}" && !isWide
             guard let written = (lead ? "A" + text : text).data(using: stringEncoding) else { return nil }
             let data = lead ? written.dropFirst() : written
-            guard decode(Data(data)) == text else { return nil }
+            // Checked with the letter still in front, which the decode would otherwise drop as well.
+            guard decode(written) == (lead ? "A" + text : text) else { return nil }
             return Data(data)
         }
         var bytes: [UInt8] = []
@@ -448,16 +449,17 @@ public enum CharacterEncoding: Sendable, Equatable, Hashable {
         return String(field[..<end])
     }
 
-    /// MSH-`index` as written (every repetition) and MSH-2's repetition separator, from the first
-    /// MSH line of `probe`, or `nil` when there is no MSH or it is shorter.
-    /// MSH-1, MSH-2, MSH-18 and MSH-20 as `text` spells them, each nil where absent: what decides how
-    /// `SourceMap.bytes(for:)` writes a text (#80).
+    /// MSH-1, MSH-2, MSH-18 and MSH-20 as `text` spells them, each nil where absent, and `2.3` where MSH-12 declares
+    /// v2.3, which with no MSH-20 is read by HL7's escapes: what decides how `SourceMap.bytes(for:)` writes a text (#80).
     static func writingDeclaration(in text: String) -> [String?] {
         let msh2 = mshField(2, in: text)?.value
         let msh1 = msh2.map { String(text[text.index(before: $0.startIndex)]) }
         return [msh1, msh2.map(String.init)] + [18, 20].map { mshField($0, in: text).map { String($0.value) } }
+            + [declaresVersion23(in: text) ? "2.3" : nil]
     }
 
+    /// MSH-`index` as written (every repetition) and MSH-2's repetition separator, from the first
+    /// MSH line of `probe`, or `nil` when there is no MSH or it is shorter.
     private static func mshField(_ index: Int, in probe: String) -> (value: Substring, repetition: Character?)? {
         var lineStart = probe.startIndex
         while lineStart < probe.endIndex {

@@ -16,7 +16,8 @@ extension Message {
     ///
     /// A part equal to its source keeps its bytes, so a value set to what it held is unchanged. A field that grew
     /// (an edit that created fields or repetitions to reach its target) keeps its parts and has the new ones
-    /// written after them; a part whose own parts no longer line up with the source's is written whole. A changed
+    /// written after them, and a repetition inserted before others is written before them, which keep theirs; a part
+    /// whose own parts no longer line up with the source's is written whole. A changed
     /// ``trailingSegmentTerminator`` adds the last segment's terminator, or drops it with any blank line after it.
     ///
     /// Where MSH-18 or MSH-20 now read otherwise than in `source`, every value is written in the new sets, so the
@@ -37,7 +38,7 @@ extension Message {
             let mark = pieces.count
             if !Self.changes(segment.fields.dropFirst().map(Part.field), was.fields.dropFirst().map(Part.field),
                              node.children, end: node.range.upperBound, separator: encoding.fieldSeparator,
-                             encoding: encoding, into: &pieces) {
+                             leads: true, encoding: encoding, into: &pieces) {
                 pieces.removeSubrange(mark...)
                 let text = Serializer.serializeSegment(segment, encoding: encoding,
                                                        isMSH: Parser.isSeparatorSegment(segment.segmentID))
@@ -94,12 +95,21 @@ extension Message {
     }
 
     // Appends, in byte order, the pieces that turn `before` into `now` over `nodes`, the source's parts at one level,
-    // which end at `end` and are joined by `separator`. False when the level does not line up with the source (a
-    // part fewer, or a count the map splits otherwise), and the caller writes its whole value instead.
+    // which end at `end` and are joined by `separator` (`leads`: one also comes before the first, as before a
+    // segment's first field). False when the level does not line up with the source (a part fewer, or a count the
+    // map splits otherwise), and the caller writes its whole value instead.
     private static func changes(_ now: [Part], _ before: [Part], _ nodes: [SourceMap.Node], end: Int,
-                                separator: Character, encoding: EncodingCharacters,
+                                separator: Character, leads: Bool = false, encoding: EncodingCharacters,
                                 into pieces: inout [(range: Range<Int>, text: String)]) -> Bool {
         guard before.count == nodes.count, now.count >= before.count else { return false }
+        // Parts inserted at one place (`insertRepetition`): every source part keeps its bytes, the later ones moved.
+        let head = zip(now, before).prefix { $0 == $1 }.count
+        if now.count > before.count, head < before.count, head + zip(now.reversed(), before.reversed()).prefix(while: { $0 == $1 }).count >= before.count {
+            let added = now[head..<(head + now.count - before.count)].map { $0.text(encoding) + String(separator) }
+            let at = nodes[head].range.lowerBound
+            pieces.append((at..<at, added.joined()))
+            return true
+        }
         for index in before.indices where now[index] != before[index] {
             let mark = pieces.count
             if let parts = now[index].below(encoding), let old = before[index].below(encoding),
@@ -112,7 +122,7 @@ extension Message {
         }
         if now.count > before.count {
             let added = now[before.count...].enumerated().map { offset, part in
-                (before.isEmpty && offset == 0 ? "" : String(separator)) + part.text(encoding)
+                (before.isEmpty && offset == 0 && !leads ? "" : String(separator)) + part.text(encoding)
             }
             pieces.append((end..<end, added.joined()))
         }

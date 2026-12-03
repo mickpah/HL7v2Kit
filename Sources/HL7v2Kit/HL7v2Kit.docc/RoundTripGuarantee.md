@@ -66,8 +66,9 @@ let bytes = edited.serialize(keepingBytesOf: map)   // only PID-8's bytes differ
   the message's character sets and switching scheme, keeping the bytes of the text left unchanged at its start and its
   end, so unchanged text gives the input. In a switched message the changed span widens to where the input is back in
   its default set and is written in the canonical form above: two edits written in one call rewrite a run written in
-  another form between them, so write once per edit to keep it. A character no declared set writes is refused at its
-  UTF-16 offset (``SourceMap/WriteError``).
+  another form between them, so write once per edit to keep it. A character that would not read back as itself (in
+  no declared set, or an ESC or HL7's switching escape typed as text) is refused at its UTF-16 offset
+  (``SourceMap/WriteError``).
 
 ## Carried text
 

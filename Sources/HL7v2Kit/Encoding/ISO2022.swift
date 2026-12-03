@@ -69,8 +69,9 @@ struct ISO2022Reading: Sendable {
     var faults: [ISO2022Fault] = []
     /// Each designation of a set other than ASCII, where it starts.
     var switches: [Switch] = []
-    /// With `recordsStates`, one entry per Unicode scalar: whether both graphic sets are at their defaults where the
-    /// scalar's bytes begin, any switch counted on it included (#80: where `SourceMap.bytes(for:)` may cut).
+    /// With `recordsStates`, one entry per Unicode scalar and one for the end: whether both graphic sets are at their
+    /// defaults where the scalar's bytes begin, any switch counted on it included (#80: where `SourceMap.bytes(for:)`
+    /// may cut).
     var defaultBefore: [Bool] = []
 
     struct Switch: Sendable, Equatable {
@@ -222,6 +223,7 @@ enum ISO2022 {
             emit(Unicode.Scalar(byte), width: 1)
             i += 1
         }
+        if recordsStates { reading.defaultBefore.append(g0 == .ascii && g1 == defaultG1) }
         if g0 != .ascii || g1 != defaultG1 { fault(.endsSwitched, at: bytes.count) }
         if pending > 0, !reading.scalarWidths.isEmpty { reading.scalarWidths[reading.scalarWidths.count - 1] += pending }
         return reading

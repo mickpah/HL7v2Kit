@@ -25,9 +25,11 @@ The entries are condensed; the git history carries the detail.
   end keeps the input's bytes, so unchanged text gives the input. In a switched message the changed span widens to
   where the input is in its default set: a typed kanji inside a run joins it, one between characters each switched
   on their own comes with its own switch, and a deletion takes only its bytes. One span per call: two changes made in
-  one call rewrite a run written in another form between them in the package's form. A character no declared set
-  writes is refused at its UTF-16 offset; a text whose MSH-1, MSH-2, MSH-18 or MSH-20 now reads otherwise is written
-  afresh in the sets it declares.
+  one call rewrite what lies between them in each set's own form (a run written in another form, GB 18030's single
+  byte `80`). A character that would not read back as itself (in no declared set, or an ESC or HL7's switching escape
+  typed as text) is refused at its UTF-16 offset; a text whose MSH-1, MSH-2, MSH-18 or MSH-20 now reads otherwise, or
+  whose MSH-12 moves onto or off v2.3, is written afresh in the sets it declares, keeping a byte-order mark in the
+  input's set and a UTF-16 or UTF-32 message's byte order.
 
 ### Fixed
 
@@ -35,6 +37,10 @@ The entries are condensed; the git history carries the detail.
   out the trailing empty parts of every repetition of the field before giving the one asked for, so reading each of a
   field's n repetitions took time in n squared: 4.9 s for 10,003 repetitions in a release build. It now reads only
   that repetition, as fast as `.kept`; the text is unchanged.
+- **`CharacterEncoding.encode(_:)` of a text that starts with U+FEFF**, outside UTF-16 and UTF-32, gave nil: the
+  encoder puts a letter in front so that the platform does not drop the U+FEFF as a byte-order mark, but its round
+  trip check decoded the bytes without that letter, and the decode dropped it. It now gives the bytes (`EF BB BF`
+  under UTF-8).
 
 ## [3.49.0]
 

@@ -91,6 +91,29 @@ struct KeepingBytesTests {
         #expect([UInt8](padded.serialize(keepingBytesOf: map)) == Array(input[..<end]) + tail + Array(input[end...]))
     }
 
+    @Test("A field set in a segment that has none follows a field separator")
+    func fieldInBareSegment() throws {
+        let input = Self.ascii(Self.msh + "\rEVN\rPID|1\r")
+        let (message, map) = try Parser().parseWithSourceMap(Data(input))
+        var edited = message
+        try edited.set("A01", at: Path("EVN-1"))
+        let end = try #require(map.range(of: WireLocation(segmentID: "EVN", segmentIndex: 1))).upperBound
+        let written = [UInt8](edited.serialize(keepingBytesOf: map))
+        #expect(written == Array(input[..<end]) + Self.ascii("|A01") + Array(input[end...]))
+        #expect(try Parser().parse(Data(written))["EVN-1"] == "A01")
+    }
+
+    @Test("A repetition inserted before others leaves their bytes as read", arguments: [false, true])
+    func repetitionInsertedFirst(switched: Bool) throws {
+        let input = switched ? Self.switched(pid5: Self.each("山田") + Self.ascii("^") + Self.each("太郎"))
+                             : Self.ascii(Self.msh + "\rPID|1||X^^^H^MR||DOE\tX||19800101|F\r")
+        let (message, map) = try Parser().parseWithSourceMap(Data(input))
+        var edited = message
+        try edited.insertRepetition("ROE", at: Path("PID-5[1]"))
+        let start = try #require(map.range(of: Self.location("PID", 5))).lowerBound
+        #expect([UInt8](edited.serialize(keepingBytesOf: map)) == Array(input[..<start]) + Self.ascii("ROE~") + Array(input[start...]))
+    }
+
     @Test("A value set to what it held keeps its bytes, escapes and all")
     func unchangedValue() throws {
         let input = Self.ascii(Self.msh + "\rPID|1||X^^^H^MR||\\X41\\B\tC||19800101|F\r")
