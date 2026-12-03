@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.49.0]
+
 ### Added
 
 - **`Anonymiser.init(key:replacingIdentifier:zSegmentGrammars:)`** (#83): the caller's Z-segment grammars, as given to

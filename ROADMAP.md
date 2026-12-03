@@ -56,6 +56,7 @@ not the boundary of the work.
 | 3.46 | Trailing component and subcomponent separators are no value, in every reader, the length checks and the anonymiser; `Path.withWildcards(segment:repetition:)` |
 | 3.47 | The ISO 2022 sets and HL7's in-field character-set switching, read and written on every path; a place's text without its trailing empty parts; message ranges in UTF-16 and UTF-32 |
 | 3.48 | The condition language's Blocking gaps: `anyInGroup` for v2.8.2 OBR-32 and OBR-35, the HL7 null in conditions read, v2.8.2 DON-1 and DON-2; `detect(in:)` gives the parse's default; a segment's field text without trailing empty parts; the input's UTF-16 or UTF-32 form public |
+| 3.49 | The anonymiser's residuals: OBX-5 under an undefined type, XTN.17, delivery addresses, query parameters and tabular results, staff keys, Z-segments by the caller's grammars, segments a version does not define; the tool chooses by value from a secret salt |
 
 ## What remains
 
