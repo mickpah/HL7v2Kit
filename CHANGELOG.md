@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.48.0]
+
 ### Added
 
 - **`Segment.wireText(field:repetition:encoding:trailingEmptyParts:)`** (#79): a field's or repetition's text from a
