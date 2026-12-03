@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.50.0]
+
 ### Added
 
 - **`Message.serialize(keepingBytesOf:)`** (#82, #84): writes an edited message over the bytes its map was made from
