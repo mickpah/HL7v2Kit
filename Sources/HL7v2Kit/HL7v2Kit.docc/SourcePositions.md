@@ -24,7 +24,7 @@ A range covers the bytes of the input as written: an escape sequence as its wire
 
 ## What a map is not
 
-- **Kept in step with edits.** It describes the bytes it was built from. After an edit, map ``Message/serialize()``'s output again.
+- **Kept in step with edits.** It describes the bytes it was built from. After an edit, map the bytes written again; to write the edit, see Writing back.
 - **A map of a batch.** It maps one message, as ``Parser`` reads it; ``BatchParser`` and ``StreamingBatchParser`` input is not mapped.
 - **A refusal of two messages.** Two messages in one `Data` map as ``Parser`` reads them: one message whose later header is `MSH[2]`. The call throws only what `parse` throws. To map each message on its own, split the input with ``Parser/messageRanges(inCarried:)`` and map each range; add the range's lower bound to an offset to place it in the input.
 - **A map of text.** Its offsets are bytes of a `Data`. Text a person pasted goes through ``Parser/wire(fromCarried:)-(Data)`` first, and the offsets are into its output, not the pasted text: a view shows ``SourceMap/text``, which the UTF-16 offsets index.
@@ -37,6 +37,13 @@ The separator between two values is in neither's range, only in the range of the
 
 MSH-1 is the line's fourth character, the field separator, and MSH-2 the encoding characters as one value, not split at the separators it holds. Each has one repetition, component and subcomponent, all with the value's range, so a byte in either answers repetition 1, component 1, subcomponent 1. BHS and FHS follow the same rule. A BHS or FHS line may spell its own separator: its field 1 covers that character, though the parse gives the field the message's separator.
 
+## Writing back
+
+A map holds the input it was made from and the message the parse produced, so it can write back what changed and
+nothing else. ``Message/serialize(keepingBytesOf:)`` writes an edited message over it, keeping every value the edit did
+not touch as read. ``SourceMap/bytes(for:)`` writes ``SourceMap/text`` as edited back to bytes in the message's
+character sets: the inverse of ``SourceMap/text``. See <doc:RoundTripGuarantee>.
+
 ## Cost
 
-``Parser/sourceMap(of:)`` runs the parse itself, then decodes and tokenises the data again to build the map, and keeps nothing between calls. A caller that wants the message as well calls ``Parser/parseWithSourceMap(_:)``, which parses once; `parse(_:)` followed by `sourceMap(of:)` parses twice. A caller that never asks for positions pays nothing.
+``Parser/sourceMap(of:)`` runs the parse itself, then decodes and tokenises the data again to build the map, and keeps nothing between calls. A caller that wants the message as well calls ``Parser/parseWithSourceMap(_:)``, which parses once; `parse(_:)` followed by `sourceMap(of:)` parses twice. A caller that never asks for positions pays nothing. The map holds the input `Data`, shared with the caller's while both live, and the parsed segments, shared with the returned message until it is edited.

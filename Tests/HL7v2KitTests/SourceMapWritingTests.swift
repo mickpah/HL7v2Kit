@@ -85,8 +85,8 @@ struct SourceMapWritingTests {
     func notWritable() throws {
         let input = Self.message(.packageForm, family: "山田")
         let map = try Parser().sourceMap(of: Data(input))
-        let text = map.text.replacingOccurrences(of: "山田", with: "山😀田")
-        let offset = text.utf16.distance(from: text.startIndex, to: try #require(text.range(of: "😀")).lowerBound)
+        let text = map.text.replacingOccurrences(of: "山田", with: "山한田")
+        let offset = text.utf16.distance(from: text.startIndex, to: try #require(text.range(of: "한")).lowerBound)
         #expect(throws: SourceMap.WriteError.characterNotWritable(utf16Offset: offset)) { try map.bytes(for: text) }
     }
 

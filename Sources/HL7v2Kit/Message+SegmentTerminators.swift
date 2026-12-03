@@ -22,7 +22,8 @@ extension Message {
     /// edited with ``set(_:at:)``, comes back with its own line ends and only the edited value
     /// changed. Whether a terminator follows the last segment is ``trailingSegmentTerminator``'s
     /// say. A message built in code writes `\r`, and `false` gives ``serialize()``. Blank lines
-    /// and a byte-order mark are not kept (see <doc:RoundTripGuarantee>).
+    /// and a byte-order mark are not kept (see <doc:RoundTripGuarantee>); ``serialize(keepingBytesOf:)`` keeps them,
+    /// and every value an edit did not touch, as read.
     public func serialize(keepingSegmentTerminators: Bool) -> Data {
         Serializer.serialize(self, keepingSegmentTerminators: keepingSegmentTerminators)
     }

@@ -102,7 +102,7 @@ struct KeepingBytesTests {
 
     @Test("Under UTF-16 an edited field is written in the message's byte order and the rest is kept")
     func utf16() throws {
-        let text = Self.msh + "||||||UNICODE UTF-16\rPID|1||X^^^H^MR||Δοκιμή\t😀||19800101|F\r"
+        let text = Self.msh + "||||||UNICODE UTF-16\rPID|1||X^^^H^MR||Δοκιμή\t𠀋||19800101|F\r"
         let input: [UInt8] = [0xFF, 0xFE] + Array(try #require(text.data(using: .utf16LittleEndian)))
         let (message, map) = try Parser().parseWithSourceMap(Data(input))
         #expect(message.characterEncoding == .utf16LittleEndian)

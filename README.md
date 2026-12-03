@@ -77,6 +77,10 @@ listed too. All of it is on one page: the [Validation](Sources/HL7v2Kit/HL7v2Kit
   (`Parser.parseWithSourceMap(_:)` returns the message with it), and
   `SourceMap.utf16Range(_:)` converts a range for a text view
   ([Source Positions](Sources/HL7v2Kit/HL7v2Kit.docc/SourcePositions.md)).
+- **Writing back:** `Message.serialize(keepingBytesOf:)` writes an edited message over its source
+  map, keeping every byte the edit did not touch (blank lines, literal control characters, switched
+  runs as written), and `SourceMap.bytes(for:)` writes edited text back in the message's character
+  sets ([Round-Trip Guarantee](Sources/HL7v2Kit/HL7v2Kit.docc/RoundTripGuarantee.md)).
 - **Cancellation:** `Validator.validate(_:isCancelled:)` and the `BatchValidator` equivalent
   stop between segments (between messages, for a batch) and throw `CancellationError`.
 - **Batches and streams:** `BatchParser` reads FHS and BHS envelopes into files and batches,

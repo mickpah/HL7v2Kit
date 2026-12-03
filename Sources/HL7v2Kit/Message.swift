@@ -340,7 +340,8 @@ public struct Message: Sendable, Equatable, Hashable {
     ///
     /// Every segment ends with `\r`, the standard's terminator, as the wire and MLLP need. To
     /// write a file back with the line ends it was read with, use
-    /// ``serialize(keepingSegmentTerminators:)``.
+    /// ``serialize(keepingSegmentTerminators:)``; to keep every byte an edit did not touch, use
+    /// ``serialize(keepingBytesOf:)``.
     public func serialize() -> Data {
         Serializer.serialize(self)
     }
