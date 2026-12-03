@@ -36,6 +36,37 @@ public struct SourceMap: Sendable {
     // offset, and in the input as a byte offset from `textBytes.lowerBound`, in order, the end appended.
     var scalarUTF8Starts: [Int]? = nil
     var scalarByteStarts: [Int]? = nil
+    // What the map was made from, for `Message.serialize(keepingBytesOf:)` (#82, #84): set by `parseWithSourceMap(_:)`.
+    var origin: Origin? = nil
+
+    // The input as given and the message the parse produced from it, with the facts that decide how its values are
+    // written. The segments share their storage with the message returned beside the map until it is edited.
+    struct Origin: Sendable {
+        let data: Data
+        let segments: [Segment]
+        let trailingSegmentTerminator: Bool
+        let encodingCharacters: EncodingCharacters
+        let characterEncoding: CharacterEncoding
+        let alternateCharacterSets: [CharacterEncoding]
+        let characterSetSwitching: CharacterSetSwitching?
+
+        init(_ data: Data, _ message: Message) {
+            self.data = data
+            segments = message.segments
+            trailingSegmentTerminator = message.trailingSegmentTerminator
+            encodingCharacters = message.encodingCharacters
+            characterEncoding = message.characterEncoding
+            alternateCharacterSets = message.alternateCharacterSets
+            characterSetSwitching = message.characterSetSwitching
+        }
+
+        // Whether `message` writes its values as the parsed one did: the same delimiters and character sets.
+        func writesAlike(_ message: Message) -> Bool {
+            message.encodingCharacters == encodingCharacters && message.characterEncoding == characterEncoding
+                && message.alternateCharacterSets == alternateCharacterSets
+                && message.characterSetSwitching == characterSetSwitching
+        }
+    }
 
     /// Byte range in the input of the value at `location`, or nil when the parse produced no
     /// such value. An empty value has an empty range at its offset.
@@ -200,7 +231,8 @@ extension Parser {
     /// parse. Throws what `parse(_:)` throws.
     public func parseWithSourceMap(_ data: Data) throws(ParseError) -> (message: Message, sourceMap: SourceMap) {
         let message = try parse(data)
-        let map = try SourceMap(mapping: data, encoding: message.encodingCharacters, policy: options.lineTerminator)
+        var map = try SourceMap(mapping: data, encoding: message.encodingCharacters, policy: options.lineTerminator)
+        map.origin = SourceMap.Origin(data, message)
         return (message, map)
     }
 }

@@ -8,6 +8,18 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- **`Message.serialize(keepingBytesOf:)`** (#82, #84): writes an edited message over the bytes its map was made from
+  (`Parser.parseWithSourceMap(_:)`), keeping every segment, field, repetition, component and subcomponent the edit
+  did not touch as it was read, and everything between segments: blank lines, a byte-order mark, each terminator. A
+  literal tab or control character, an escape spelt another way, or a switched run written in another valid form
+  (each kanji switched on its own) stays as read; only what changed is written, as `serialize()` writes it. With no
+  edit the result is the input. An edit to MSH-18 or MSH-20, or a message that is not the map's, is written as
+  `serialize(keepingSegmentTerminators: true)` writes it. A map now holds its input and the parsed segments, shared
+  with the returned message until it is edited. `serialize()` and `serialize(keepingSegmentTerminators:)` are
+  unchanged.
+
 ### Fixed
 
 - **`Segment.wireText(field:repetition:encoding:trailingEmptyParts: .omitted)` with a repetition named** (#81) left

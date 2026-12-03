@@ -186,6 +186,19 @@ struct PerformanceTests {
         #expect(omitted < 0.5, "omitted took \(omitted)s; budget 0.5 s")
     }
 
+    @Test("One edit of a 2 MB ORU^R01 written over its map under 0.1 s (#82, #84)")
+    func keepingBytesLargeORU() throws {
+        let data = try Self.largeORU()
+        let (message, map) = try Self.parser.parseWithSourceMap(data)
+        var edited = message
+        try edited.set("Edited", at: Path("OBX[200]-5"))
+        var written = Data()
+        let elapsed = Self.median { written = edited.serialize(keepingBytesOf: map) }
+        print("perf keepingBytesLargeORU \(elapsed)")
+        #expect(written.count == data.count - 5_002 + 6)
+        #expect(elapsed < 0.1, "The write took \(elapsed)s; budget 0.1 s")
+    }
+
     /// The median of five timed runs of `block`, after one warm-up run.
     private static func median(_ block: () throws -> Void) rethrows -> TimeInterval {
         try block()
