@@ -8,6 +8,19 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Fixed
+
+- **XTN.17 under a key** (#83): the phone rule emptied XTN.18 (Preference Order) and kept XTN.17, the Shared
+  Telecommunication Identifier (an EI, v2.6 on); it now empties XTN.17 and keeps XTN.18. The tool's rule replaced the
+  whole repetition and is unchanged.
+
+### Changed
+
+- **The anonymiser fails closed on OBX-5 under an OBX-2 the version does not define** (#83): a code its Table 0440
+  (else 0125) does not list, and no rule covers (`XYZ`), has OBX-5 redacted as free text is, under a key and under the
+  tool; 3.46.0 did so only for an OBX-2 that reads as no type. None of the printed examples' OBX segments names such a
+  type.
+
 ## [3.48.0]
 
 ### Added

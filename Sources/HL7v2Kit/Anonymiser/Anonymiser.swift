@@ -46,7 +46,8 @@ import Foundation
 ///   death; fields a type rule reaches on some versions only (CTD-7, PRA-6, RXA-10, RXO-14, FT1-2,
 ///   CER-12); birth places, the patient's county and place of worship, an employer (XON), a military
 ///   unit and station and IN1's pre-admission certification, which become `[REDACTED]` whole; PID's
-///   last update facility; free-text OBX-5, or an OBX-5 whose OBX-2 reads as no type, and NTE-3; and every field of GSP, GSR and GSC (gender and
+///   last update facility; free-text OBX-5, an OBX-5 whose OBX-2 reads as no type or names one the version does not
+///   define (Table 0440, else 0125) and no rule covers, and NTE-3; and every field of GSP, GSR and GSC (gender and
 ///   sex) but the set ID, the action code, GSR-8 (the acquisition date) and GSC's context and
 ///   evidence, a coded value there becoming `[REDACTED]` whole, its coding system included.
 ///
@@ -142,6 +143,9 @@ public struct Anonymiser: Sendable {
     /// `message` with its covered fields replaced; see the type's discussion.
     public func anonymise(_ message: Message) -> Message {
         let grammar = Validator.grammarTable(for: message.version)
+        // The value types the version defines (Table 0440, else 0125), for OBX-5 (#83).
+        let valueTypes = HL7TableRegistry.table("0440", resolving: message.version)
+            ?? HL7TableRegistry.table("0125", resolving: message.version)
         let segments = message.segments.map { segment -> Segment in
             let id = segment.segmentID
             let rules = Self.rules(for: id, grammar: grammar[id])
@@ -153,7 +157,11 @@ public struct Anonymiser: Sendable {
             case "OBX":
                 // OBX-2 upper-cased and trimmed, so a padded or lower-case code does not let a value pass (#67).
                 let named = segment.field(2)?.stringValue?.trimmingCharacters(in: .whitespaces).uppercased()
-                redactObservationValue(&fields, valueType: named)
+                // A type the version does not define, and no rule names, leaves a value the package cannot judge:
+                // redacted as free text is (#83; owner, 3 Dec).
+                let undefined = named.map { !$0.isEmpty && $0 != "\"\"" && Self.typeRules[$0] == nil
+                    && valueTypes?.codes.contains($0) == false } ?? false
+                redactObservationValue(&fields, valueType: undefined ? "TX" : named)
                 // An identifying value takes its type's rule, the type OBX-2 names, read as the version reads it
                 // or, failing that, as written.
                 if let type = DataTypeGrammarTable.effectiveDataType(in: segment, field: 5, version: message.version) ?? named,

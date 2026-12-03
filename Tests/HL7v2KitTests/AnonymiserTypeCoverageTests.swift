@@ -38,9 +38,10 @@ struct AnonymiserTypeCoverageTests {
             for (id, grammar) in SegmentGrammarTable.table(for: version).sorted(by: { $0.key < $1.key })
             where !Parser.isSeparatorSegment(id) {
                 // A marker in component 1 of every identifying field, a plain value in every field no rule
-                // reaches (the hand-listed fields and NTE-3 aside, which have rules of their own).
+                // reaches (the hand-listed fields, NTE-3 and OBX-5 aside, which have rules of their own: OBX-5's
+                // follows OBX-2, and a plain value there is a type the version does not define, #83).
                 guard let last = grammar.fields.map(\.index).max() else { continue }
-                let listed = Set((Anonymiser.coverage[id] ?? []).map(\.field)).union(id == "NTE" ? [3] : [])
+                let listed = Set((Anonymiser.coverage[id] ?? []).map(\.field)).union(id == "NTE" ? [3] : id == "OBX" ? [5] : [])
                 var fields = Array(repeating: "", count: last + 1)
                 for field in grammar.fields {
                     fields[field.index] = Self.identifyingTypes.contains(field.dataType) ? "MKR\(field.index)"
@@ -92,10 +93,10 @@ struct AnonymiserTypeCoverageTests {
             let text = out.wireText(at: try Path("OBX-5")) ?? ""
             #expect(!text.contains("MKR") && !text.isEmpty, "\(type) keyed \(keyed): \(text)")
         }
-        // A number, and a type the version does not define, are kept as before.
-        for (type, value) in [("NM", "140"), ("ZZ", "MKRKEPT")] {
+        // A number is kept; a type the version does not define is redacted, as free text is (#83).
+        for (type, value, expected) in [("NM", "140", "140"), ("ZZ", "MKRGONE", "[REDACTED]")] {
             let wire = Self.header(.v2_5_1) + "\rPID|1\rOBR|1|P1\rOBX|1|\(type)|C^Code^L||\(value)\r"
-            #expect(try Self.anonymised(wire, keyed: keyed)["OBX-5"] == value, "\(type) keyed \(keyed)")
+            #expect(try Self.anonymised(wire, keyed: keyed)["OBX-5"] == expected, "\(type) keyed \(keyed)")
         }
     }
 

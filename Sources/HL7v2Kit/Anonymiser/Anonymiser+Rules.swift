@@ -137,7 +137,7 @@ extension Anonymiser {
             let local = String(phone.filter(\.isNumber).suffix(8))
             return keyed
                 ? setting(repetition, [0: phone, 3: "anonymised@example.invalid", 5: "2", 6: local,
-                                       7: "", 8: "", 9: "", 10: "", 11: "02" + local, 17: ""])
+                                       7: "", 8: "", 9: "", 10: "", 11: "02" + local, 16: ""])
                 : .scalar(phone)
         case .provider where Self.holdsProviderInComponent(repetition, typed: inComponent):
             return providerInComponent(repetition, i)
