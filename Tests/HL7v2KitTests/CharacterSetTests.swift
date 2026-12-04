@@ -316,12 +316,12 @@ extension CharacterSetTests {
         }
     }
 
-    @Test("The streaming batch parser refuses UTF-16 and UTF-32 by name, not as a truncated message")
-    func streamingRefusesWide() throws {
+    @Test("The streaming batch parser reads UTF-16 and UTF-32 as Parser does (#85; StreamingBatchWideTests)")
+    func streamingReadsWide() throws {
         for (code, encoding) in [("UNICODE UTF-16", String.Encoding.utf16LittleEndian), ("UNICODE UTF-32", .utf32BigEndian)] {
             var parser = StreamingBatchParser()
             let data = try #require(Self.wire(code, "Δ").data(using: encoding))
-            #expect(throws: ParseError.unsupportedCharacterEncoding(declared: code)) { _ = try parser.feed(data) }
+            #expect(try parser.feed(data) + parser.finish() == [try Parser().parse(data)], "\(code)")
         }
     }
 
@@ -388,11 +388,15 @@ extension CharacterSetTests {
         }
     }
 
-    @Test("A UTF-16 stream shorter than twelve bytes is refused by name at finish")
+    @Test("A UTF-16 stream shorter than twelve bytes is read at finish, with Parser's error for the same bytes (#85)")
     func streamingShortWide() throws {
+        let bytes = Data([0xFF, 0xFE, 0x4D, 0x00])
         var parser = StreamingBatchParser()
-        #expect(try parser.feed(Data([0xFF, 0xFE, 0x4D, 0x00])).isEmpty)
-        #expect(throws: ParseError.unsupportedCharacterEncoding(declared: "UNICODE UTF-16")) { _ = try parser.finish() }
+        #expect(try parser.feed(bytes).isEmpty)
+        var streamed: ParseError?, parsed: ParseError?
+        do { _ = try parser.finish() } catch { streamed = error }
+        do { _ = try Parser().parse(bytes) } catch { parsed = error }
+        #expect(streamed != nil && streamed == parsed)
     }
 
     @Test("GB 18030 writes a value that starts with U+FEFF")

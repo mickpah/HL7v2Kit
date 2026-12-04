@@ -8,6 +8,14 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- **`StreamingBatchParser` reads UTF-16 and UTF-32** (#85), either byte order, with or without a byte-order mark. A
+  stream in either form, found from its first bytes as `BatchParser` finds it, is split on its code units, and each
+  message keeps its form, as `BatchParser` gives it. A code unit of 0 throws `truncatedMessage(atByte:)` at its first
+  byte, as a NUL byte does, and a stream that ends inside a code unit throws the same at `finish()`. One form per
+  stream. It threw `unsupportedCharacterEncoding(declared:)` naming the form.
+
 ## [3.50.0]
 
 ### Added

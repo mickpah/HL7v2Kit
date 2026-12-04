@@ -23,9 +23,10 @@ import Foundation
 /// **Charset**. Each message is decoded by its own MSH-18, as
 /// ``Parser/parse(_:)-(Data)`` decodes it: UTF-8 when MSH-18 is absent, empty or `""`, and
 /// otherwise the ASCII-compatible set MSH-18 names; an unrecognised value throws
-/// ``ParseError/unsupportedCharacterEncoding(declared:)``. UTF-16 and UTF-32 are not read: the
-/// stream is split on single bytes, which they carry inside their characters, so a stream that
-/// starts in either throws that error naming the form (use ``BatchParser`` for them).
+/// ``ParseError/unsupportedCharacterEncoding(declared:)``. A stream in UTF-16 or UTF-32, either
+/// byte order, is found from its first bytes as ``BatchParser`` finds it (a byte-order mark, or
+/// `MSH`, `FHS` or `BHS` spelt in that form) and is split on its code units: each message keeps
+/// the form, and its MSH-18 must name it, `UNICODE`, or nothing. One form per stream.
 public struct StreamingBatchParser: Sendable {
     public let options: ParserOptions
     /// The most bytes one message may hold, segment terminators excluded.
@@ -51,11 +52,18 @@ public struct StreamingBatchParser: Sendable {
     /// After a failure inside a message, its remaining lines are dropped
     /// until the next MSH or batch marker.
     private var skippingMessage: Bool
-    /// The fourth byte of the last MSH, BHS and FHS line read, each kept apart.
-    private var separators: [UInt8: UInt8]
+    /// The fourth character of the last MSH, BHS and FHS line read, keyed by the ID's first, each kept apart.
+    private var separators: [UInt32: UInt32]
+    /// The UTF-16 or UTF-32 form the stream is read in, or nil for any other set (#85).
+    private var wide: WideForm?
+    /// Whether the stream's first bytes have been read for its form.
+    private var formDecided: Bool
 
     /// Segment IDs that start a new run: a message or a batch / file marker.
-    private static let runStarts = ["MSH", "FHS", "FTS", "BHS", "BTS"]
+    private static let runStarts = ["MSH", "FHS", "FTS", "BHS", "BTS"].map(codePoints)
+    private static let headers = ["MSH", "BHS", "FHS"].map(codePoints)
+    private static let msh = codePoints("MSH"), bts = codePoints("BTS"), fts = codePoints("FTS")
+    private static func codePoints(_ id: String) -> [UInt32] { id.unicodeScalars.map(\.value) }
 
     /// - Parameters:
     ///   - options: parser options applied to each message.
@@ -72,6 +80,8 @@ public struct StreamingBatchParser: Sendable {
         self.ready = []
         self.skippingMessage = false
         self.separators = [:]
+        self.wide = nil
+        self.formDecided = false
     }
 
     /// Feed an incremental byte chunk. Returns any messages that
@@ -80,7 +90,8 @@ public struct StreamingBatchParser: Sendable {
     /// MSH-starting runs.
     ///
     /// Throws ``ParseError/truncatedMessage(atByte:)`` if a `0x00`
-    /// byte is encountered (real HL7 v2 wire never carries NUL), or the
+    /// byte is encountered (real HL7 v2 wire never carries NUL; in UTF-16
+    /// or UTF-32, a code unit of 0, at its first byte), or the
     /// ``Parser`` error for a message that fails to parse.
     ///
     /// A failure loses only the failed message. The parser keeps the
@@ -90,13 +101,10 @@ public struct StreamingBatchParser: Sendable {
     /// dropped up to the next MSH or batch marker.
     public mutating func feed(_ bytes: Data) throws(ParseError) -> [Message] {
         unread.append(contentsOf: bytes)
-        // UTF-16 and UTF-32 are not read here (#70): the stream is split on single bytes, which those
-        // forms carry inside their characters. Twelve bytes show a byte-order mark or a header in either.
-        if bytesConsumed == 0 {
+        // Twelve bytes show a byte-order mark or a header in UTF-16 or UTF-32.
+        if !formDecided {
             guard unread.count >= 12 else { return [] }
-            if let wide = CharacterEncoding.wideForm(of: Data(unread.prefix(12))) {
-                throw ParseError.unsupportedCharacterEncoding(declared: wide.encoding.wireValue)
-            }
+            decideForm()
         }
         return try read(finishing: false)
     }
@@ -104,11 +112,11 @@ public struct StreamingBatchParser: Sendable {
     /// Close the stream. Flushes any unterminated trailing segment
     /// and emits any in-flight message. Call after the last
     /// ``feed(_:)``; if it throws, call it again to collect the
-    /// messages that follow the failure.
+    /// messages that follow the failure. A UTF-16 or UTF-32 stream that
+    /// ends inside a code unit throws ``ParseError/truncatedMessage(atByte:)``
+    /// at the unit's first byte, and its message is dropped.
     public mutating func finish() throws(ParseError) -> [Message] {
-        if bytesConsumed == 0, let wide = CharacterEncoding.wideForm(of: Data(unread)) {
-            throw ParseError.unsupportedCharacterEncoding(declared: wide.encoding.wireValue)
-        }
+        if !formDecided { decideForm() }
         return try read(finishing: true)
     }
 
@@ -130,19 +138,37 @@ public struct StreamingBatchParser: Sendable {
         var index = 0
         defer { unread.removeFirst(index) }
         do throws(ParseError) {
-            while index < unread.count {
-                let byte = unread[index]
-                index += 1
-                if let message = try step(byte) {
-                    emitted.append(message)
+            if let wide {
+                // Whole code units only: a unit split across chunks waits for its other bytes.
+                while index + wide.width <= unread.count {
+                    let start = index
+                    index += wide.width
+                    if let message = try step(unit: wide.unit(unread, at: start), from: start, in: wide) {
+                        emitted.append(message)
+                    }
+                }
+            } else {
+                while index < unread.count {
+                    let byte = unread[index]
+                    index += 1
+                    if let message = try step(byte) {
+                        emitted.append(message)
+                    }
                 }
             }
             if finishing {
-                // A line feed as the stream's last byte ends its last segment, as in `Parser`;
+                if index < unread.count {
+                    // The stream ends inside a code unit: its message is truncated, as at a NUL.
+                    let at = bytesConsumed
+                    index = unread.count
+                    dropFailingMessage()
+                    throw ParseError.truncatedMessage(atByte: at)
+                }
+                // A line feed as the stream's last character ends its last segment, as in `Parser`;
                 // the `\r` added when the message closes would hide it.
-                if options.lineTerminator == .strict, segmentBuffer.last == 0x0A {
+                if options.lineTerminator == .strict, lastUnit(of: segmentBuffer) == 0x0A {
                     // The line after a `\r\n` is the one that starts with the line feed.
-                    let position = messageSegments.count + (segmentBuffer.count == 1 ? 1 : 2)
+                    let position = messageSegments.count + (segmentBuffer.count == (wide?.width ?? 1) ? 1 : 2)
                     // A body line takes its message with it; a line that starts a run does
                     // not, and the open message is returned by the next call.
                     if !startsMessageRun(segmentBuffer) {
@@ -192,6 +218,32 @@ public struct StreamingBatchParser: Sendable {
         }
     }
 
+    /// ``step(_:)`` for one code unit of a UTF-16 or UTF-32 stream, whose bytes start at `start`
+    /// in `unread`: a unit of 0 is a NUL, and 0x0D and 0x0A end a line as the bytes do (#85). No
+    /// surrogate half is either, so no character is split.
+    private mutating func step(unit: UInt32, from start: Int, in wide: WideForm) throws(ParseError) -> Message? {
+        defer { bytesConsumed += wide.width }
+        switch unit {
+        case 0:
+            dropFailingMessage()
+            throw ParseError.truncatedMessage(atByte: bytesConsumed)
+        case 0x0D:
+            return try flushPendingSegment()
+        case 0x0A where options.lineTerminator == .lenient:
+            return try flushPendingSegment()
+        default:
+            if skippingMessage && segmentBuffer.count >= 3 * wide.width && !startsMessageRun(segmentBuffer) {
+                return nil
+            }
+            segmentBuffer.append(contentsOf: unread[start..<(start + wide.width)])
+            if messageBytes + segmentBuffer.count > maxMessageBytes && overLimit() {
+                dropFailingMessage()
+                throw ParseError.messageTooLarge(limit: maxMessageBytes)
+            }
+            return nil
+        }
+    }
+
     private mutating func flushPendingSegment() throws(ParseError) -> Message? {
         guard !segmentBuffer.isEmpty else { return nil }
         let line = segmentBuffer
@@ -200,10 +252,11 @@ public struct StreamingBatchParser: Sendable {
     }
 
     private mutating func classify(_ line: [UInt8]) throws(ParseError) -> Message? {
-        if line.count > 3, ["MSH", "BHS", "FHS"].contains(where: { line.starts(with: $0.utf8) }) {
-            separators[line[0]] = line[3]
+        let id = head(of: line)
+        if id.count > 3, Self.headers.contains(where: { id.starts(with: $0) }) {
+            separators[id[0]] = id[3]
         }
-        if line.starts(with: "MSH".utf8) {
+        if id.starts(with: Self.msh) {
             // Start the new message before parsing the one it closes, so
             // a failure in the old message cannot lose this line.
             skippingMessage = false
@@ -221,7 +274,7 @@ public struct StreamingBatchParser: Sendable {
             // rejected, not discarded with them; `Parser` checks a message's own lines. The
             // open message is not the marker's: it closes first and the next call returns it.
             if options.lineTerminator == .strict,
-               let position = Parser.segmentAfterBareLineFeed(in: [String(decoding: line, as: UTF8.self)]) {
+               let position = Parser.segmentAfterBareLineFeed(in: [text(of: line)]) {
                 if let message = try drainOpenMessage() { ready.append(message) }
                 throw ParseError.lineFeedAfterSegmentTerminator(position: position)
             }
@@ -245,10 +298,13 @@ public struct StreamingBatchParser: Sendable {
     /// which decodes them by the message's own MSH-18.
     private func parse(_ segments: [[UInt8]]) throws(ParseError) -> Message? {
         guard !segments.isEmpty else { return nil }
-        var wire = Data()
+        // A wide message carries the form's byte-order mark, so `Parser` reads it in the stream's form
+        // whatever its first line holds.
+        var wire = Data(wide?.bytes(of: 0xFEFF) ?? [])
+        let terminator = wide?.bytes(of: 0x0D) ?? [0x0D]
         for segment in segments {
             wire.append(contentsOf: segment)
-            wire.append(0x0D)
+            wire.append(contentsOf: terminator)
         }
         return try Parser(options: options).parse(wire)
     }
@@ -281,11 +337,74 @@ public struct StreamingBatchParser: Sendable {
     /// is a marker only when it is that ID alone or its fourth byte is the separator of the last
     /// MSH, BHS or FHS read (`|` before any); `BTSX|1` is a body line.
     private func startsMessageRun(_ bytes: [UInt8]) -> Bool {
-        guard let id = Self.runStarts.first(where: { bytes.starts(with: $0.utf8) }) else { return false }
+        let head = head(of: bytes)
+        guard let id = Self.runStarts.first(where: { head.starts(with: $0) }) else { return false }
         // One byte: exact for the 7-bit ASCII delimiters v2.5.1 section 2.15.9.18 asks
         // for and any single-byte set; a multi-byte UTF-8 separator matches on its lead byte only.
-        let known = separators.isEmpty ? [UInt8(ascii: "|")] : Array(separators.values)
-        return (id != "BTS" && id != "FTS") || bytes.count == 3 || known.contains(bytes[3])
+        // In UTF-16 or UTF-32 a code unit: exact.
+        let known = separators.isEmpty ? [UInt32(UInt8(ascii: "|"))] : Array(separators.values)
+        return (id != Self.bts && id != Self.fts) || head.count == 3 || known.contains(head[3])
+    }
+
+    /// Reads the stream's form from its first bytes. A UTF-16 or UTF-32 byte-order mark is
+    /// skipped, its bytes counted in offsets (#85).
+    private mutating func decideForm() {
+        formDecided = true
+        guard let found = CharacterEncoding.wideForm(of: Data(unread.prefix(12))),
+              let form = WideForm(found.encoding) else { return }
+        wide = form
+        unread.removeFirst(found.markLength)
+        bytesConsumed += found.markLength
+    }
+
+    /// The first four characters of `line` as numbers (its bytes in a narrow stream, its code
+    /// units in UTF-16 or UTF-32): an ID and the separator after it.
+    private func head(of line: [UInt8]) -> [UInt32] {
+        guard let wide else { return line.prefix(4).map(UInt32.init) }
+        return stride(from: 0, to: min(line.count, 4 * wide.width) - wide.width + 1, by: wide.width)
+            .map { wide.unit(line, at: $0) }
+    }
+
+    /// The last character of `line` as a number, or nil when it is empty.
+    private func lastUnit(of line: [UInt8]) -> UInt32? {
+        guard let wide else { return line.last.map(UInt32.init) }
+        return line.count >= wide.width ? wide.unit(line, at: line.count - wide.width) : nil
+    }
+
+    /// `line` as text, for the checks `Parser` makes on text.
+    private func text(of line: [UInt8]) -> String {
+        guard let wide else { return String(decoding: line, as: UTF8.self) }
+        return wide.encoding.decode(Data(line)) ?? ""
+    }
+
+    /// A UTF-16 or UTF-32 form: its code units' width and byte order (#85).
+    private struct WideForm: Sendable {
+        let encoding: CharacterEncoding
+        let width: Int
+        let bigEndian: Bool
+
+        init?(_ encoding: CharacterEncoding) {
+            switch encoding {
+            case .utf16LittleEndian: (width, bigEndian) = (2, false)
+            case .utf16BigEndian: (width, bigEndian) = (2, true)
+            case .utf32LittleEndian: (width, bigEndian) = (4, false)
+            case .utf32BigEndian: (width, bigEndian) = (4, true)
+            default: return nil
+            }
+            self.encoding = encoding
+        }
+
+        /// The code unit whose bytes start at `index` in `bytes`.
+        func unit(_ bytes: [UInt8], at index: Int) -> UInt32 {
+            var value: UInt32 = 0
+            for k in 0..<width { value = value << 8 | UInt32(bytes[index + (bigEndian ? k : width - 1 - k)]) }
+            return value
+        }
+
+        /// The bytes of the code unit `value`.
+        func bytes(of value: UInt32) -> [UInt8] {
+            (0..<width).map { UInt8(truncatingIfNeeded: value >> (8 * (bigEndian ? width - 1 - $0 : $0))) }
+        }
     }
 }
 

@@ -258,15 +258,29 @@ struct PerformanceTests {
 
     @Test("Stream 10,000 messages in 64 KiB chunks: first 100 within 0.2 s, all within 20 s")
     func streamTenThousand() throws {
+        try Self.streamTenThousand(label: "streamTenThousand") { Data($0.utf8) }
+    }
+
+    @Test("Stream 10,000 UTF-16 messages in 64 KiB chunks within the same budgets (#85)")
+    func streamTenThousandUTF16() throws {
+        try Self.streamTenThousand(label: "streamTenThousandUTF16", msh18: "UNICODE UTF-16") { $0.data(using: .utf16LittleEndian)! }
+    }
+
+    /// 10,000 copies of the minimal ADT^A01, each with its own MSH-10 (and `msh18` when given), written by `encode`.
+    private static func streamTenThousand(label: String, msh18: String? = nil, encode: (String) -> Data) throws {
         let fixture = try String(contentsOf: FixtureCorpus.fixtureURL(named: "adt_a01_minimal.hl7"), encoding: .utf8)
         let segments = fixture.split(whereSeparator: \.isNewline).map(String.init)
         var msh = try #require(segments.first).split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        if let msh18 {
+            while msh.count < 18 { msh.append("") }
+            msh[17] = msh18   // MSH-18: split index 17
+        }
         var wire = ""
         for n in 0..<10_000 {
             msh[9] = "PERF\(n)"   // MSH-10: split index 9, since MSH-1 is the separator itself
             wire += ([msh.joined(separator: "|")] + segments.dropFirst()).joined(separator: "\r") + "\r"
         }
-        let data = Data(wire.utf8)
+        let data = encode(wire)
         var parser = StreamingBatchParser()
         var count = 0
         var firstHundred: TimeInterval?
@@ -277,7 +291,7 @@ struct PerformanceTests {
         }
         count += try parser.finish().count
         let total = -start.timeIntervalSinceNow
-        print("perf streamTenThousand first100 \(firstHundred ?? -1) total \(total)")
+        print("perf \(label) first100 \(firstHundred ?? -1) total \(total)")
         #expect(count == 10_000)
         #expect((firstHundred ?? .infinity) < 0.2, "First 100 took \(firstHundred ?? -1)s; budget 0.2 s")
         #expect(total < 20, "10,000 took \(total)s; budget 20 s")
