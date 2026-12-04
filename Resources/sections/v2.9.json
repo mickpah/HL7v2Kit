@@ -1,0 +1,753 @@
+{
+  "segments": {
+    "ABS": {
+      "page": "139",
+      "section": "6.5.12"
+    },
+    "ACC": {
+      "page": "130",
+      "section": "6.5.9"
+    },
+    "ADD": {
+      "page": "53",
+      "section": "2.14.1"
+    },
+    "ADJ": {
+      "page": "56",
+      "section": "16.4.7"
+    },
+    "AFF": {
+      "page": "15",
+      "section": "15.4.1"
+    },
+    "AIG": {
+      "page": "56",
+      "section": "10.6.5"
+    },
+    "AIL": {
+      "page": "61",
+      "section": "10.6.6"
+    },
+    "AIP": {
+      "page": "65",
+      "section": "10.6.7"
+    },
+    "AIS": {
+      "page": "52",
+      "section": "10.6.4"
+    },
+    "AL1": {
+      "page": "169",
+      "section": "3.4.6"
+    },
+    "APR": {
+      "page": "70",
+      "section": "10.6.8"
+    },
+    "ARQ": {
+      "page": "26",
+      "section": "10.6.1"
+    },
+    "ARV": {
+      "page": "199",
+      "section": "3.4.14"
+    },
+    "AUT": {
+      "page": "56",
+      "section": "11.8.2"
+    },
+    "BHS": {
+      "page": "54",
+      "section": "2.14.2"
+    },
+    "BLC": {
+      "page": "144",
+      "section": "6.5.13"
+    },
+    "BLG": {
+      "page": "68",
+      "section": "4.5.2"
+    },
+    "BPO": {
+      "page": "135",
+      "section": "4.14.1"
+    },
+    "BPX": {
+      "page": "140",
+      "section": "4.14.2"
+    },
+    "BTS": {
+      "page": "57",
+      "section": "2.14.3"
+    },
+    "BTX": {
+      "page": "149",
+      "section": "4.14.3"
+    },
+    "BUI": {
+      "page": "183",
+      "section": "4.17.2"
+    },
+    "CDM": {
+      "page": "95",
+      "section": "8.10.2"
+    },
+    "CDO": {
+      "page": "106",
+      "section": "4A.4.9"
+    },
+    "CER": {
+      "page": "17",
+      "section": "15.4.2"
+    },
+    "CM0": {
+      "page": "106",
+      "section": "8.11.2"
+    },
+    "CM1": {
+      "page": "110",
+      "section": "8.11.3"
+    },
+    "CM2": {
+      "page": "111",
+      "section": "8.11.4"
+    },
+    "CNS": {
+      "page": "54",
+      "section": "13.4.8"
+    },
+    "CON": {
+      "page": "25",
+      "section": "9.7.1"
+    },
+    "CSP": {
+      "page": "125",
+      "section": "7.8.2"
+    },
+    "CSR": {
+      "page": "118",
+      "section": "7.8.1"
+    },
+    "CSS": {
+      "page": "126",
+      "section": "7.8.3"
+    },
+    "CTD": {
+      "page": "71",
+      "section": "11.8.4"
+    },
+    "CTI": {
+      "page": "127",
+      "section": "7.8.4"
+    },
+    "CTR": {
+      "page": "121",
+      "section": "8.14.2"
+    },
+    "DB1": {
+      "page": "193",
+      "section": "3.4.12"
+    },
+    "DEV": {
+      "page": "65",
+      "section": "17.9.1"
+    },
+    "DG1": {
+      "page": "40",
+      "section": "6.5.2"
+    },
+    "DMI": {
+      "page": "117",
+      "section": "8.13.2"
+    },
+    "DON": {
+      "page": "173",
+      "section": "4.17.1"
+    },
+    "DPS": {
+      "page": "75",
+      "section": "8.8.19"
+    },
+    "DRG": {
+      "page": "45",
+      "section": "6.5.3"
+    },
+    "DSC": {
+      "page": "58",
+      "section": "2.14.4"
+    },
+    "DSP": {
+      "page": "48",
+      "section": "5.5.1"
+    },
+    "DST": {
+      "page": "62",
+      "section": "13.4.13"
+    },
+    "ECD": {
+      "page": "52",
+      "section": "13.4.5"
+    },
+    "ECR": {
+      "page": "53",
+      "section": "13.4.6"
+    },
+    "EDU": {
+      "page": "24",
+      "section": "15.4.3"
+    },
+    "EQP": {
+      "page": "61",
+      "section": "13.4.12"
+    },
+    "EQU": {
+      "page": "31",
+      "section": "13.4.1"
+    },
+    "ERR": {
+      "page": "59",
+      "section": "2.14.5"
+    },
+    "EVN": {
+      "page": "106",
+      "section": "3.4.1"
+    },
+    "FAC": {
+      "page": "158",
+      "section": "7.12.6"
+    },
+    "FHS": {
+      "page": "62",
+      "section": "2.14.6"
+    },
+    "FT1": {
+      "page": "21",
+      "section": "6.5.1"
+    },
+    "FTS": {
+      "page": "65",
+      "section": "2.14.7"
+    },
+    "GOL": {
+      "page": "19",
+      "section": "12.4.1"
+    },
+    "GP1": {
+      "page": "146",
+      "section": "6.5.15"
+    },
+    "GP2": {
+      "page": "148",
+      "section": "6.5.16"
+    },
+    "GT1": {
+      "page": "58",
+      "section": "6.5.5"
+    },
+    "IAM": {
+      "page": "170",
+      "section": "3.4.7"
+    },
+    "IAR": {
+      "page": "182",
+      "section": "3.4.8"
+    },
+    "IIM": {
+      "page": "7",
+      "section": "17.5.1"
+    },
+    "ILT": {
+      "page": "34",
+      "section": "17.5.8"
+    },
+    "IN1": {
+      "page": "77",
+      "section": "6.5.6"
+    },
+    "IN2": {
+      "page": "95",
+      "section": "6.5.7"
+    },
+    "IN3": {
+      "page": "118",
+      "section": "6.5.8"
+    },
+    "INV": {
+      "page": "46",
+      "section": "13.4.4"
+    },
+    "IPC": {
+      "page": "93",
+      "section": "4.5.6"
+    },
+    "IPR": {
+      "page": "62",
+      "section": "16.4.9"
+    },
+    "ISD": {
+      "page": "32",
+      "section": "13.4.2"
+    },
+    "ITM": {
+      "page": "11",
+      "section": "17.5.2"
+    },
+    "IVC": {
+      "page": "31",
+      "section": "16.4.2"
+    },
+    "IVT": {
+      "page": "28",
+      "section": "17.5.7"
+    },
+    "LAN": {
+      "page": "27",
+      "section": "15.4.4"
+    },
+    "LCC": {
+      "page": "91",
+      "section": "8.9.6"
+    },
+    "LCH": {
+      "page": "82",
+      "section": "8.9.3"
+    },
+    "LDP": {
+      "page": "87",
+      "section": "8.9.5"
+    },
+    "LOC": {
+      "page": "78",
+      "section": "8.9.2"
+    },
+    "LRL": {
+      "page": "85",
+      "section": "8.9.4"
+    },
+    "MCP": {
+      "page": "74",
+      "section": "8.8.18"
+    },
+    "MFA": {
+      "page": "12",
+      "section": "8.5.3"
+    },
+    "MFE": {
+      "page": "10",
+      "section": "8.5.2"
+    },
+    "MFI": {
+      "page": "9",
+      "section": "8.5.1"
+    },
+    "MRG": {
+      "page": "184",
+      "section": "3.4.10"
+    },
+    "MSA": {
+      "page": "66",
+      "section": "2.14.8"
+    },
+    "MSH": {
+      "page": "67",
+      "section": "2.14.9"
+    },
+    "NCK": {
+      "page": "4",
+      "section": "14.4.1"
+    },
+    "NDS": {
+      "page": "53",
+      "section": "13.4.7"
+    },
+    "NK1": {
+      "page": "153",
+      "section": "3.4.5"
+    },
+    "NPU": {
+      "page": "183",
+      "section": "3.4.9"
+    },
+    "NSC": {
+      "page": "4",
+      "section": "14.4.2"
+    },
+    "NST": {
+      "page": "6",
+      "section": "14.4.3"
+    },
+    "NTE": {
+      "page": "77",
+      "section": "2.14.10"
+    },
+    "OBR": {
+      "page": "70",
+      "section": "4.5.3"
+    },
+    "OBX": {
+      "page": "58",
+      "section": "7.4.2"
+    },
+    "ODS": {
+      "page": "111",
+      "section": "4.8.1"
+    },
+    "ODT": {
+      "page": "112",
+      "section": "4.8.2"
+    },
+    "OH1": {
+      "page": "203",
+      "section": "3.4.15"
+    },
+    "OH2": {
+      "page": "204",
+      "section": "3.4.16"
+    },
+    "OH3": {
+      "page": "209",
+      "section": "3.4.17"
+    },
+    "OH4": {
+      "page": "211",
+      "section": "3.4.18"
+    },
+    "OM1": {
+      "page": "29",
+      "section": "8.8.9"
+    },
+    "OM2": {
+      "page": "47",
+      "section": "8.8.10"
+    },
+    "OM3": {
+      "page": "50",
+      "section": "8.8.11"
+    },
+    "OM4": {
+      "page": "52",
+      "section": "8.8.12"
+    },
+    "OM5": {
+      "page": "57",
+      "section": "8.8.13"
+    },
+    "OM6": {
+      "page": "58",
+      "section": "8.8.14"
+    },
+    "OM7": {
+      "page": "59",
+      "section": "8.8.15"
+    },
+    "OMC": {
+      "page": "65",
+      "section": "8.8.16"
+    },
+    "ORC": {
+      "page": "56",
+      "section": "4.5.1"
+    },
+    "ORG": {
+      "page": "28",
+      "section": "15.4.5"
+    },
+    "OVR": {
+      "page": "80",
+      "section": "2.14.11"
+    },
+    "PAC": {
+      "page": "174",
+      "section": "7.16.3"
+    },
+    "PCE": {
+      "page": "27",
+      "section": "17.5.6"
+    },
+    "PCR": {
+      "page": "149",
+      "section": "7.12.3"
+    },
+    "PD1": {
+      "page": "187",
+      "section": "3.4.11"
+    },
+    "PDA": {
+      "page": "195",
+      "section": "3.4.13"
+    },
+    "PDC": {
+      "page": "156",
+      "section": "7.12.5"
+    },
+    "PEO": {
+      "page": "143",
+      "section": "7.12.2"
+    },
+    "PES": {
+      "page": "138",
+      "section": "7.12.1"
+    },
+    "PID": {
+      "page": "109",
+      "section": "3.4.2"
+    },
+    "PKG": {
+      "page": "25",
+      "section": "17.5.5"
+    },
+    "PM1": {
+      "page": "67",
+      "section": "8.8.17"
+    },
+    "PMT": {
+      "page": "59",
+      "section": "16.4.8"
+    },
+    "PR1": {
+      "page": "53",
+      "section": "6.5.4"
+    },
+    "PRA": {
+      "page": "32",
+      "section": "15.4.6"
+    },
+    "PRB": {
+      "page": "23",
+      "section": "12.4.2"
+    },
+    "PRC": {
+      "page": "98",
+      "section": "8.10.3"
+    },
+    "PRD": {
+      "page": "64",
+      "section": "11.8.3"
+    },
+    "PRT": {
+      "page": "86",
+      "section": "7.4.4"
+    },
+    "PSG": {
+      "page": "44",
+      "section": "16.4.5"
+    },
+    "PSH": {
+      "page": "153",
+      "section": "7.12.4"
+    },
+    "PSL": {
+      "page": "45",
+      "section": "16.4.6"
+    },
+    "PSS": {
+      "page": "43",
+      "section": "16.4.4"
+    },
+    "PTH": {
+      "page": "29",
+      "section": "12.4.3"
+    },
+    "PV1": {
+      "page": "122",
+      "section": "3.4.3"
+    },
+    "PV2": {
+      "page": "142",
+      "section": "3.4.4"
+    },
+    "PYE": {
+      "page": "40",
+      "section": "16.4.3"
+    },
+    "QAK": {
+      "page": "49",
+      "section": "5.5.2"
+    },
+    "QID": {
+      "page": "50",
+      "section": "5.5.3"
+    },
+    "QPD": {
+      "page": "50",
+      "section": "5.5.4"
+    },
+    "QRI": {
+      "page": "51",
+      "section": "5.5.5"
+    },
+    "RCP": {
+      "page": "52",
+      "section": "5.5.6"
+    },
+    "RDF": {
+      "page": "54",
+      "section": "5.5.7"
+    },
+    "RDT": {
+      "page": "55",
+      "section": "5.5.8"
+    },
+    "REL": {
+      "page": "33",
+      "section": "12.4.5"
+    },
+    "RF1": {
+      "page": "49",
+      "section": "11.8.1"
+    },
+    "RFI": {
+      "page": "30",
+      "section": "16.4.1"
+    },
+    "RGS": {
+      "page": "51",
+      "section": "10.6.3"
+    },
+    "RMI": {
+      "page": "145",
+      "section": "6.5.14"
+    },
+    "ROL": {
+      "page": "36",
+      "section": "15.4.7"
+    },
+    "RQ1": {
+      "page": "124",
+      "section": "4.11.2"
+    },
+    "RQD": {
+      "page": "121",
+      "section": "4.11.1"
+    },
+    "RXA": {
+      "page": "93",
+      "section": "4A.4.7"
+    },
+    "RXC": {
+      "page": "54",
+      "section": "4A.4.3"
+    },
+    "RXD": {
+      "page": "73",
+      "section": "4A.4.5"
+    },
+    "RXE": {
+      "page": "57",
+      "section": "4A.4.4"
+    },
+    "RXG": {
+      "page": "84",
+      "section": "4A.4.6"
+    },
+    "RXO": {
+      "page": "38",
+      "section": "4A.4.1"
+    },
+    "RXR": {
+      "page": "51",
+      "section": "4A.4.2"
+    },
+    "RXV": {
+      "page": "101",
+      "section": "4A.4.8"
+    },
+    "SAC": {
+      "page": "33",
+      "section": "13.4.3"
+    },
+    "SCD": {
+      "page": "54",
+      "section": "17.8.4"
+    },
+    "SCH": {
+      "page": "37",
+      "section": "10.6.2"
+    },
+    "SCP": {
+      "page": "50",
+      "section": "17.8.1"
+    },
+    "SDD": {
+      "page": "52",
+      "section": "17.8.3"
+    },
+    "SFT": {
+      "page": "84",
+      "section": "2.14.12"
+    },
+    "SGH": {
+      "page": "86",
+      "section": "2.14.13"
+    },
+    "SGT": {
+      "page": "86",
+      "section": "2.14.14"
+    },
+    "SHP": {
+      "page": "171",
+      "section": "7.16.2"
+    },
+    "SID": {
+      "page": "60",
+      "section": "13.4.11"
+    },
+    "SLT": {
+      "page": "52",
+      "section": "17.8.2"
+    },
+    "SPM": {
+      "page": "76",
+      "section": "7.4.3"
+    },
+    "STF": {
+      "page": "36",
+      "section": "15.4.8"
+    },
+    "STZ": {
+      "page": "21",
+      "section": "17.5.3"
+    },
+    "TCC": {
+      "page": "55",
+      "section": "13.4.9"
+    },
+    "TCD": {
+      "page": "58",
+      "section": "13.4.10"
+    },
+    "TQ1": {
+      "page": "86",
+      "section": "4.5.4"
+    },
+    "TQ2": {
+      "page": "90",
+      "section": "4.5.5"
+    },
+    "TXA": {
+      "page": "30",
+      "section": "9.7.3"
+    },
+    "UAC": {
+      "page": "87",
+      "section": "2.14.15"
+    },
+    "UB1": {
+      "page": "133",
+      "section": "6.5.10"
+    },
+    "UB2": {
+      "page": "136",
+      "section": "6.5.11"
+    },
+    "VAR": {
+      "page": "31",
+      "section": "12.4.4"
+    },
+    "VND": {
+      "page": "23",
+      "section": "17.5.4"
+    }
+  },
+  "version": "2.9"
+}

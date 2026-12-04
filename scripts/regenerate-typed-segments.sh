@@ -29,6 +29,7 @@ COMPOSITES_OUTPUT_DIR="$REPO_ROOT/Sources/HL7v2Kit/Composite/Generated"
 STRUCTURES_DIR="$REPO_ROOT/Resources/structures"
 STRUCTURES_OUTPUT_DIR="$REPO_ROOT/Sources/HL7v2Kit/Structures/Generated"
 STRUCT_BASES_FILE="$REPO_ROOT/Resources/struct-bases.json"
+SECTIONS_DIR="$REPO_ROOT/Resources/sections"
 
 # The Testing module ships with full Xcode, not Command Line Tools. The
 # codegen target itself only imports Foundation, but `swift run` plans the
@@ -38,4 +39,4 @@ if [[ -z "${DEVELOPER_DIR:-}" && -d "/Applications/Xcode.app/Contents/Developer"
   export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
 fi
 
-xcrun swift run --package-path "$REPO_ROOT" HL7v2KitCodegen "$SCHEMAS_DIR" "$OUTPUT_DIR" "$TABLES_DIR" "$TABLES_OUTPUT_DIR" "$DATATYPES_DIR" "$DATATYPES_OUTPUT_DIR" "$PROFILES_DIR" "$PROFILES_OUTPUT_DIR" "$COMPOSITES_FILE" "$COMPOSITES_OUTPUT_DIR" "$STRUCTURES_DIR" "$STRUCTURES_OUTPUT_DIR" "$STRUCT_BASES_FILE"
+xcrun swift run --package-path "$REPO_ROOT" HL7v2KitCodegen "$SCHEMAS_DIR" "$OUTPUT_DIR" "$TABLES_DIR" "$TABLES_OUTPUT_DIR" "$DATATYPES_DIR" "$DATATYPES_OUTPUT_DIR" "$PROFILES_DIR" "$PROFILES_OUTPUT_DIR" "$COMPOSITES_FILE" "$COMPOSITES_OUTPUT_DIR" "$STRUCTURES_DIR" "$STRUCTURES_OUTPUT_DIR" "$STRUCT_BASES_FILE" "$SECTIONS_DIR"

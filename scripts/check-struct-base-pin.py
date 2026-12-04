@@ -42,7 +42,7 @@ def run_codegen(scratch, pins_file):
         os.path.join(res, "profiles"), out["Locale"],
         os.path.join(res, "composites", "composite-views.json"), out["Composite"],
         os.path.join(res, "structures"), out["Structures"],
-        pins_file,
+        pins_file, os.path.join(scratch, "sections"),
     ]
     env = dict(os.environ)
     if os.path.isdir("/Applications/Xcode.app/Contents/Developer"):
@@ -88,6 +88,14 @@ def make_scratch_schemas(scratch):
     zzp = dict(prt, segmentID="ZZP", description="Synthetic unpinned segment")
     with open(os.path.join(fake, "ZZP.json"), "w", encoding="utf-8") as f:
         json.dump(zzp, f, indent=2)
+    # The codegen requires a printed section for every schema segment: give the synthetic ZZP one.
+    sections = os.path.join(scratch, "sections")
+    shutil.copytree(os.path.join(REPO, "Resources", "sections"), sections)
+    with open(os.path.join(sections, "v2.7.1.json"), encoding="utf-8") as f:
+        printed = json.load(f)
+    printed["segments"]["ZZP"] = {"section": "0.0.0", "page": "0"}
+    with open(os.path.join(sections, "v2.7.1.json"), "w", encoding="utf-8") as f:
+        json.dump(printed, f, indent=2)
 
 
 def check_pinned_base_does_not_move(scratch):

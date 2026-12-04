@@ -1,0 +1,605 @@
+{
+  "segments": {
+    "ABS": {
+      "page": "6-100",
+      "section": "6.5.12"
+    },
+    "ACC": {
+      "page": "6-91",
+      "section": "6.5.9"
+    },
+    "ADD": {
+      "page": "2-62",
+      "section": "2.15.1"
+    },
+    "AFF": {
+      "page": "15-9",
+      "section": "15.4.1"
+    },
+    "AIG": {
+      "page": "10-51",
+      "section": "10.6.5"
+    },
+    "AIL": {
+      "page": "10-54",
+      "section": "10.6.6"
+    },
+    "AIP": {
+      "page": "10-58",
+      "section": "10.6.7"
+    },
+    "AIS": {
+      "page": "10-47",
+      "section": "10.6.4"
+    },
+    "AL1": {
+      "page": "3-121",
+      "section": "3.4.6"
+    },
+    "APR": {
+      "page": "10-62",
+      "section": "10.6.8"
+    },
+    "ARQ": {
+      "page": "10-27",
+      "section": "10.6.1"
+    },
+    "AUT": {
+      "page": "11-27",
+      "section": "11.6.2"
+    },
+    "BHS": {
+      "page": "2-63",
+      "section": "2.15.2"
+    },
+    "BLC": {
+      "page": "6-106",
+      "section": "6.5.13"
+    },
+    "BLG": {
+      "page": "4-50",
+      "section": "4.5.2"
+    },
+    "BPO": {
+      "page": "4-212",
+      "section": "4.21.1"
+    },
+    "BPX": {
+      "page": "4-216",
+      "section": "4.21.2"
+    },
+    "BTS": {
+      "page": "2-65",
+      "section": "2.15.3"
+    },
+    "BTX": {
+      "page": "4-224",
+      "section": "4.21.3"
+    },
+    "CDM": {
+      "page": "8-76",
+      "section": "8.10.2"
+    },
+    "CER": {
+      "page": "15-10",
+      "section": "15.4.2"
+    },
+    "CM0": {
+      "page": "8-85",
+      "section": "8.11.2"
+    },
+    "CM1": {
+      "page": "8-89",
+      "section": "8.11.3"
+    },
+    "CM2": {
+      "page": "8-90",
+      "section": "8.11.4"
+    },
+    "CNS": {
+      "page": "13-47",
+      "section": "13.4.8"
+    },
+    "CON": {
+      "page": "9-38",
+      "section": "9.9.4"
+    },
+    "CSP": {
+      "page": "7-90",
+      "section": "7.8.2"
+    },
+    "CSR": {
+      "page": "7-85",
+      "section": "7.8.1"
+    },
+    "CSS": {
+      "page": "7-90",
+      "section": "7.8.3"
+    },
+    "CTD": {
+      "page": "11-32",
+      "section": "11.6.4"
+    },
+    "CTI": {
+      "page": "7-91",
+      "section": "7.8.4"
+    },
+    "DB1": {
+      "page": "3-137",
+      "section": "3.4.11"
+    },
+    "DG1": {
+      "page": "6-24",
+      "section": "6.5.2"
+    },
+    "DRG": {
+      "page": "6-30",
+      "section": "6.5.3"
+    },
+    "DSC": {
+      "page": "2-65",
+      "section": "2.15.4"
+    },
+    "DSP": {
+      "page": "5-43",
+      "section": "5.5.1"
+    },
+    "ECD": {
+      "page": "13-43",
+      "section": "13.4.5"
+    },
+    "ECR": {
+      "page": "13-45",
+      "section": "13.4.6"
+    },
+    "EDU": {
+      "page": "15-17",
+      "section": "15.4.3"
+    },
+    "EQL": {
+      "page": "5-123",
+      "section": "5.10.5.1"
+    },
+    "EQP": {
+      "page": "13-54",
+      "section": "13.4.12"
+    },
+    "EQU": {
+      "page": "13-23",
+      "section": "13.4.1"
+    },
+    "ERQ": {
+      "page": "5-124",
+      "section": "5.10.5.2"
+    },
+    "ERR": {
+      "page": "2-67",
+      "section": "2.15.5"
+    },
+    "EVN": {
+      "page": "3-69",
+      "section": "3.4.1"
+    },
+    "FAC": {
+      "page": "7-122",
+      "section": "7.12.6"
+    },
+    "FHS": {
+      "page": "2-71",
+      "section": "2.15.6"
+    },
+    "FT1": {
+      "page": "6-15",
+      "section": "6.5.1"
+    },
+    "FTS": {
+      "page": "2-72",
+      "section": "2.15.7"
+    },
+    "GOL": {
+      "page": "12-25",
+      "section": "12.4.1"
+    },
+    "GP1": {
+      "page": "6-108",
+      "section": "6.5.15"
+    },
+    "GP2": {
+      "page": "6-111",
+      "section": "6.5.16"
+    },
+    "GT1": {
+      "page": "6-39",
+      "section": "6.5.5"
+    },
+    "IAM": {
+      "page": "3-123",
+      "section": "3.4.7"
+    },
+    "IIM": {
+      "page": "8-92",
+      "section": "8.12.2"
+    },
+    "IN1": {
+      "page": "6-53",
+      "section": "6.5.6"
+    },
+    "IN2": {
+      "page": "6-66",
+      "section": "6.5.7"
+    },
+    "IN3": {
+      "page": "6-84",
+      "section": "6.5.8"
+    },
+    "INV": {
+      "page": "13-38",
+      "section": "13.4.4"
+    },
+    "IPC": {
+      "page": "4-80",
+      "section": "4.5.6"
+    },
+    "ISD": {
+      "page": "13-25",
+      "section": "13.4.2"
+    },
+    "LAN": {
+      "page": "15-19",
+      "section": "15.4.4"
+    },
+    "LCC": {
+      "page": "8-73",
+      "section": "8.9.6"
+    },
+    "LCH": {
+      "page": "8-64",
+      "section": "8.9.3"
+    },
+    "LDP": {
+      "page": "8-69",
+      "section": "8.9.5"
+    },
+    "LOC": {
+      "page": "8-61",
+      "section": "8.9.2"
+    },
+    "LRL": {
+      "page": "8-67",
+      "section": "8.9.4"
+    },
+    "MFA": {
+      "page": "8-15",
+      "section": "8.5.3"
+    },
+    "MFE": {
+      "page": "8-14",
+      "section": "8.5.2"
+    },
+    "MFI": {
+      "page": "8-12",
+      "section": "8.5.1"
+    },
+    "MRG": {
+      "page": "3-129",
+      "section": "3.4.9"
+    },
+    "MSA": {
+      "page": "2-73",
+      "section": "2.15.8"
+    },
+    "MSH": {
+      "page": "2-74",
+      "section": "2.15.9"
+    },
+    "NCK": {
+      "page": "14-5",
+      "section": "14.4.1"
+    },
+    "NDS": {
+      "page": "13-46",
+      "section": "13.4.7"
+    },
+    "NK1": {
+      "page": "3-112",
+      "section": "3.4.5"
+    },
+    "NPU": {
+      "page": "3-128",
+      "section": "3.4.8"
+    },
+    "NSC": {
+      "page": "14-5",
+      "section": "14.4.2"
+    },
+    "NST": {
+      "page": "14-7",
+      "section": "14.4.3"
+    },
+    "NTE": {
+      "page": "2-83",
+      "section": "2.15.10"
+    },
+    "OBR": {
+      "page": "4-52",
+      "section": "4.5.3"
+    },
+    "OBX": {
+      "page": "7-42",
+      "section": "7.4.2"
+    },
+    "ODS": {
+      "page": "4-98",
+      "section": "4.8.1"
+    },
+    "ODT": {
+      "page": "4-99",
+      "section": "4.8.2"
+    },
+    "OM1": {
+      "page": "8-27",
+      "section": "8.8.8"
+    },
+    "OM2": {
+      "page": "8-44",
+      "section": "8.8.9"
+    },
+    "OM3": {
+      "page": "8-48",
+      "section": "8.8.10"
+    },
+    "OM4": {
+      "page": "8-49",
+      "section": "8.8.11"
+    },
+    "OM5": {
+      "page": "8-52",
+      "section": "8.8.12"
+    },
+    "OM6": {
+      "page": "8-53",
+      "section": "8.8.13"
+    },
+    "OM7": {
+      "page": "8-54",
+      "section": "8.8.14"
+    },
+    "ORC": {
+      "page": "4-28",
+      "section": "4.5.1"
+    },
+    "ORG": {
+      "page": "15-20",
+      "section": "15.4.5"
+    },
+    "OVR": {
+      "page": "2-84",
+      "section": "2.15.11"
+    },
+    "PCR": {
+      "page": "7-113",
+      "section": "7.12.3"
+    },
+    "PD1": {
+      "page": "3-132",
+      "section": "3.4.10"
+    },
+    "PDA": {
+      "page": "3-139",
+      "section": "3.4.12"
+    },
+    "PDC": {
+      "page": "7-120",
+      "section": "7.12.5"
+    },
+    "PEO": {
+      "page": "7-107",
+      "section": "7.12.2"
+    },
+    "PES": {
+      "page": "7-103",
+      "section": "7.12.1"
+    },
+    "PID": {
+      "page": "3-72",
+      "section": "3.4.2"
+    },
+    "PR1": {
+      "page": "6-32",
+      "section": "6.5.4"
+    },
+    "PRA": {
+      "page": "15-24",
+      "section": "15.4.6"
+    },
+    "PRB": {
+      "page": "12-30",
+      "section": "12.4.2"
+    },
+    "PRC": {
+      "page": "8-79",
+      "section": "8.10.3"
+    },
+    "PRD": {
+      "page": "11-29",
+      "section": "11.6.3"
+    },
+    "PSH": {
+      "page": "7-118",
+      "section": "7.12.4"
+    },
+    "PTH": {
+      "page": "12-34",
+      "section": "12.4.4"
+    },
+    "PV1": {
+      "page": "3-86",
+      "section": "3.4.3"
+    },
+    "PV2": {
+      "page": "3-101",
+      "section": "3.4.4"
+    },
+    "QAK": {
+      "page": "5-44",
+      "section": "5.5.2"
+    },
+    "QID": {
+      "page": "5-45",
+      "section": "5.5.3"
+    },
+    "QPD": {
+      "page": "5-45",
+      "section": "5.5.4"
+    },
+    "QRD": {
+      "page": "5-125",
+      "section": "5.10.5.3"
+    },
+    "QRF": {
+      "page": "5-129",
+      "section": "5.10.5.4"
+    },
+    "QRI": {
+      "page": "5-47",
+      "section": "5.5.5"
+    },
+    "RCP": {
+      "page": "5-48",
+      "section": "5.5.6"
+    },
+    "RDF": {
+      "page": "5-51",
+      "section": "5.5.7"
+    },
+    "RDT": {
+      "page": "5-51",
+      "section": "5.5.8"
+    },
+    "RF1": {
+      "page": "11-23",
+      "section": "11.6.1"
+    },
+    "RGS": {
+      "page": "10-46",
+      "section": "10.6.3"
+    },
+    "RMI": {
+      "page": "6-107",
+      "section": "6.5.14"
+    },
+    "ROL": {
+      "page": "15-27",
+      "section": "15.4.7"
+    },
+    "RQ1": {
+      "page": "4-109",
+      "section": "4.11.2"
+    },
+    "RQD": {
+      "page": "4-107",
+      "section": "4.11.1"
+    },
+    "RXA": {
+      "page": "4-180",
+      "section": "4.14.7"
+    },
+    "RXC": {
+      "page": "4-152",
+      "section": "4.14.3"
+    },
+    "RXD": {
+      "page": "4-166",
+      "section": "4.14.5"
+    },
+    "RXE": {
+      "page": "4-154",
+      "section": "4.14.4"
+    },
+    "RXG": {
+      "page": "4-174",
+      "section": "4.14.6"
+    },
+    "RXO": {
+      "page": "4-139",
+      "section": "4.14.1"
+    },
+    "RXR": {
+      "page": "4-148",
+      "section": "4.14.2"
+    },
+    "SAC": {
+      "page": "13-26",
+      "section": "13.4.3"
+    },
+    "SCH": {
+      "page": "10-36",
+      "section": "10.6.2"
+    },
+    "SFT": {
+      "page": "2-88",
+      "section": "2.15.12"
+    },
+    "SID": {
+      "page": "13-53",
+      "section": "13.4.11"
+    },
+    "SPM": {
+      "page": "7-59",
+      "section": "7.4.3"
+    },
+    "SPR": {
+      "page": "5-131",
+      "section": "5.10.5.5"
+    },
+    "STF": {
+      "page": "15-31",
+      "section": "15.4.8"
+    },
+    "TCC": {
+      "page": "13-48",
+      "section": "13.4.9"
+    },
+    "TCD": {
+      "page": "13-51",
+      "section": "13.4.10"
+    },
+    "TQ1": {
+      "page": "4-71",
+      "section": "4.5.4"
+    },
+    "TQ2": {
+      "page": "4-76",
+      "section": "4.5.5"
+    },
+    "TXA": {
+      "page": "9-16",
+      "section": "9.6.1"
+    },
+    "UB1": {
+      "page": "6-94",
+      "section": "6.5.10"
+    },
+    "UB2": {
+      "page": "6-98",
+      "section": "6.5.11"
+    },
+    "URD": {
+      "page": "5-132",
+      "section": "5.10.5.6"
+    },
+    "URS": {
+      "page": "5-134",
+      "section": "5.10.5.7"
+    },
+    "VAR": {
+      "page": "12-35",
+      "section": "12.4.5"
+    },
+    "VTQ": {
+      "page": "5-136",
+      "section": "5.10.5.8"
+    }
+  },
+  "version": "2.5.1"
+}
