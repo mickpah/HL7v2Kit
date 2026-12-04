@@ -236,18 +236,47 @@ The read and the validator are not the same thing, in two ways.
 
 ## Coverage
 
-The generated conformance register (a private record, 302 rows
-for 263 points, reconciled with the shipped state) classes every point:
+``HL7Locale/conformancePoints`` gives every conformance point of Appendix 5 as data, 263 of them, each a
+``ConformancePoint`` with its identifier, revision, printed page, whom it binds, the classes of message it
+applies to, its ``ConformancePoint/status`` and the package's own note. A point carries none of the ADRM's
+wording: read the statement at the page given.
 
-| Class | Points | Meaning |
+| ``ConformancePoint/Status`` | Points | Meaning |
 | --- | ---: | --- |
-| SHIPPED | 80 | enforced in full |
-| PARTIAL | 16 | the wire-decidable half enforced; the rest stated per point |
-| REGISTERED | 5 | a known limitation, registered with its citation |
-| BASE | 9 | already enforced by the base v2.4 checks; the profile adds nothing |
-| RECEIVER | 74 | what a receiver must do, not what a message must contain |
-| OUT | 76 | out of scope by nature: transport, payload content, cross-message state |
-| WITHDRAWN | 3 | removed by the ADRM's revision r2 |
+| `enforced` | 80 | enforced in full |
+| `partlyEnforced` | 16 | the wire-decidable half enforced; the note says what is not |
+| `registered` | 5 | a known limitation, recorded as such |
+| `enforcedByBase` | 9 | already enforced by the base v2.4 checks; the profile adds nothing |
+| `receiverBehaviour` | 74 | what a receiver must do, not what a message must contain |
+| `outOfScope` | 76 | out of scope by nature: transport, payload content, cross-message state |
+| `withdrawn` | 3 | removed by the ADRM's revision r2 |
+
+```swift
+let points = HL7Locale.auLocalisation.conformancePoints
+let partial = points.filter { $0.status == .partlyEnforced }
+for point in partial { print(point.id, "p", point.page, point.note ?? "") }
+```
+
+An Australian finding names the points it enforces, so a report can be read against the list:
+
+```swift
+for issue in report.issues {
+    guard let citation = issue.citation, citation.source == .adrm2021 else { continue }
+    let enforced = points.filter { point in
+        citation.rules.contains { point.id == $0 || point.id.hasPrefix($0 + ".") }
+    }
+    print(issue.location.pathDescription, enforced.map(\.id), citation.page ?? "")
+}
+```
+
+The prefix test is for the two rules that name a heading (`HL7au:000040`, `HL7au:00044.2`): a heading stands
+for the points numbered under it. A rule named `ADRM-prose:P-n` enforces a sentence of the ADRM's body, which
+has no Appendix 5 point; its citation gives the section and page instead. Two identifiers
+(`HL7au:00044.3.4`, `HL7au:00104.1.1`) are printed on two rows each, so an identifier can name two points.
+Two points sit oddly in the join, and both are as intended: `HL7au:000022.1` is enforced by running
+`HL7au:00047.1` and `HL7au:00047.2` on every batched message, so no finding names it; and the OBX-5 length
+finding names `HL7au:000019`, an out-of-scope point, because that point is where the print gives "16 MB" its
+figure.
 
 ### What is partial, and what you can check yourself
 

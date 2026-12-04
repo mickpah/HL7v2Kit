@@ -239,6 +239,33 @@ Each ``ValidationIssue`` carries:
 - ``ValidationIssue/code``: the ``IssueCode``; its ``IssueCode/number`` is a stable number for the check (see <doc:#Issue-codes>).
 - ``ValidationIssue/location``: an ``IssueLocation`` with the segment ID, the 1-based occurrence of that segment, and optional field, repetition, component and subcomponent indices. ``IssueLocation/repetitionIndex`` is set when the issue concerns one repetition of the field (a value, a missing component, a length or format fault) and is nil when it concerns the field as a whole (a required field that is absent, too many repetitions, a deprecated field). `location.pathDescription` renders `PID[1]-3`, `PID[1]-3~2.1`, `PID[1]-3~1.4.3` or `ZAU[1]`, in the package's own path form.
 - ``ValidationIssue/message``: a readable summary for logs or display. It quotes the message value it is about; with ``ValidationOptions/valueExcerpts`` set to `false` it writes `[value]` instead, except for the few values that describe the message's form, which that option lists.
+- ``ValidationIssue/citation``: an ``IssueCitation``, where the rule is printed, as data. Every issue the validators report has one.
+
+### Citations
+
+A citation says which print a rule is read from and where, so a viewer can show "v2.5.1 section 3.4.2, page 3-72" or link a finding to its conformance point without cutting the message apart.
+
+```swift
+for issue in report.issues {
+    guard let citation = issue.citation else { continue }
+    switch citation.source {
+    case .hl7(let version): print("HL7 v\(version.rawValue)", citation.section ?? "", citation.page ?? "")
+    case .adrm2021: print("ADRM 2021.1", citation.rules, citation.section ?? "", citation.page ?? "")
+    case .callerGrammar: print("your Z-segment grammar")
+    @unknown default: break
+    }
+}
+```
+
+| Finding | What its citation gives |
+| --- | --- |
+| A field of a segment the version defines | The version the message is validated against, with the section and printed page of the segment's attribute table. A finding about a component of the field cites the same table. |
+| A check that enforces a rule printed elsewhere | That section: escape sequences, the malformed segment ID, a message structure (with the page it is printed on), a withdrawn segment's Appendix A. The source is the version whose print the rule is read from, which for a few rules is not the message's. |
+| A field checked against a caller's Z-segment grammar | ``IssueCitation/Source/callerGrammar`` and nothing more. |
+| An Australian rule | ``IssueCitation/Source/adrm2021``, the points the rule enforces in ``IssueCitation/rules``, the revision, the section, the page and the package's short wording in ``IssueCitation/summary``. See <doc:AustralianLocalisation>. |
+| Anything else | The version alone. |
+
+``IssueCitation/page`` is the label the print's footer shows, a string: `"2-74"` in a version that numbers pages by chapter, `"57"` in one that does not. Sections and pages come from the prints by extraction (`Resources/sections/`), one entry per segment per version. A 2.7 or 2.8 message cites v2.7.1 or v2.8.2, the text it is validated against.
 
 ## Issue codes
 

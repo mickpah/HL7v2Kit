@@ -115,8 +115,11 @@ listed too. All of it is on one page: the [Validation](Sources/HL7v2Kit/HL7v2Kit
 - **AU profile:** `HL7Locale.auLocalisation` applies the ADRM-2021 rules; of its 263
   conformance points, 80 are shipped, 16 partial and 5 registered; the rest are enforced by
   the base model, withdrawn, receiver behaviour or out of scope for a message validator
-  (the conformance register, a private record). See the
+  (`HL7Locale.conformancePoints` gives each point with its status and page). See the
   [Australian localisation](Sources/HL7v2Kit/HL7v2Kit.docc/AustralianLocalisation.md) article.
+- **Citations:** every finding carries `citation`, where its rule is printed, as data: the
+  version or the ADRM, the section, the printed page, and for an AU rule the conformance
+  points it enforces.
 - **Field usage under a locale:** `HL7Locale.fieldUsage(segment:field:)` reads the usage the
   ADRM's own attribute table prints for a field (R, O, C, B or X, with its page), and
   `fieldUsage(at:in:)` applies the profile's usage statements that hold for a message.

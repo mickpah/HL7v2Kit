@@ -56,6 +56,8 @@ The library has four pillars:
 - ``ValidationOptions``
 - ``ValidationReport``
 - ``ValidationIssue``
+- ``IssueCitation``
+- ``ConformancePoint``
 - ``IssueSeverity``
 - ``IssueLocation``
 - ``IssueCode``
