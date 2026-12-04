@@ -26,6 +26,10 @@ also declare v2.3.1 and v2.5.1 and later, and the ADRM's rules are field-level, 
 
 ## Turning it on
 
+The localisation is written for HL7 v2.4, which ``HL7Locale/baseVersion`` gives. Its field rules apply to a
+message of any version; to apply it only to messages that declare v2.4, compare that with ``Message/version``
+and validate the rest under ``HL7Locale/international``.
+
 Pass the locale to ``Validator`` (or to ``BatchValidator`` for a batch file):
 
 ```swift

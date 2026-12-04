@@ -36,4 +36,19 @@ public enum HL7Locale: String, Sendable, CaseIterable, Equatable, Hashable {
 
     /// HL7 Australia ADRM-2021 profile, layered over base HL7 v2.4. See ADR-007.
     case auLocalisation = "au-adrm-2021"
+
+    /// The HL7 version this localisation is written for, or `nil` for ``international``, which is no
+    /// localisation (#90).
+    ///
+    /// ``auLocalisation`` gives ``Version/v2_4``: ADRM 2021.1 is a localisation of HL7 Version 2.4, and its own
+    /// HL7au:000040.1 requires MSH-12.1 to be `2.4`. The validator does not read this: under a locale the
+    /// localisation's field rules apply to a message of any version, through that version's grammar, and its
+    /// message structures only on the base version (ADR-007). A caller that wants a localisation applied only
+    /// to messages of its own version compares this with ``Message/version``.
+    public var baseVersion: Version? {
+        switch self {
+        case .international: return nil
+        case .auLocalisation: return .v2_4
+        }
+    }
 }

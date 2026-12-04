@@ -69,6 +69,19 @@ public struct ConformancePoint: Sendable, Equatable, Hashable {
     /// The package's own note: what a partly enforced point leaves out, how an enforced one is scoped, why a point
     /// is out of scope. `nil` where the status says it all.
     public let note: String?
+
+    /// A point from its parts. The package's own points come from ``HL7Locale/conformancePoints``; this is for a
+    /// caller's tests and previews.
+    public init(id: String, revision: Int? = nil, page: String, appliesTo: Applicability? = nil,
+                messageTypes: [MessageType] = [], status: Status, note: String? = nil) {
+        self.id = id
+        self.revision = revision
+        self.page = page
+        self.appliesTo = appliesTo
+        self.messageTypes = messageTypes
+        self.status = status
+        self.note = note
+    }
 }
 
 extension HL7Locale {

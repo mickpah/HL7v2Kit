@@ -22,9 +22,28 @@ extension SignatureCompatibilityTests {
         _ = (make, sources, parts, issue, plain, citation)
     }
 
+    @Test("#90: every localisation says which HL7 version it is written for; the base spec says none")
+    func localeBaseVersion() {
+        let baseVersion: KeyPath<HL7Locale, Version?> = \.baseVersion
+        #expect(HL7Locale.international[keyPath: baseVersion] == nil)
+        #expect(HL7Locale.auLocalisation.baseVersion == .v2_4)
+        for locale in HL7Locale.allCases where locale != .international {
+            #expect(locale.baseVersion != nil, "\(locale.rawValue) gives no base version")
+        }
+        // Reading it changes nothing a validator reports: a v2.3.1 message still draws the AU version rule.
+        let wire = "MSH|^~\\&|LAB|FAC|HOSPITAL|FAC|20260101||ORM^O01|1|P|2.3.1^AUS&&ISO3166_1\rPID|1\r"
+        let issues = (try? Parser(locale: .auLocalisation).parse(wire)).map { Validator(locale: .auLocalisation).validate($0).issues } ?? []
+        #expect(issues.contains { $0.citation?.rules.contains("HL7au:000040.1") == true })
+    }
+
     @Test("#88: ConformancePoint, its enums and HL7Locale.conformancePoints keep their signatures")
     func conformancePointSignatures() {
         let points: KeyPath<HL7Locale, [ConformancePoint]> = \.conformancePoints
+        let make: (String, Int?, String, ConformancePoint.Applicability?, [ConformancePoint.MessageType],
+                   ConformancePoint.Status, String?) -> ConformancePoint =
+            ConformancePoint.init(id:revision:page:appliesTo:messageTypes:status:note:)
+        #expect(ConformancePoint(id: "X:1", page: "1", status: .registered)
+                == make("X:1", nil, "1", nil, [], .registered, nil))
         let parts: (KeyPath<ConformancePoint, String>, KeyPath<ConformancePoint, Int?>, KeyPath<ConformancePoint, String>,
                     KeyPath<ConformancePoint, ConformancePoint.Applicability?>,
                     KeyPath<ConformancePoint, [ConformancePoint.MessageType]>,

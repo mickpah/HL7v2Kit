@@ -26,10 +26,14 @@ The entries are condensed; the git history carries the detail.
   Australian localisation gives the 263 points of ADRM 2021.1 Appendix 5, each with its identifier, revision,
   printed page, whom it binds, the classes of message it applies to, what the package does with it (`enforced`,
   `partlyEnforced`, `enforcedByBase`, `registered`, `withdrawn`, `receiverBehaviour`, `outOfScope`) and the
-  package's own note; `.international` gives none. A point carries none of the ADRM's wording. Generated from the
+  package's own note; `.international` gives none. A public initialiser builds one for a caller's tests. A point carries none of the ADRM's wording. Generated from the
   new extractor output `Resources/profiles/au-adrm-2021/conformance-points.json`. An AU finding's
   `citation.rules` name points by `id` (a rule naming a heading stands for the points under it), and an AU
   citation that names no page now gives its point's Appendix 5 page.
+- **`HL7Locale.baseVersion`** (#90): the HL7 version a localisation is written for, `.v2_4` for `.auLocalisation`
+  and `nil` for `.international`. The validator does not read it: a localisation's field rules still apply to a
+  message of any version. A caller that wants a localisation applied only to messages of its own version compares
+  it with `Message.version`.
 
 ### Changed
 

@@ -214,7 +214,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "`GroupOrderingRule` on the AU profile: a display OBX (OBX-3.3 = AUSPDI) last in each OBR/OBX group, Results and Referrals; the digital signature OBX (OBX-3.1 starting AUSETAV, OBX-3.3 = L, the identifier p 438 gives under HL7au:000010) may follow it (P12 S2-2)"
+      "note": "`GroupOrderingRule` on the AU profile: a display OBX (OBX-3.3 = AUSPDI) last in each OBR/OBX group, Results and Referrals; the digital signature OBX (OBX-3.1 starting AUSETAV, OBX-3.3 = L, the identifier p 438 gives under HL7au:000010) may follow it"
     },
     {
       "id": "HL7au:000008.1.6",
@@ -270,7 +270,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "Level 1 is served by the same simplified variant as Level 2 with no cap on the OBR group (a reading, P12 S1-5; owner item open; see ADR-019 P12 S1, \"Level 1 and the single OBR group\")."
+      "note": "Level 1 is served by the same simplified variant as Level 2, with no cap on the OBR group; this is the package's reading of the print"
     },
     {
       "id": "HL7au:000008.3.2",
@@ -980,7 +980,7 @@
         "referralsLevel2"
       ],
       "status": "partlyEnforced",
-      "note": "Z-prefixed trigger events prohibited on Orders/Results and (since M6-B-6) on Referrals(L2) via the MSH-12.3.1 profile gate; the message-CODE leg stays unenforced — a wholly-Z message code never satisfies any message-type gate, so that half is undecidable inside this rule shape"
+      "note": "Z-prefixed trigger events prohibited on Orders/Results and on Referrals(L2) via the MSH-12.3.1 profile gate; the message-CODE leg stays unenforced — a wholly-Z message code never satisfies any message-type gate, so that half is undecidable inside this rule shape"
     },
     {
       "id": "HL7au:000021",
@@ -1093,7 +1093,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "MSH-2 whole literal on Orders/Results and first character on Referrals (P12 S2-2); FHS-2 / BHS-2 the same in `BatchValidator`"
+      "note": "MSH-2 whole literal on Orders/Results and first character on Referrals; FHS-2 / BHS-2 the same in `BatchValidator`"
     },
     {
       "id": "HL7au:000024.3",
@@ -1330,7 +1330,7 @@
         "referrals"
       ],
       "status": "partlyEnforced",
-      "note": "OBX-3, the same rule as 000034.1 (P12 S2-2); same residual"
+      "note": "OBX-3, the same rule as 000034.1; same residual"
     },
     {
       "id": "HL7au:000034.3",
@@ -1463,7 +1463,7 @@
         "referrals"
       ],
       "status": "partlyEnforced",
-      "note": "M32: the format's OID and \"ISO\" halves ship caller-asserted on MSH-4 (`auNASHTransport`); since P12 S2-2 the organisation name must be present (MSH-4.1); whether it is the name \"in HI service\" needs the HPOS/HI directory and stays out"
+      "note": "the format's OID and \"ISO\" halves ship caller-asserted on MSH-4 (`auNASHTransport`); the organisation name must be present (MSH-4.1); whether it is the name \"in HI service\" needs the HPOS/HI directory and stays out"
     },
     {
       "id": "HL7au:00043.2",
@@ -1554,7 +1554,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "CX-5 presence and membership in the ADRM Table 0203 (pp 301-309, AU locale axis), the NNxxx pattern row (p 306) included (P12 S2-2); a caller-declared `localTableExtensions[\"0203\"]` value accepted (P12 S2-3)"
+      "note": "CX-5 presence and membership in the ADRM Table 0203 (pp 301-309, AU locale axis), the NNxxx pattern row (p 306) included; a caller-declared `localTableExtensions[\"0203\"]` value accepted"
     },
     {
       "id": "HL7au:00044.2.1",
@@ -1567,7 +1567,7 @@
         "referrals"
       ],
       "status": "partlyEnforced",
-      "note": "caller-asserted (`auNASHTransport`): MSH-4.1 and MSH-6.1 must carry the organisation name (P12 S2-2); whether it is the name the HI service holds for the organisation needs the HI directory"
+      "note": "caller-asserted (`auNASHTransport`): MSH-4.1 and MSH-6.1 must carry the organisation name; whether it is the name the HI service holds for the organisation needs the HI directory"
     },
     {
       "id": "HL7au:00044.2.2",
@@ -1580,7 +1580,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "shipped caller-asserted (M32): `ValidationOptions.auNASHTransport`; prefix + the 16-digit HPI-O of HL7au:000043.1, honoured by all 8 OID values the ADRM prints; on ORM/ORU/REF only (P12 S2-2; p 416 defines the scope column: Orders = ORM, Results = ORU, Referrals = REF, ACK its own value)"
+      "note": "shipped caller-asserted: `ValidationOptions.auNASHTransport`; prefix + the 16-digit HPI-O of HL7au:000043.1, honoured by all 8 OID values the ADRM prints; on ORM/ORU/REF only (p 416 defines the scope column: Orders = ORM, Results = ORU, Referrals = REF, ACK its own value)"
     },
     {
       "id": "HL7au:00044.2.3",
@@ -1593,7 +1593,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "shipped caller-asserted (M32): `ValidationOptions.auNASHTransport`; on ORM/ORU/REF only (P12 S2-2; p 416 defines the scope column: Orders = ORM, Results = ORU, Referrals = REF, ACK its own value)"
+      "note": "shipped caller-asserted: `ValidationOptions.auNASHTransport`; on ORM/ORU/REF only (p 416 defines the scope column: Orders = ORM, Results = ORU, Referrals = REF, ACK its own value)"
     },
     {
       "id": "HL7au:00044.2.4",
@@ -1619,7 +1619,7 @@
         "referrals"
       ],
       "status": "partlyEnforced",
-      "note": "the presence half is enforced on Orders/Results/Referrals (EI-1 valued); within one message a duplicate OBR-3 already fires under HL7au:000028 (noted by P12 S2-2); uniqueness across the sender's messages is cross-message and out of scope"
+      "note": "the presence half is enforced on Orders/Results/Referrals (EI-1 valued); within one message a duplicate OBR-3 already fires under HL7au:000028; uniqueness across the sender's messages is cross-message and out of scope"
     },
     {
       "id": "HL7au:00044.3.2",
@@ -1645,7 +1645,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "shipped caller-asserted (M33): `ValidationOptions.auNASHTransport`, datatype-wide on EI; the sentence constrains the shape, not whose HPI-O it is"
+      "note": "shipped caller-asserted: `ValidationOptions.auNASHTransport`, datatype-wide on EI; the sentence constrains the shape, not whose HPI-O it is"
     },
     {
       "id": "HL7au:00044.3.3",
@@ -1658,7 +1658,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "shipped caller-asserted (M33): `ValidationOptions.auNASHTransport`, datatype-wide on EI"
+      "note": "shipped caller-asserted: `ValidationOptions.auNASHTransport`, datatype-wide on EI"
     },
     {
       "id": "HL7au:00044.3.4",
@@ -1671,7 +1671,7 @@
         "referrals"
       ],
       "status": "outOfScope",
-      "note": "the ADRM's SECOND row with this number: vendor X.509 certificate + provider-directory agreement (the first, the EI Universal ID rule, ships caller-asserted — M33)"
+      "note": "the ADRM's SECOND row with this number: vendor X.509 certificate + provider-directory agreement (the first, the EI Universal ID rule, ships caller-asserted)"
     },
     {
       "id": "HL7au:00044.4.1",
@@ -1710,7 +1710,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "shipped caller-asserted (M30): `ValidationOptions.auDisplayIntended`"
+      "note": "shipped caller-asserted: `ValidationOptions.auDisplayIntended`"
     },
     {
       "id": "HL7au:00044.4.4",
@@ -2008,7 +2008,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "XCN-13 presence and Table 0203 membership; the NNxxx pattern row (p 306) accepted since P12 S2-2; a caller-declared `localTableExtensions[\"0203\"]` value accepted (P12 S2-3)"
+      "note": "XCN-13 presence and Table 0203 membership; the NNxxx pattern row (p 306) accepted; a caller-declared `localTableExtensions[\"0203\"]` value accepted"
     },
     {
       "id": "HL7au:00044.7.5",
@@ -2749,7 +2749,7 @@
         "results"
       ],
       "status": "enforced",
-      "note": "shipped caller-asserted (M29): `ValidationOptions.auPathologySender`"
+      "note": "shipped caller-asserted: `ValidationOptions.auPathologySender`"
     },
     {
       "id": "HL7au:00050.1.6",
@@ -2806,7 +2806,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "P8b-4, P8b-4a: with the structure check on (`messageStructureSeverity`, on in the default and strict presets since P8b-18), a v2.4 ORU^R01, ORM^O01, ORR^O02, REF^I12, RRI^I12 or OSR^Q06 is also matched against the ADRM-2021 structure (pp 205, 279, 280, 324, 325, 281, 484; `Resources/structures/profiles/au-adrm-2021/`) and a segment it requires and the message lacks is reported (RRI^I12: MSA); removed base segments are not findings (decision 7), and a base structure finding is dropped where the ADRM structure accepts the message at that point (a segment it places there, or one it makes optional); an exact-matched base is matched again past a dropped finding, so later base findings are kept. The field and component half is the Validator core. Closed: the RRI^I12 MSA (P8b-4a); the prose-only PV1 mandate on ORU^R01 (pp 17, 205; owner ruling 2026-10-06: the print governs); the narrowed maxima (REF^I12 `[IN1]`, PV1 and PV2, p 324) are reported at information since v3.15.0 (S6-3: each occurrence beyond them draws one `.info` `profileMaximumExceeded(localeRule: \"HL7au:00060.1\")`, not a finding; every other profile `unexpected` finding is dropped, and the final review traced ORU_R01 and REF_I12 and found no ordering that differs from the base). Closed by P12 S1 (2026-10-07): the Appendix 8 simplified REF structure (A8.5, pp 484 to 485) as a variant of the AU REF_I12 selected by the profile MSH-12.3.1 declares (A8.3, p 483; owner ruling G-AU3); the ORR^O02 print (pp 280 to 281) modelled with its unbalanced bracket read as the base v2.4 reading, PID optional (owner ruling G-AU2); and RQD or RQ1 in place of OBR in the ORR^O02 and order status responses (no ADRM print or prose admits them). Closed by v2.9-T14a (owner decision of 2026-11-06, option b): the two responses take OBR alone after ORC, as printed (pp 280 to 281), so RXO, ODS or ODT in place of OBR there (and an OBX after one in the order status response) is reported as RQD and RQ1 are; the p 280 replacement for medication and diet orders stays on ORM^O01. No residual (PARTIAL until v2.9-T14a); permanent-limitations register section E and the P8b-4 and P8b-4a addenda"
+      "note": "with the structure check on (`messageStructureSeverity`, on in the default and strict presets), a v2.4 ORU^R01, ORM^O01, ORR^O02, REF^I12, RRI^I12 or OSR^Q06 is also matched against the structure ADRM-2021 prints for it (pp 205, 279 to 281, 324, 325, 484), and a segment it requires and the message lacks is reported. A base segment the ADRM structure removes is not a finding, and a base structure finding is dropped where the ADRM structure accepts the message at that point. The narrowed maxima of REF^I12 (IN1, PV1 and PV2, p 324) are reported at information as `profileMaximumExceeded`. A REF^I12 that declares the Appendix 8 simplified profile in MSH-12.3.1 is matched against A8.5 (pp 484 to 485). ORR^O02 and the order status response take OBR alone after ORC, as printed (pp 280 to 281)"
     },
     {
       "id": "HL7au:00060.2",
@@ -2845,7 +2845,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "explicit prohibitions on C fields (`prohibitedWhen` / `additionalProhibitions`, `.conditionalFieldProhibited`): AIS-10, AIG-14, AIL-12, AIP-12 (all six, P4-23); PRA-1, PRA-12, STF-1 (v2.4 on); BPX-5/6/8/9/10, BTX-2/3/5/6/7, SPM-13, TQ2-7 (v2.5.1 on); PYE-3/4/5/6 (v2.6 on); PRT-6/7 (v2.8.2); OBX-2 and OBX-5 other than the HL7 null when OBX-11 = O (v2.4 7.4.2.11; P4-24, base since P4-26); and, route C (P4-31, ADR-021), v2.4 OBX-2 valued while OBX-11 = X, the one C field whose stored condition is the full predicate, reported when that condition is definitely false. The other 51 candidate C fields in the v2.4 ORM/ORU/REF segments carry no derivable prohibition (owner ruling G9): 31 trigger-only, 8 with no predicate the text settles as a prohibition (RQ1-2/3/4/5 read inclusively, RXE-10/18/19 bare, PTH-6 undefined event), 12 whose predicate the message does not carry"
+      "note": "explicit prohibitions on C fields (`prohibitedWhen` / `additionalProhibitions`, `.conditionalFieldProhibited`): AIS-10, AIG-14, AIL-12, AIP-12 (all six); PRA-1, PRA-12, STF-1 (v2.4 on); BPX-5/6/8/9/10, BTX-2/3/5/6/7, SPM-13, TQ2-7 (v2.5.1 on); PYE-3/4/5/6 (v2.6 on); PRT-6/7 (v2.8.2); OBX-2 and OBX-5 other than the HL7 null when OBX-11 = O (v2.4 7.4.2.11; base); and v2.4 OBX-2 valued while OBX-11 = X, the one C field whose stored condition is the full predicate, reported when that condition is definitely false. The other 51 candidate C fields in the v2.4 ORM/ORU/REF segments carry no derivable prohibition: 31 trigger-only, 8 with no predicate the text settles as a prohibition (RQ1-2/3/4/5 read inclusively, RXE-10/18/19 bare, PTH-6 undefined event), 12 whose predicate the message does not carry"
     },
     {
       "id": "HL7au:00060.5",
@@ -3169,7 +3169,7 @@
         "referrals"
       ],
       "status": "partlyEnforced",
-      "note": "authority => qualifier pairs enforced for the printed pairs (AUSHICPR => UPIN, AUSHIC => NPIO/NOI) and, since P12 S2-2, VDI for an authority outside the printed Table 0363 (p 334: vendor extensions \"must use \"VDI\"\"); AUSDVA, AUSNATA and AUSLINK have no printed pair and skip. IHI left the AU 0363 table by the owner's ruling (p 310 does not print it), so an IHI authority requires VDI as any vendor one does"
+      "note": "authority => qualifier pairs enforced for the printed pairs (AUSHICPR => UPIN, AUSHIC => NPIO/NOI) and VDI for an authority outside the printed Table 0363 (p 334: vendor extensions \"must use \"VDI\"\"); AUSDVA, AUSNATA and AUSLINK have no printed pair and skip. IHI left the AU 0363 table by ruling (p 310 does not print it), so an IHI authority requires VDI as any vendor one does"
     },
     {
       "id": "HL7au:00104.7.2.1",
@@ -3180,7 +3180,7 @@
         "referrals"
       ],
       "status": "enforced",
-      "note": "shipped caller-asserted (P12 S2-2): `ValidationOptions.auAssigningAuthorityTable`; PRD-7.2 in the printed Table 0363 (p 310) plus the caller's vendor authorities in `localTableExtensions[\"0363\"]` (p 334), on Referrals. IHI left the AU 0363 table by the owner's ruling (p 310 does not print it)"
+      "note": "shipped caller-asserted: `ValidationOptions.auAssigningAuthorityTable`; PRD-7.2 in the printed Table 0363 (p 310) plus the caller's vendor authorities in `localTableExtensions[\"0363\"]` (p 334), on Referrals. IHI left the AU 0363 table by ruling (p 310 does not print it)"
     },
     {
       "id": "HL7au:00104.7.3.1",

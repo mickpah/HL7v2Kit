@@ -30,6 +30,11 @@ struct ConformancePointTests {
                 #expect(point.note?.isEmpty == false, "\(point.id)")
             }
             if point.status == .receiverBehaviour { #expect(point.appliesTo != .senders, "\(point.id)") }
+            // A note is the package's public wording: no internal task tag, date or ruling reference.
+            if let note = point.note {
+                #expect(note.range(of: #"\b(M\d+|P\d+ S\d|P\d+-\d|S\d+-\d|ADR-\d+|v\d\.\d+-T\d+)|owner|20\d\d-\d\d-\d\d"#,
+                                   options: .regularExpression) == nil, "\(point.id): \(note)")
+            }
         }
     }
 
