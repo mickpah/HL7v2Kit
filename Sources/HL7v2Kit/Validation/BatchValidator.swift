@@ -45,7 +45,10 @@ public struct BatchValidationReport: Sendable, Equatable, Hashable {
 ///
 /// Every envelope segment's fields are checked against the attribute table
 /// of the version its messages declare (v2.5.1 when there are none), under
-/// the options that govern message fields. Under
+/// the options that govern message fields, and its values for undefined or
+/// unclosed escapes, as a message's are; each line is read with the
+/// delimiters it was parsed with (``BatchFile/fileHeaderSegment`` and its
+/// siblings). Under
 /// ``ValidationOptions/batchEnvelopeSeverity``: BTS-1 and FTS-1 against the
 /// messages and batches, and an envelope out of the grammar's order or with
 /// unreadable delimiters.
