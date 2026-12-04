@@ -24,6 +24,24 @@ struct IssueCitationTests {
             summary: "MSH-2 must be ^~\\&")),
         ("HL7au:000043.1 / 00044.2.1 (r2) — MSH-4 namespace",
          au(["HL7au:000043.1", "HL7au:00044.2.1"], revision: 2, section: "Appendix 5", page: "447", summary: "MSH-4 namespace")),
+        // The page and revision of an Appendix 5 point are the extracted print's, whatever the string says.
+        ("HL7au:00104.7.3.1 — words; AU ADRM-2021 Appendix 5 p. 472",
+         au(["HL7au:00104.7.3.1"], section: "Appendix 5", page: "473", summary: "words")),
+        ("HL7au:00048.3.1 — words", au(["HL7au:00048.3.1"], revision: 3, section: "Appendix 5", page: "464", summary: "words")),
+        ("HL7au:000008 (r2) — words", au(["HL7au:000008"], section: "Appendix 5", page: "420", summary: "words")),
+        // Two places named: the first is the citation's (ORC-12's own section, then OBR-16's).
+        ("ADRM-prose:P-21 — ORC-12 (Ordering Provider) is required; AU ADRM-2021 §5.4.1.12 p. 296, §4.4.1.16 p. 223",
+         au(["ADRM-prose:P-21"], section: "5.4.1.12", page: "296", summary: "ORC-12 (Ordering Provider) is required")),
+        // A page inside the summary, or of a supporting table, is not the citation's.
+        ("HL7au:000034.1 — the coding system (\"99ZZZ or L\", Table 0396 p. 144) the alternate; AU ADRM-2021 Appendix 5 p. 444",
+         au(["HL7au:000034.1"], section: "Appendix 5", page: "444",
+            summary: "the coding system (\"99ZZZ or L\", Table 0396 p. 144) the alternate")),
+        ("HL7au:00044.7.3 — XCN-9 from the table; AU ADRM-2021 table p. 62",
+         au(["HL7au:00044.7.3"], section: "Appendix 5", page: "455", summary: "XCN-9 from the table")),
+        // An attribute table's length: no rule, the table's page, and no section from a quoted footnote.
+        ("AU ADRM-2021 MSH attribute table p. 38, LEN 250; p. 39: \"consistent with the CWE length specified in section 3.6 CWE\"",
+         au(page: "38")),
+        ("AU ADRM-2021 OBX attribute table p. 235, LEN 16 MB; 16 MB = 16,777,216 (HL7au:000019, p. 439)", au(page: "235")),
         ("HL7au:000032 / 000032.2 — OBR-24 must be valued",
          au(["HL7au:000032", "HL7au:000032.2"], section: "Appendix 5", page: "443", summary: "OBR-24 must be valued")),
         ("ADRM-prose:P-2 — the DSP segment must not be used; AU ADRM-2021 §7.4.2 p. 363",
@@ -95,11 +113,28 @@ struct IssueCitationTests {
         for text in Set(all) {
             let citation = IssueCitation.adrm2021(text)
             let range = NSRange(text.startIndex..., in: text)
-            #expect(citation.rules == Self.headIdentifiers(text), "\(text)")
-            #expect((citation.revision != nil) == (revision.firstMatch(in: text, range: range) != nil), "\(text)")
+            let named = text.contains(" — ") || text.hasPrefix("HL7au:") || text.hasPrefix("ADRM-prose:")
+            #expect(citation.rules == (named ? Self.headIdentifiers(text) : []), "\(text)")
+            // The revision is the print's where a rule is an Appendix 5 point, else the string's mark.
+            let points = citation.rules.flatMap { rule in HL7Locale.auLocalisation.conformancePoints.filter { $0.id == rule }.prefix(1) }
+            if points.isEmpty {
+                #expect((citation.revision != nil) == (revision.firstMatch(in: text, range: range) != nil), "\(text)")
+            } else {
+                #expect(citation.revision == points.compactMap(\.revision).first, "\(text)")
+            }
+            // A citation in Appendix 5 gives a page inside it (pp 416 to 474), or none.
+            if citation.section == "Appendix 5", let page = citation.page {
+                #expect((416...474).contains(Int(page) ?? 0), "\(text) gives p \(page)")
+            }
+            if !points.isEmpty, citation.section == "Appendix 5" { #expect(citation.page == points[0].page, "\(text)") }
             // A citation with no page of its own takes its point's (P17-4), so only the one direction holds.
             if page.firstMatch(in: text, range: range) != nil { #expect(citation.page != nil, "\(text)") }
-            if section.firstMatch(in: text, range: range) != nil { #expect(citation.section != nil, "\(text)") }
+            // A section mark is the citation's place when it opens the "AU ADRM-2021" clause, or the string has no
+            // such clause; one further in (a quoted footnote, a second place) is not.
+            let clause = text.range(of: "AU ADRM-2021 ").map { String(text[$0.upperBound...]) }
+            let opens = clause.map { section.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0))?.range.location == 0 }
+            if opens ?? (section.firstMatch(in: text, range: range) != nil) { #expect(citation.section != nil, "\(text)") }
+            if opens == false, citation.rules.allSatisfy({ !$0.hasPrefix("HL7au:") }) { #expect(citation.section == nil, "\(text)") }
             if text.contains(" — ") { #expect(citation.summary?.isEmpty == false, "\(text)") }
         }
     }
@@ -168,8 +203,8 @@ struct IssueCitationTests {
         let report = BatchValidator(locale: .auLocalisation).validate(try BatchParser().parse(wire))
         let single = report.batchIssues.first { Self.localeRule($0)?.hasPrefix("ADRM-prose:P-7") == true }
         #expect(single?.citation == Self.au(["ADRM-prose:P-7"], section: "1", page: "19",
-                                           summary: single?.citation?.summary), "\(report.batchIssues.map(\.message))")
-        #expect(single?.citation?.summary?.isEmpty == false)
+                                           summary: "in Australia only one Batch is supported per file"),
+                "\(report.batchIssues.map(\.message))")
     }
 
     @Test("The existing initialiser gives no citation; the new one keeps it; equality and hashing include it")

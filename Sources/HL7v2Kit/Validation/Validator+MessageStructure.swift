@@ -188,7 +188,8 @@ extension Validator {
                 severity: severity,
                 code: .messageStructureMismatch(declared: declared, trigger: trigger),
                 location: IssueLocation(segmentID: "MSH", segmentIndex: 1, fieldIndex: 9, componentIndex: 3).repetition(1),
-                message: "MSH-9.3 \(declared) is not printed for \(trigger) in v\(message.version.rawValue) (\(structure.citation)); segment order and groups were not checked (ADR-019)."
+                message: "MSH-9.3 \(declared) is not printed for \(trigger) in v\(message.version.rawValue) (\(structure.citation)); segment order and groups were not checked (ADR-019).",
+                    citation: IssueCitation.hl7(reading: structure.citation)
             )])
         }
         return (structure.selectingVariant(messageCode: code, triggerEvent: event), [])
@@ -225,7 +226,8 @@ extension Validator {
                     severity: severity,
                     code: .messageStructureSegmentMissing(structure: structure.id, segmentID: finding.segmentID, group: finding.group),
                     location: anchor,
-                    message: "\(structure.id) requires \(finding.segmentID)\(scope) \(place) (\(structure.citation))."
+                    message: "\(structure.id) requires \(finding.segmentID)\(scope) \(place) (\(structure.citation)).",
+                    citation: IssueCitation.hl7(reading: structure.citation)
                 )
             case .unexpected, .exceededMaximum:
                 let why = finding.kind == .exceededMaximum ? " (beyond its maximum repetitions)" : ""
@@ -233,7 +235,8 @@ extension Validator {
                     severity: severity,
                     code: .messageStructureSegmentUnexpected(structure: structure.id, segmentID: finding.segmentID),
                     location: anchor,
-                    message: "\(finding.segmentID) has no place in \(structure.id) at this point\(why)\(Self.expectedText(match)) (\(structure.citation))."
+                    message: "\(finding.segmentID) has no place in \(structure.id) at this point\(why)\(Self.expectedText(match)) (\(structure.citation)).",
+                    citation: IssueCitation.hl7(reading: structure.citation)
                 )
             }
         }

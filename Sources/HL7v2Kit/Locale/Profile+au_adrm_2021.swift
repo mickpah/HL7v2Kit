@@ -625,7 +625,7 @@ extension Profile {
                 fieldIndex: 12,
                 profileUsage: .required,
                 condition: "messageCode in (ORM, ORU) AND associatedSegment(OBR).OBR-16 empty",
-                specCitation: "ADRM-prose:P-21 — ORC-12 (Ordering Provider) is required when the associated OBR-16 does not carry the ordering provider; AU ADRM-2021 §4.4.1.16 p. 223, §5.4.1.12 p. 296",
+                specCitation: "ADRM-prose:P-21 — ORC-12 (Ordering Provider) is required when the associated OBR-16 does not carry the ordering provider; AU ADRM-2021 §5.4.1.12 p. 296, §4.4.1.16 p. 223",
                 usageSource: UsageSource(section: "4.4.1.16 OBR-16 Ordering provider", statements: [.init(id: nil, page: 223, text:
                     "If ORC-12 does not contain the ordering provider then it must be present in the associated OBR and vice versa.")])
             ),

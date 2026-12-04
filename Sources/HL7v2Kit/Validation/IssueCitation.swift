@@ -10,8 +10,10 @@ import Foundation
 /// An AU finding names the ADRM 2021's points it enforces in ``rules`` (`HL7au:000041`, `ADRM-prose:P-2`), so it can
 /// be joined to them; a base finding names none. A base field finding gives the section and page of its segment's
 /// attribute table, whichever part of the field it concerns; a check that enforces a rule printed elsewhere gives
-/// that section, and its ``source`` is the version whose print it names, which for a few rules is not the
-/// message's; a finding with neither gives the version alone. ``page`` is the label the print's footer shows (`"2-74"`, `"57"`,
+/// that section, and its ``source`` is the version whose print the package reads the rule from, which for the
+/// malformed segment ID and the character set switching rules is v2.5.1 whatever the message's version; a finding
+/// with neither gives the version alone. The citation is chosen from the finding's code and
+/// location, never from its message. ``page`` is the label the print's footer shows (`"2-74"`, `"57"`,
 /// `"446"`), and ``summary`` is the package's own short wording of the rule, never the print's.
 public struct IssueCitation: Sendable, Equatable, Hashable {
     /// The document a rule is read from. An open enum: switch over it with `@unknown default`.
@@ -29,7 +31,8 @@ public struct IssueCitation: Sendable, Equatable, Hashable {
     /// The rules the finding enforces, as the source names them (`HL7au:000040.1` and `HL7au:000040.2` for a rule
     /// citing `HL7au:000040.1/.2`); empty when the source names none.
     public let rules: [String]
-    /// The revision the source marks the rule with (`2` for `(r2)`), or `nil`.
+    /// The first revision the source marks on a rule named (`2` for `(r2)`), or `nil`. Where ``rules`` names
+    /// several points, each point's own is ``ConformancePoint/revision``.
     public let revision: Int?
     /// The section (`"7.4.2"`, `"Appendix 5"`), or `nil` where the finding's check does not know it.
     public let section: String?
@@ -59,23 +62,31 @@ extension IssueCitation {
         pattern: #"§\s?([0-9][0-9.]*[0-9]|[0-9]+)|section ([0-9][0-9.]*[0-9]|[0-9]+)|(Appendix [0-9]+)"#)
     private static let pageMark = try! NSRegularExpression(pattern: #"(?<![A-Za-z])pp?\.?\s?([0-9]{1,3})\b"#)
 
-    /// An AU profile rule's citation string read into its parts (D4): the identifiers before its dash, expanded, and
-    /// `extra`; the revision; the first section (`§7.4.2`, `section 7.2.1`, `Appendix 5`; an `HL7au` point is printed
-    /// in Appendix 5 when the string names no section); the first page; the words after the dash, without a trailing
-    /// "; AU ADRM-2021 ..." or "; Appendix ..." clause.
+    /// An AU profile rule's citation string read into its parts (D4).
+    ///
+    /// - The rules are the identifiers before its dash, expanded, and `extra`. A string with no dash that does not
+    ///   begin with an identifier (an attribute table's length citation) names none: an identifier further in is
+    ///   support, not the rule enforced.
+    /// - The section and page are read as a pair from one place: the clause after "AU ADRM-2021" where the string
+    ///   has one (its section only at the clause's start), else the first section mark and the first page after it.
+    /// - A rule that is an Appendix 5 point is cited there, with the page and revision the extracted points give
+    ///   (the print's, which a hand-written string does not always match), unless the string names another section.
+    /// - The summary is the words after the dash, without a trailing "; AU ADRM-2021 ..." or "; Appendix ..." clause.
     static func adrm2021(_ text: String, rules extra: [String] = []) -> IssueCitation {
         let parts = text.components(separatedBy: " — ")
         let head = parts[0]
         var rules: [String] = []
-        for match in identifier.matches(in: head, range: NSRange(head.startIndex..., in: head)) {
-            guard let base = Range(match.range(at: 1), in: head).map({ String(head[$0]) }) else {
-                rules.append(String(head[Range(match.range, in: head)!]))
-                continue
-            }
-            rules.append("HL7au:" + base)
-            let rest = Range(match.range(at: 2), in: head).map { String(head[$0]) } ?? ""
-            for part in rest.split(separator: "/").map({ $0.trimmingCharacters(in: .whitespaces) }) where !part.isEmpty {
-                rules.append("HL7au:" + (part.hasPrefix(".") ? String(base[..<(base.lastIndex(of: ".") ?? base.endIndex)]) + part : part))
+        if parts.count > 1 || head.hasPrefix("HL7au:") || head.hasPrefix("ADRM-prose:") {
+            for match in identifier.matches(in: head, range: NSRange(head.startIndex..., in: head)) {
+                guard let base = Range(match.range(at: 1), in: head).map({ String(head[$0]) }) else {
+                    rules.append(String(head[Range(match.range, in: head)!]))
+                    continue
+                }
+                rules.append("HL7au:" + base)
+                let rest = Range(match.range(at: 2), in: head).map { String(head[$0]) } ?? ""
+                for part in rest.split(separator: "/").map({ $0.trimmingCharacters(in: .whitespaces) }) where !part.isEmpty {
+                    rules.append("HL7au:" + (part.hasPrefix(".") ? String(base[..<(base.lastIndex(of: ".") ?? base.endIndex)]) + part : part))
+                }
             }
         }
         for rule in extra where !rules.contains(rule) { rules.append(rule) }
@@ -87,32 +98,50 @@ extension IssueCitation {
             }
             summary = words.trimmingCharacters(in: .whitespaces)
         }
-        let section = first(sectionMark, in: text) ?? (rules.contains { $0.hasPrefix("HL7au:") } ? "Appendix 5" : nil)
-        return IssueCitation(source: .adrm2021, rules: rules, revision: first(revisionMark, in: head).flatMap { Int($0) },
-                             section: section, page: first(pageMark, in: text) ?? appendix5Page(section, rules),
+        var (section, page) = printedPlace(in: text)
+        let points = rules.compactMap { appendix5Points[$0] }
+        if rules.contains(where: { $0.hasPrefix("HL7au:") }), section == nil || section == "Appendix 5" {
+            page = points.first?.page ?? (section == nil ? nil : page)
+            section = "Appendix 5"
+        }
+        // The first revision the print marks on a point named; the string's mark only where no rule is a point.
+        let revision = points.isEmpty ? first(revisionMark, in: head).flatMap { Int($0) } : points.lazy.compactMap(\.revision).first
+        return IssueCitation(source: .adrm2021, rules: rules, revision: revision, section: section, page: page,
                              summary: summary)
     }
 
-    // #88: a citation that names no page takes the Appendix 5 page of the first point it names.
-    private static let appendix5Pages = Dictionary(ConformancePoint.au_adrm_2021.map { ($0.id, $0.page) },
-                                                   uniquingKeysWith: { first, _ in first })
-    private static func appendix5Page(_ section: String?, _ rules: [String]) -> String? {
-        guard section == "Appendix 5" else { return nil }
-        return rules.lazy.compactMap { appendix5Pages[$0] }.first
+    // The section and page a citation string gives, from one place in it.
+    private static func printedPlace(in text: String) -> (section: String?, page: String?) {
+        if let marker = text.range(of: "AU ADRM-2021 ") {
+            let clause = String(text[marker.upperBound...].prefix { $0 != ";" })
+            let section = sectionMark.firstMatch(in: clause, range: NSRange(clause.startIndex..., in: clause))
+                .flatMap { $0.range.location == 0 ? first(sectionMark, in: clause) : nil }
+            return (section, first(pageMark, in: clause))
+        }
+        guard let match = sectionMark.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let range = Range(match.range, in: text) else { return (nil, nil) }
+        return (first(sectionMark, in: text), first(pageMark, in: String(text[range.upperBound...])))
     }
+
+    // #88: the Appendix 5 row of each point, by identifier (the first row where two share one).
+    private static let appendix5Points = Dictionary(ConformancePoint.au_adrm_2021.map { ($0.id, $0) },
+                                                    uniquingKeysWith: { first, _ in first })
 
     // "v2.5.1 section 2.5.2", "v2.5.1 (section 2.7)", "v2.4 §4.5.1", "v2.5.1 Chapter 3, section 3.3.19 ...",
     // "v2.7.1 Appendix A".
     private static let hl7Mark = try! NSRegularExpression(
-        pattern: #"v(2\.[0-9](?:\.[0-9])?)(?: Chapter [0-9]+[A-Z]?,)? \(?(?:(?:section |§)((?:[0-9]+[A-Z]?|[A-Z])(?:\.[0-9]+)*)|(Appendix [A-Z]))"#)
+        pattern: #"v(2\.[0-9](?:\.[0-9])?)(?: Chapter [0-9]+[A-Z]?,)? \(?(?:(?:sections? |§)((?:[0-9]+[A-Z]?|[A-Z])(?:\.(?:[0-9]+|[A-Z]))*)|(Appendix [A-Z]))"#)
     private static let hl7PageMark = try! NSRegularExpression(
         pattern: #"(?<![A-Za-z])pp? ([0-9]+(?:-[0-9]+)?|[A-Z]-[0-9]+)\b"#)
 
     /// The citation the package's own wording of a base rule gives (D3): the version whose print it names, the
     /// section (or appendix) after it, and the first page before the next semicolon. `nil` when the text names no
     /// version with a section. The source is the print named, which is not always the message's version.
+    ///
+    /// Only ever given text the package wrote (a rule's constant wording, a structure's or a withdrawn segment's
+    /// resource citation), never a finding's message: a message quotes values from the wire.
     static func hl7(reading text: String) -> IssueCitation? {
-        guard text.contains("section ") || text.contains("§") || text.contains("Appendix "),
+        guard text.contains("section") || text.contains("§") || text.contains("Appendix "),
               let match = hl7Mark.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
               let versionRange = Range(match.range(at: 1), in: text), let version = Version(rawValue: String(text[versionRange])),
               let sectionRange = Range(match.range(at: 2), in: text) ?? Range(match.range(at: 3), in: text),

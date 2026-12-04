@@ -273,10 +273,12 @@ The prefix test is for the two rules that name a heading (`HL7au:000040`, `HL7au
 for the points numbered under it. A rule named `ADRM-prose:P-n` enforces a sentence of the ADRM's body, which
 has no Appendix 5 point; its citation gives the section and page instead. Two identifiers
 (`HL7au:00044.3.4`, `HL7au:00104.1.1`) are printed on two rows each, so an identifier can name two points.
-Two points sit oddly in the join, and both are as intended: `HL7au:000022.1` is enforced by running
-`HL7au:00047.1` and `HL7au:00047.2` on every batched message, so no finding names it; and the OBX-5 length
-finding names `HL7au:000019`, an out-of-scope point, because that point is where the print gives "16 MB" its
-figure.
+One point sits oddly in the join, as intended: `HL7au:000022.1` is enforced by running `HL7au:00047.1` and
+`HL7au:00047.2` on every batched message, so no finding names it.
+
+The page and revision of a citation in Appendix 5 are those of the first point it names, as the print gives
+them; ``IssueCitation/revision`` is the first revision marked on a point the rule names. For each point's
+own, read ``ConformancePoint/revision``.
 
 ### What is partial, and what you can check yourself
 

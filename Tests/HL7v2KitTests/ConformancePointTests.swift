@@ -67,10 +67,7 @@ struct ConformancePointTests {
         return rules.filter { $0.hasPrefix("HL7au:") && !$0.contains("\\(") }
     }
 
-    // The join's two exceptions, each with its reason.
-    // A rule that names a point the package does not enforce: the AU OBX-5 length's citation names HL7au:000019
-    // (a transport size limit, out of scope) as the print that gives "16 MB" its figure, not as the rule enforced.
-    static let supportingOnly: Set<String> = ["HL7au:000019"]
+    // The join's one exception, with its reason.
     // A partly enforced point no finding names: HL7au:000022.1's acknowledgement half is enforced by running the
     // per-message rules HL7au:00047.1 and 00047.2 on every batched message, and those findings name their own points.
     static let enforcedThroughOtherRules: Set<String> = ["HL7au:000022.1"]
@@ -79,8 +76,7 @@ struct ConformancePointTests {
     func rulesAreaPoints() throws {
         let rules = try Self.citedRules()
         #expect(rules.count > 90)
-        #expect(Self.supportingOnly.isSubset(of: rules))
-        for rule in rules.subtracting(Self.supportingOnly).sorted() {
+        for rule in rules.sorted() {
             let named = Self.points.filter { $0.id == rule }
             let under = Self.points.filter { $0.id.hasPrefix(rule + ".") }
             #expect(!named.isEmpty || !under.isEmpty, "\(rule) names no point")

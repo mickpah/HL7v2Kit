@@ -46,14 +46,14 @@ extension Validator {
         let printed: String
         let rule: FieldLengthRule
         let source: String
-        var citation: IssueCitation?
+        var auCitation: String?   // read into a citation only when a finding is reported
         if let profileLength, let length = profileLength.length,
            let parsed = FieldLengthRule.localised(length) {
             printed = length
             rule = parsed
             source = "the AU ADRM-2021 attribute table prints LEN \(length)"
                 + (profileLength.lengthCitation.map { " (\($0))" } ?? "")
-            citation = .adrm2021(profileLength.lengthCitation ?? "")
+            auCitation = profileLength.lengthCitation ?? ""
         } else {
             guard let base = grammar.length,
                   let parsed = FieldLengthRule.parse(base, version: cellVersion) else { return }
@@ -93,7 +93,7 @@ extension Validator {
                 code: .fieldLengthOutOfRange(length: printed, actual: length),
                 location: at,
                 message: "Field \(at.pathDescription) ('\(grammar.name)') repetition \(offset + 1) has length \(length); \(source)",
-                citation: citation
+                citation: auCitation.map { IssueCitation.adrm2021($0) }
             ))
         }
     }

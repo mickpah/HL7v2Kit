@@ -260,10 +260,13 @@ for issue in report.issues {
 | Finding | What its citation gives |
 | --- | --- |
 | A field of a segment the version defines | The version the message is validated against, with the section and printed page of the segment's attribute table. A finding about a component of the field cites the same table. |
-| A check that enforces a rule printed elsewhere | That section: escape sequences, the malformed segment ID, a message structure (with the page it is printed on), a withdrawn segment's Appendix A. The source is the version whose print the rule is read from, which for a few rules is not the message's. |
-| A field checked against a caller's Z-segment grammar | ``IssueCitation/Source/callerGrammar`` and nothing more. |
+| A check that enforces a rule printed elsewhere | That section: escape sequences, extra components, character set switching, a message structure (with the page it is printed on), a withdrawn segment's Appendix A. An ORC and OBR pair that differ cite the OBR section. The malformed segment ID and the character set switching rules cite v2.5.1 (sections 2.5.2, 2.15.9.20 and 2.7.2) whatever the message's version. |
+| A field of a Z-segment checked against a grammar the caller supplied | ``IssueCitation/Source/callerGrammar`` and nothing more. |
 | An Australian rule | ``IssueCitation/Source/adrm2021``, the points the rule enforces in ``IssueCitation/rules``, the revision, the section, the page and the package's short wording in ``IssueCitation/summary``. See <doc:AustralianLocalisation>. |
-| Anything else | The version alone. |
+| An Australian field length | ``IssueCitation/Source/adrm2021`` and the page of the ADRM's attribute table; no rule and no section. |
+| Anything else (a finding about the message as a whole, its version or its encoding; a condition the package could not evaluate; a segment the version does not define) | The version alone. |
+
+A citation is chosen from the finding's code and location, never from its message, so a value in the message cannot change it.
 
 ``IssueCitation/page`` is the label the print's footer shows, a string: `"2-74"` in a version that numbers pages by chapter, `"57"` in one that does not. Sections and pages come from the prints by extraction (`Resources/sections/`), one entry per segment per version. A 2.7 or 2.8 message cites v2.7.1 or v2.8.2, the text it is validated against.
 

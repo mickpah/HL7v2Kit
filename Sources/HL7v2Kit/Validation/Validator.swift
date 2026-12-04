@@ -207,7 +207,8 @@ public struct Validator: Sendable {
         // skipped the order-number predicates.
         checkGatedConditions(message: message, issues: &issues)
 
-        return ValidationReport(issues: cited(issues, version: message.version), locale: locale)
+        return ValidationReport(issues: cited(issues, version: message.version, callerSegments: callerSegments(in: message)),
+                                locale: locale)
     }
 
     // MARK: - Internals

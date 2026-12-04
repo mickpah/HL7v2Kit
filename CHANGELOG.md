@@ -16,10 +16,11 @@ The entries are condensed; the git history carries the detail.
   wording. Every finding of `Validator` and `BatchValidator` carries one. An AU finding's is read from its rule's
   citation: profile rules, structures, cardinality, lengths and the batch rules. A base field finding cites its
   segment's attribute table in the version the message is validated against (section `3.4.2`, page `3-72` for a
-  v2.5.1 PID field), from the new extractor output `Resources/sections/`. A check that names its own section
-  cites that (escape sequences, message structures with their page, a withdrawn segment's Appendix A); its source
-  is the print it names. A field checked against a caller's Z grammar cites `.callerGrammar`; any other finding
-  cites the version alone. A second initialiser takes a citation; the existing one gives `nil`. Equality includes
+  v2.5.1 PID field), from the new extractor output `Resources/sections/`. A check that enforces a rule printed
+  elsewhere cites that section (escape sequences, extra components, character set switching, message structures
+  with their page, a withdrawn segment's Appendix A). A field of a Z-segment checked against a caller's grammar
+  cites `.callerGrammar`; any other finding cites the version alone. A citation is chosen from the finding's code
+  and location, never from its message. A second initialiser takes a citation; the existing one gives `nil`. Equality includes
   it; `message` is unchanged.
 - **`HL7Locale.conformancePoints` and `ConformancePoint`** (#88): a localisation's conformance points as data. The
   Australian localisation gives the 263 points of ADRM 2021.1 Appendix 5, each with its identifier, revision,
@@ -29,6 +30,12 @@ The entries are condensed; the git history carries the detail.
   new extractor output `Resources/profiles/au-adrm-2021/conformance-points.json`. An AU finding's
   `citation.rules` name points by `id` (a rule naming a heading stands for the points under it), and an AU
   citation that names no page now gives its point's Appendix 5 page.
+
+### Changed
+
+- Under `HL7Locale.auLocalisation`, the ORC-12 finding of `ADRM-prose:P-21` names its two sections in the other
+  order (`§5.4.1.12 p. 296, §4.4.1.16 p. 223`), so its citation gives ORC-12's own section. The finding's
+  `localeRule` and message change by that much; the `ADRM-prose:P-21` prefix is unchanged.
 
 ## [3.51.0]
 

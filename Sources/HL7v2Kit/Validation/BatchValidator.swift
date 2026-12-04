@@ -152,14 +152,15 @@ public struct BatchValidator: Sendable {
         for (index, group) in file.batches.enumerated() {
             let version = Self.envelopeVersion(group.messages)
             if let header = group.header, let bhs = group.headerSegment {
-                issues += unreadable(header, occurrence: index + 1)
+                issues += validator.cited(unreadable(header, occurrence: index + 1), version: version)
                 issues += validator.envelopeIssues(bhs, occurrence: index + 1, version: version,
                                                    encoding: group.envelopeEncoding, firstMessage: group.messages.first)
             }
             if let bts = group.trailerSegment {
                 issues += validator.envelopeIssues(bts, occurrence: index + 1, version: version,
                                                    encoding: group.envelopeEncoding, firstMessage: group.messages.first)
-                issues += countMismatch(bts, actual: group.messages.count, occurrence: index + 1)
+                // #87: cited by this batch's version, as its other BTS findings are.
+                issues += validator.cited(countMismatch(bts, actual: group.messages.count, occurrence: index + 1), version: version)
             }
         }
         if let fts = file.fileTrailerSegment {

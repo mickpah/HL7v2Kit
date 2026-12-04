@@ -493,8 +493,8 @@ public struct ValidationIssue: Sendable, Equatable, Hashable {
     public let location: IssueLocation
     public let message: String
     /// Where the finding's rule is printed, as data (#87). Every issue ``Validator`` and ``BatchValidator``
-    /// report has one; it is `nil` only for an issue a caller builds with
-    /// ``init(severity:code:location:message:)``.
+    /// report has one; it is `nil` only for an issue a caller builds
+    /// without one.
     public let citation: IssueCitation?
 
     public init(
