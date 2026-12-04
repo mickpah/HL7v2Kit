@@ -27,11 +27,42 @@ public struct Validator: Sendable {
     /// base checks or the locale's profile report.
     let layers: [Profile]
 
+    /// The caller's conformance profiles, in the order they are applied after the locale's rules (#89). Empty
+    /// unless the validator was made with ``init(options:locale:profiles:)``.
+    public let profiles: [ConformanceProfile]
+
+    /// The caller's profiles compiled once, by the grammar version they apply to. A message is validated by a
+    /// copy of this validator whose `layers` are its version's (`layered(for:)`).
+    let layersByVersion: [Version: [Profile]]
+
     public init(options: ValidationOptions = .default, locale: HL7Locale = .international) {
         self.options = options
         self.locale = locale
         self.testProfileOverride = nil
         self.layers = []
+        self.profiles = []
+        self.layersByVersion = [:]
+    }
+
+    /// A validator that also checks a caller's conformance profiles (#89).
+    ///
+    /// Each profile is applied to a message validated as a version the profile lists, and to no other; the
+    /// profiles run in the order given, after the standard's rules and the locale's. A profile only adds
+    /// findings: each is a ``IssueCode/profileConstraintViolation(localeRule:)`` naming the rule (or, for a
+    /// segment count, the cardinality code), with a citation whose source is
+    /// ``IssueCitation/Source/profile(_:)``. With no profiles the findings are those of
+    /// ``init(options:locale:)``.
+    public init(options: ValidationOptions = .default, locale: HL7Locale = .international, profiles: [ConformanceProfile]) {
+        self.options = options
+        self.locale = locale
+        self.testProfileOverride = nil
+        self.layers = []
+        self.profiles = profiles
+        var compiled: [Version: [Profile]] = [:]
+        for version in Set(profiles.flatMap(\.versions).map(\.grammarVersion)) {
+            compiled[version] = profiles.flatMap { $0.layers(for: version) }
+        }
+        self.layersByVersion = compiled
     }
 
     init(options: ValidationOptions = .default, locale: HL7Locale = .international, testProfileOverride: Profile) {
@@ -39,6 +70,8 @@ public struct Validator: Sendable {
         self.locale = locale
         self.testProfileOverride = testProfileOverride
         self.layers = []
+        self.profiles = []
+        self.layersByVersion = [:]
     }
 
     init(options: ValidationOptions = .default, locale: HL7Locale = .international, layers: [Profile]) {
@@ -46,6 +79,15 @@ public struct Validator: Sendable {
         self.locale = locale
         self.testProfileOverride = nil
         self.layers = layers
+        self.profiles = []
+        self.layersByVersion = [:]
+    }
+
+    /// The validator that runs the caller's profiles for `version`; nil when there are none to compile in,
+    /// which is every validator made without profiles and the copy this returns.
+    func layered(for version: Version) -> Validator? {
+        guard !layersByVersion.isEmpty else { return nil }
+        return Validator(options: options, locale: locale, layers: layersByVersion[version.grammarVersion] ?? [])
     }
 
     /// Validate a message. Returns a non-empty report only when at least
@@ -67,6 +109,7 @@ public struct Validator: Sendable {
     /// The checks behind both entry points. Asks `isCancelled` before each segment and once
     /// before the message-wide checks; nil when it answered true.
     func report(for message: Message, isCancelled: () -> Bool) -> ValidationReport? {
+        if let layered = layered(for: message.version) { return layered.report(for: message, isCancelled: isCancelled) }
         var issues: [ValidationIssue] = []
         // ADR-018: report how MSH-12 relates to the grammar applied, then
         // validate a copy that declares the grammar version, so every

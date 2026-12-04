@@ -11,6 +11,9 @@ extension Validator {
     /// Empty when the version has no table for the segment.
     func envelopeIssues(_ segment: Segment, occurrence: Int, version: Version, encoding: EncodingCharacters,
                         firstMessage: Message?) -> [ValidationIssue] {
+        if let layered = layered(for: version) {
+            return layered.envelopeIssues(segment, occurrence: occurrence, version: version, encoding: encoding, firstMessage: firstMessage)
+        }
         let version = version.grammarVersion
         guard let base = Self.grammarTable(for: version)[segment.segmentID] else { return [] }
         let profile = testProfileOverride ?? Profile.load(for: locale)

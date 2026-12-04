@@ -79,9 +79,23 @@ public struct BatchValidator: Sendable {
     public let locale: HL7Locale
     public let options: ValidationOptions
 
+    /// The caller's conformance profiles (#89); empty unless made with ``init(options:locale:profiles:)``.
+    public let profiles: [ConformanceProfile]
+
     public init(options: ValidationOptions = .default, locale: HL7Locale = .international) {
         self.options = options
         self.locale = locale
+        self.profiles = []
+    }
+
+    /// A batch validator that also checks a caller's conformance profiles (#89), as
+    /// ``Validator/init(options:locale:profiles:)`` does: on each message, and on the fields of the FHS, BHS,
+    /// BTS and FTS segments, which are checked as the version of the first message they enclose. A profile has
+    /// no rule over the file as a whole.
+    public init(options: ValidationOptions = .default, locale: HL7Locale = .international, profiles: [ConformanceProfile]) {
+        self.options = options
+        self.locale = locale
+        self.profiles = profiles
     }
 
     /// Validate every message in the file and apply the batch-scope
@@ -103,7 +117,7 @@ public struct BatchValidator: Sendable {
 
     /// The checks behind both entry points; nil when `isCancelled` answered true.
     func report(for file: BatchFile, isCancelled: () -> Bool) -> BatchValidationReport? {
-        let validator = Validator(options: options, locale: locale)
+        let validator = Validator(options: options, locale: locale, profiles: profiles)
         var messageReports: [ValidationReport] = []
         for message in file.allMessages {
             guard let report = validator.report(for: message, isCancelled: isCancelled) else { return nil }

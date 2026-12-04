@@ -21,6 +21,12 @@ The entries are condensed; the git history carries the detail.
   the format does not give, a wrong type, another format or format version, and an unknown HL7 version each fail
   the load with their own `ConformanceProfileError`. `docs/conformance-profile-v1.schema.json` gives the format's
   form as a JSON Schema, held to the loader by test.
+- **`Validator(options:locale:profiles:)`** and **`BatchValidator(options:locale:profiles:)`** (#89): validators
+  that also check a caller's conformance profiles, in the order given, after the standard's rules and the
+  locale's. A profile is applied to a message validated as a version it lists and to no other. A profile only adds
+  findings: each names its rule in `profileConstraintViolation(localeRule:)` and cites the caller's own document,
+  with source `.profile(id)`. A batch validator applies them to each message and to the envelope segments' fields.
+  The existing initialisers are unchanged, and `profiles` on both validators reads back what was given.
 - **`IssueCitation.Source.profile(String)`**: the source of a finding from a caller's profile. A new case of an
   open enum: a `switch` over `IssueCitation.Source` needs `@unknown default`.
 

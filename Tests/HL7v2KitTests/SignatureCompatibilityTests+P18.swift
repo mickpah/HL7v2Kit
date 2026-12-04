@@ -45,4 +45,16 @@ extension SignatureCompatibilityTests {
         #expect(profile.rules.count == 8 && errors.count == 13)
         _ = read
     }
+
+    @Test("#89: the validators that take profiles keep their signatures, beside the ones that do not")
+    func validatorSignatures() {
+        let plain: (ValidationOptions, HL7Locale) -> Validator = Validator.init(options:locale:)
+        let layered: (ValidationOptions, HL7Locale, [ConformanceProfile]) -> Validator = Validator.init(options:locale:profiles:)
+        let batchPlain: (ValidationOptions, HL7Locale) -> BatchValidator = BatchValidator.init(options:locale:)
+        let batchLayered: (ValidationOptions, HL7Locale, [ConformanceProfile]) -> BatchValidator = BatchValidator.init(options:locale:profiles:)
+        let read: (KeyPath<Validator, [ConformanceProfile]>, KeyPath<BatchValidator, [ConformanceProfile]>) = (\.profiles, \.profiles)
+        #expect(plain(.default, .international).profiles.isEmpty && layered(.default, .international, []).profiles.isEmpty)
+        #expect(batchPlain(.default, .international).profiles.isEmpty && batchLayered(.default, .international, []).profiles.isEmpty)
+        _ = read
+    }
 }
