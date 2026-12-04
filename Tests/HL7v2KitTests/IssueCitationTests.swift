@@ -17,15 +17,15 @@ struct IssueCitationTests {
         ("HL7au:000041 (r2) — MSH-17 must be AUS; AU ADRM-2021 Appendix 5 p. 446",
          au(["HL7au:000041"], revision: 2, section: "Appendix 5", page: "446", summary: "MSH-17 must be AUS")),
         ("HL7au:000040.1/.2 (r2) — MSH-12.1 (Version ID) must be \"2.4\"",
-         au(["HL7au:000040.1", "HL7au:000040.2"], revision: 2, section: "Appendix 5",
+         au(["HL7au:000040.1", "HL7au:000040.2"], revision: 2, section: "Appendix 5", page: "445",
             summary: "MSH-12.1 (Version ID) must be \"2.4\"")),
         ("HL7au:000024.2/.3/.4/.5 — MSH-2 must be ^~\\&; AU ADRM-2021 Appendix 5 p. 441",
          au(["HL7au:000024.2", "HL7au:000024.3", "HL7au:000024.4", "HL7au:000024.5"], section: "Appendix 5", page: "441",
             summary: "MSH-2 must be ^~\\&")),
         ("HL7au:000043.1 / 00044.2.1 (r2) — MSH-4 namespace",
-         au(["HL7au:000043.1", "HL7au:00044.2.1"], revision: 2, section: "Appendix 5", summary: "MSH-4 namespace")),
+         au(["HL7au:000043.1", "HL7au:00044.2.1"], revision: 2, section: "Appendix 5", page: "447", summary: "MSH-4 namespace")),
         ("HL7au:000032 / 000032.2 — OBR-24 must be valued",
-         au(["HL7au:000032", "HL7au:000032.2"], section: "Appendix 5", summary: "OBR-24 must be valued")),
+         au(["HL7au:000032", "HL7au:000032.2"], section: "Appendix 5", page: "443", summary: "OBR-24 must be valued")),
         ("ADRM-prose:P-2 — the DSP segment must not be used; AU ADRM-2021 §7.4.2 p. 363",
          au(["ADRM-prose:P-2"], section: "7.4.2", page: "363", summary: "the DSP segment must not be used")),
         ("ADRM-prose:P-3 — MSH-9 must be REF^I12^REF_I12 (§7.3.1.9 p. 326)",
@@ -54,7 +54,7 @@ struct IssueCitationTests {
                 return
             }
             for child in mirror.children {
-                if child.label == "specCitation" || child.label == "lengthCitation" {
+                if child.label?.hasSuffix("Citation") == true {   // specCitation, lengthCitation, timezoneRequiredCitation
                     if let text = child.value as? String { out.append(text) }
                     else if let text = child.value as? String?, let text { out.append(text) }
                 } else if !(child.value is String) && !(child.value is Int) {
@@ -97,7 +97,8 @@ struct IssueCitationTests {
             let range = NSRange(text.startIndex..., in: text)
             #expect(citation.rules == Self.headIdentifiers(text), "\(text)")
             #expect((citation.revision != nil) == (revision.firstMatch(in: text, range: range) != nil), "\(text)")
-            #expect((citation.page != nil) == (page.firstMatch(in: text, range: range) != nil), "\(text)")
+            // A citation with no page of its own takes its point's (P17-4), so only the one direction holds.
+            if page.firstMatch(in: text, range: range) != nil { #expect(citation.page != nil, "\(text)") }
             if section.firstMatch(in: text, range: range) != nil { #expect(citation.section != nil, "\(text)") }
             if text.contains(" — ") { #expect(citation.summary?.isEmpty == false, "\(text)") }
         }

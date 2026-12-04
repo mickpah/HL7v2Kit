@@ -21,6 +21,14 @@ The entries are condensed; the git history carries the detail.
   is the print it names. A field checked against a caller's Z grammar cites `.callerGrammar`; any other finding
   cites the version alone. A second initialiser takes a citation; the existing one gives `nil`. Equality includes
   it; `message` is unchanged.
+- **`HL7Locale.conformancePoints` and `ConformancePoint`** (#88): a localisation's conformance points as data. The
+  Australian localisation gives the 263 points of ADRM 2021.1 Appendix 5, each with its identifier, revision,
+  printed page, whom it binds, the classes of message it applies to, what the package does with it (`enforced`,
+  `partlyEnforced`, `enforcedByBase`, `registered`, `withdrawn`, `receiverBehaviour`, `outOfScope`) and the
+  package's own note; `.international` gives none. A point carries none of the ADRM's wording. Generated from the
+  new extractor output `Resources/profiles/au-adrm-2021/conformance-points.json`. An AU finding's
+  `citation.rules` name points by `id` (a rule naming a heading stands for the points under it), and an AU
+  citation that names no page now gives its point's Appendix 5 page.
 
 ## [3.51.0]
 

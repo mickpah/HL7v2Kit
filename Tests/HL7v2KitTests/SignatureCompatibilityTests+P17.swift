@@ -21,4 +21,22 @@ extension SignatureCompatibilityTests {
         let citation: KeyPath<ValidationIssue, IssueCitation?> = \.citation
         _ = (make, sources, parts, issue, plain, citation)
     }
+
+    @Test("#88: ConformancePoint, its enums and HL7Locale.conformancePoints keep their signatures")
+    func conformancePointSignatures() {
+        let points: KeyPath<HL7Locale, [ConformancePoint]> = \.conformancePoints
+        let parts: (KeyPath<ConformancePoint, String>, KeyPath<ConformancePoint, Int?>, KeyPath<ConformancePoint, String>,
+                    KeyPath<ConformancePoint, ConformancePoint.Applicability?>,
+                    KeyPath<ConformancePoint, [ConformancePoint.MessageType]>,
+                    KeyPath<ConformancePoint, ConformancePoint.Status>, KeyPath<ConformancePoint, String?>)
+            = (\.id, \.revision, \.page, \.appliesTo, \.messageTypes, \.status, \.note)
+        let applicability: [ConformancePoint.Applicability] = [.senders, .receivers, .sendersAndReceivers, .pathologySenders]
+        let types: [ConformancePoint.MessageType] =
+            [.orders, .results, .referrals, .referralsLevel2, .acknowledgements, .referralResponses]
+        let statuses: [ConformancePoint.Status] =
+            [.enforced, .partlyEnforced, .enforcedByBase, .registered, .withdrawn, .receiverBehaviour, .outOfScope]
+        #expect(applicability == ConformancePoint.Applicability.allCases && types == ConformancePoint.MessageType.allCases
+                && statuses == ConformancePoint.Status.allCases)
+        _ = (points, parts)
+    }
 }

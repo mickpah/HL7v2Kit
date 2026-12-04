@@ -89,7 +89,16 @@ extension IssueCitation {
         }
         let section = first(sectionMark, in: text) ?? (rules.contains { $0.hasPrefix("HL7au:") } ? "Appendix 5" : nil)
         return IssueCitation(source: .adrm2021, rules: rules, revision: first(revisionMark, in: head).flatMap { Int($0) },
-                             section: section, page: first(pageMark, in: text), summary: summary)
+                             section: section, page: first(pageMark, in: text) ?? appendix5Page(section, rules),
+                             summary: summary)
+    }
+
+    // #88: a citation that names no page takes the Appendix 5 page of the first point it names.
+    private static let appendix5Pages = Dictionary(ConformancePoint.au_adrm_2021.map { ($0.id, $0.page) },
+                                                   uniquingKeysWith: { first, _ in first })
+    private static func appendix5Page(_ section: String?, _ rules: [String]) -> String? {
+        guard section == "Appendix 5" else { return nil }
+        return rules.lazy.compactMap { appendix5Pages[$0] }.first
     }
 
     // "v2.5.1 section 2.5.2", "v2.5.1 (section 2.7)", "v2.4 §4.5.1", "v2.5.1 Chapter 3, section 3.3.19 ...",

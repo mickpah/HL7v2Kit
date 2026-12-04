@@ -1,0 +1,3227 @@
+{
+  "profile": "au-adrm-2021",
+  "source": "HL7AUSD-STD-OO-ADRM-2021.1 Appendix 5 (Conformance Statements), pp 416-474",
+  "points": [
+    {
+      "id": "HL7au:000001",
+      "revision": null,
+      "page": "417",
+      "appliesTo": "sendersAndReceivers",
+      "messageTypes": [
+        "orders"
+      ],
+      "status": "partlyEnforced",
+      "note": "the sender half is enforced: MSH-6 is required on an ORM (p 417: an order is addressed by its MSH-6); 000001.1 (reject a foreign MSH-6) is receiver behaviour, and 000001.2 / .2.1 are \"should\" guidance (the NATA number and NATA name need the NATA register)"
+    },
+    {
+      "id": "HL7au:000001.1",
+      "revision": null,
+      "page": "417",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000001.2",
+      "revision": null,
+      "page": "417",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders"
+      ],
+      "status": "outOfScope",
+      "note": "transport addressing / SMD directory"
+    },
+    {
+      "id": "HL7au:000001.2.1",
+      "revision": null,
+      "page": "417",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders"
+      ],
+      "status": "outOfScope",
+      "note": "transport addressing / SMD directory"
+    },
+    {
+      "id": "HL7au:000002",
+      "revision": 2,
+      "page": "417",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000003",
+      "revision": 2,
+      "page": "418",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000004.1",
+      "revision": 3,
+      "page": "418",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000004.2",
+      "revision": 1,
+      "page": "418",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000005",
+      "revision": 2,
+      "page": "419",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000006",
+      "revision": 3,
+      "page": "419",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000007",
+      "revision": 2,
+      "page": "419",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008",
+      "revision": null,
+      "page": "420",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.1",
+      "revision": 2,
+      "page": "420",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.1.1",
+      "revision": 4,
+      "page": "421",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.1.2",
+      "revision": null,
+      "page": "421",
+      "appliesTo": "sendersAndReceivers",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "enforcedByBase",
+      "note": "definitional — states how a display segment is identified; implemented as the overlay gate"
+    },
+    {
+      "id": "HL7au:000008.1.3",
+      "revision": null,
+      "page": "421",
+      "appliesTo": "sendersAndReceivers",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.1.4",
+      "revision": null,
+      "page": "422",
+      "appliesTo": "sendersAndReceivers",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "enforcedByBase",
+      "note": "OBX-3.3 = AUSPDI is the discriminator the HL7au:000008.1 overlay gates on, not an assertion"
+    },
+    {
+      "id": "HL7au:000008.1.5",
+      "revision": null,
+      "page": "422",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "`GroupOrderingRule` on the AU profile: a display OBX (OBX-3.3 = AUSPDI) last in each OBR/OBX group, Results and Referrals; the digital signature OBX (OBX-3.1 starting AUSETAV, OBX-3.3 = L, the identifier p 438 gives under HL7au:000010) may follow it (P12 S2-2)"
+    },
+    {
+      "id": "HL7au:000008.1.6",
+      "revision": null,
+      "page": "422",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2",
+      "revision": null,
+      "page": "422",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "outOfScope",
+      "note": "semantic agreement between rendered and atomic data"
+    },
+    {
+      "id": "HL7au:000008.2.1",
+      "revision": null,
+      "page": "422",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "semantic agreement between rendered and atomic data"
+    },
+    {
+      "id": "HL7au:000008.2.2",
+      "revision": null,
+      "page": "423",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "semantic agreement between rendered and atomic data"
+    },
+    {
+      "id": "HL7au:000008.3.1",
+      "revision": null,
+      "page": "423",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "Level 1 is served by the same simplified variant as Level 2 with no cap on the OBR group (a reading, P12 S1-5; owner item open; see ADR-019 P12 S1, \"Level 1 and the single OBR group\")."
+    },
+    {
+      "id": "HL7au:000008.3.2",
+      "revision": null,
+      "page": "423",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referralsLevel2"
+      ],
+      "status": "partlyEnforced",
+      "note": "the STRUCTURAL half is enforced: an RTF display OBX in an OBR group without an HTML/PDF/TXT sibling fires (relational cardinality via activationPredicate); the \"same content\" equality half needs cross-format rendering comparison and is not machine-checkable"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.01",
+      "revision": null,
+      "page": "424",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.02",
+      "revision": null,
+      "page": "424",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.03",
+      "revision": null,
+      "page": "424",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.04",
+      "revision": null,
+      "page": "424",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.05",
+      "revision": null,
+      "page": "425",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.06",
+      "revision": null,
+      "page": "425",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.07",
+      "revision": null,
+      "page": "425",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.08",
+      "revision": null,
+      "page": "425",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.09",
+      "revision": null,
+      "page": "425",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.10",
+      "revision": null,
+      "page": "426",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.11",
+      "revision": null,
+      "page": "426",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.12",
+      "revision": null,
+      "page": "426",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.13",
+      "revision": null,
+      "page": "426",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.14",
+      "revision": null,
+      "page": "426",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.1.15",
+      "revision": null,
+      "page": "426",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (XHTML/CSS)"
+    },
+    {
+      "id": "HL7au:000008.2.3.2.01",
+      "revision": null,
+      "page": "427",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.3.2.03",
+      "revision": null,
+      "page": "427",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.3.2.04",
+      "revision": null,
+      "page": "427",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.3.2.05",
+      "revision": null,
+      "page": "427",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.3.2.06",
+      "revision": null,
+      "page": "427",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.3.2.07",
+      "revision": null,
+      "page": "427",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.3.2.08",
+      "revision": null,
+      "page": "427",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.3.2.02",
+      "revision": null,
+      "page": "428",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.3.2.09",
+      "revision": null,
+      "page": "428",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.3.2.10",
+      "revision": null,
+      "page": "428",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.1.1",
+      "revision": null,
+      "page": "428",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (PDF/RTF/FT)"
+    },
+    {
+      "id": "HL7au:000008.2.4.1.2",
+      "revision": null,
+      "page": "428",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (PDF/RTF/FT)"
+    },
+    {
+      "id": "HL7au:000008.2.4.1.3",
+      "revision": null,
+      "page": "429",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (PDF/RTF/FT)"
+    },
+    {
+      "id": "HL7au:000008.2.4.1.4",
+      "revision": null,
+      "page": "429",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (PDF/RTF/FT)"
+    },
+    {
+      "id": "HL7au:000008.2.4.1.5",
+      "revision": null,
+      "page": "429",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (PDF/RTF/FT)"
+    },
+    {
+      "id": "HL7au:000008.2.4.1.6",
+      "revision": null,
+      "page": "429",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (PDF/RTF/FT)"
+    },
+    {
+      "id": "HL7au:000008.2.4.1.7",
+      "revision": null,
+      "page": "429",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (PDF/RTF/FT)"
+    },
+    {
+      "id": "HL7au:000008.2.4.1.8",
+      "revision": null,
+      "page": "429",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (PDF/RTF/FT)"
+    },
+    {
+      "id": "HL7au:000008.2.4.1.9",
+      "revision": null,
+      "page": "429",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "rendered-payload content (PDF/RTF/FT)"
+    },
+    {
+      "id": "HL7au:000008.2.4.2.1",
+      "revision": null,
+      "page": "429",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.2.2",
+      "revision": null,
+      "page": "429",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.2.3",
+      "revision": null,
+      "page": "429",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.2.4",
+      "revision": null,
+      "page": "429",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.2.5",
+      "revision": null,
+      "page": "430",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.2.6",
+      "revision": null,
+      "page": "430",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.04",
+      "revision": null,
+      "page": "436",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.05",
+      "revision": null,
+      "page": "436",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.06",
+      "revision": null,
+      "page": "436",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.07",
+      "revision": null,
+      "page": "436",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.08",
+      "revision": null,
+      "page": "436",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.09",
+      "revision": null,
+      "page": "436",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.10",
+      "revision": null,
+      "page": "436",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.11",
+      "revision": null,
+      "page": "437",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.12",
+      "revision": null,
+      "page": "437",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.13",
+      "revision": null,
+      "page": "437",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.14",
+      "revision": null,
+      "page": "437",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.15",
+      "revision": null,
+      "page": "438",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.16",
+      "revision": null,
+      "page": "438",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000008.2.4.4.2.17",
+      "revision": null,
+      "page": "438",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000010",
+      "revision": null,
+      "page": "438",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000010.1",
+      "revision": null,
+      "page": "439",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000019",
+      "revision": null,
+      "page": "439",
+      "appliesTo": "sendersAndReceivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "outOfScope",
+      "note": "transport size limit"
+    },
+    {
+      "id": "HL7au:000020",
+      "revision": null,
+      "page": "439",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "partlyEnforced",
+      "note": "Z-prefixed trigger events prohibited on Orders/Results and (since M6-B-6) on Referrals(L2) via the MSH-12.3.1 profile gate; the message-CODE leg stays unenforced — a wholly-Z message code never satisfies any message-type gate, so that half is undecidable inside this rule shape"
+    },
+    {
+      "id": "HL7au:000021",
+      "revision": null,
+      "page": "439",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000022.1",
+      "revision": null,
+      "page": "440",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "the individual-acknowledgement half is enforced: BHS carries no acknowledgement field, so the mode lives in each contained message's MSH-15/16, and BatchValidator runs the per-message AU rules (00047.1/.2, MSH-15/16 = AL) on every batched message; the half that bars a receiver from relying on the file and batch envelope segments is receiver processing behaviour"
+    },
+    {
+      "id": "HL7au:000022.2",
+      "revision": null,
+      "page": "440",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000022.3",
+      "revision": null,
+      "page": "440",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000022.4",
+      "revision": null,
+      "page": "440",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000023",
+      "revision": null,
+      "page": "440",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000023.1",
+      "revision": null,
+      "page": "440",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000024.1",
+      "revision": null,
+      "page": "440",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "MSH-1 (profile) and FHS-1 / BHS-1 (`BatchValidator`, scoped by the messages the header carries), Orders/Results/Referrals"
+    },
+    {
+      "id": "HL7au:000024.2",
+      "revision": null,
+      "page": "441",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "MSH-2 whole literal on Orders/Results and first character on Referrals (P12 S2-2); FHS-2 / BHS-2 the same in `BatchValidator`"
+    },
+    {
+      "id": "HL7au:000024.3",
+      "revision": null,
+      "page": "441",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results"
+      ],
+      "status": "enforced",
+      "note": "MSH-2 literal pin on Orders/Results; FHS-2 / BHS-2 in `BatchValidator`"
+    },
+    {
+      "id": "HL7au:000024.4",
+      "revision": null,
+      "page": "441",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results"
+      ],
+      "status": "enforced",
+      "note": "MSH-2 literal pin on Orders/Results; FHS-2 / BHS-2 in `BatchValidator`"
+    },
+    {
+      "id": "HL7au:000024.5",
+      "revision": null,
+      "page": "441",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results"
+      ],
+      "status": "enforced",
+      "note": "MSH-2 literal pin on Orders/Results; FHS-2 / BHS-2 in `BatchValidator`"
+    },
+    {
+      "id": "HL7au:000025",
+      "revision": null,
+      "page": "441",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "cross-message identifier uniqueness"
+    },
+    {
+      "id": "HL7au:000025.1.1",
+      "revision": null,
+      "page": "441",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000025.1.2",
+      "revision": null,
+      "page": "441",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000026",
+      "revision": null,
+      "page": "442",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "outOfScope",
+      "note": "cross-message identifier uniqueness"
+    },
+    {
+      "id": "HL7au:000026.2",
+      "revision": null,
+      "page": "442",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "cross-message identifier uniqueness"
+    },
+    {
+      "id": "HL7au:000027",
+      "revision": null,
+      "page": "442",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "cross-message identifier uniqueness"
+    },
+    {
+      "id": "HL7au:000028",
+      "revision": null,
+      "page": "442",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000028.2",
+      "revision": null,
+      "page": "442",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000029",
+      "revision": null,
+      "page": "443",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "retransmission provenance (cross-message)"
+    },
+    {
+      "id": "HL7au:000030",
+      "revision": null,
+      "page": "443",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "cross-message identifier uniqueness"
+    },
+    {
+      "id": "HL7au:000031",
+      "revision": null,
+      "page": "443",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "display provenance (receiver rendering)"
+    },
+    {
+      "id": "HL7au:000032",
+      "revision": null,
+      "page": "443",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000032.2",
+      "revision": null,
+      "page": "444",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "OBR-24 presence + table 0074 membership enforced on Referrals; whether the value suits the content of its OBR/OBX group is a judgement over content and is not machine-checkable"
+    },
+    {
+      "id": "HL7au:000032.3",
+      "revision": null,
+      "page": "444",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000033",
+      "revision": null,
+      "page": "444",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "outOfScope",
+      "note": "advisory (\"should\"), terminology content"
+    },
+    {
+      "id": "HL7au:000034.1",
+      "revision": null,
+      "page": "444",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "OBX-3 and coded OBX-5 (OBX-2 CE/CWE/CNE) on Results/Referrals: a local primary (`L` or `99zzz`, Table 0396 p 144) with a non-local row of the ADRM Table 0396 (pp 142-145, AU locale axis) in the alternate fires; two public systems are outside the point. Public systems outside the printed table and other local spellings skip; the equivalence half is 000034.3 (terminology)"
+    },
+    {
+      "id": "HL7au:000034.2",
+      "revision": null,
+      "page": "445",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "OBX-3, the same rule as 000034.1 (P12 S2-2); same residual"
+    },
+    {
+      "id": "HL7au:000034.3",
+      "revision": null,
+      "page": "445",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "registered",
+      "note": null
+    },
+    {
+      "id": "HL7au:000034.4",
+      "revision": null,
+      "page": "445",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000040.1",
+      "revision": null,
+      "page": "445",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals",
+        "acknowledgements",
+        "referralResponses"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000040.2",
+      "revision": 2,
+      "page": "445",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals",
+        "acknowledgements",
+        "referralResponses"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000040.3",
+      "revision": null,
+      "page": "446",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000040.4",
+      "revision": 2,
+      "page": "446",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals",
+        "referralResponses"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000040.5",
+      "revision": null,
+      "page": "446",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:000041",
+      "revision": 2,
+      "page": "446",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals",
+        "acknowledgements",
+        "referralResponses"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000042",
+      "revision": null,
+      "page": "447",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals",
+        "acknowledgements",
+        "referralResponses"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:000043.1",
+      "revision": null,
+      "page": "447",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "M32: the format's OID and \"ISO\" halves ship caller-asserted on MSH-4 (`auNASHTransport`); since P12 S2-2 the organisation name must be present (MSH-4.1); whether it is the name \"in HI service\" needs the HPOS/HI directory and stays out"
+    },
+    {
+      "id": "HL7au:00043.2",
+      "revision": null,
+      "page": "447",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00043.3",
+      "revision": 2,
+      "page": "448",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "transport addressing / SMD directory"
+    },
+    {
+      "id": "HL7au:00043.4",
+      "revision": 2,
+      "page": "448",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "transport addressing / SMD directory"
+    },
+    {
+      "id": "HL7au:00044.0.1",
+      "revision": null,
+      "page": "448",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "user-defined datatypes are not detectable on the wire"
+    },
+    {
+      "id": "HL7au:00044.1.1",
+      "revision": null,
+      "page": "448",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "the presence half is enforced on Orders/Results/Referrals (CX-1 valued; yields to the base CX.1 check from v2.5.1); whether the identifier is valid under its scheme needs identifier-scheme recognition and is not checked"
+    },
+    {
+      "id": "HL7au:00044.1.2",
+      "revision": 2,
+      "page": "449",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.1.3",
+      "revision": null,
+      "page": "449",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "CX-5 presence and membership in the ADRM Table 0203 (pp 301-309, AU locale axis), the NNxxx pattern row (p 306) included (P12 S2-2); a caller-declared `localTableExtensions[\"0203\"]` value accepted (P12 S2-3)"
+    },
+    {
+      "id": "HL7au:00044.2.1",
+      "revision": 2,
+      "page": "449",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "caller-asserted (`auNASHTransport`): MSH-4.1 and MSH-6.1 must carry the organisation name (P12 S2-2); whether it is the name the HI service holds for the organisation needs the HI directory"
+    },
+    {
+      "id": "HL7au:00044.2.2",
+      "revision": 2,
+      "page": "449",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "shipped caller-asserted (M32): `ValidationOptions.auNASHTransport`; prefix + the 16-digit HPI-O of HL7au:000043.1, honoured by all 8 OID values the ADRM prints; on ORM/ORU/REF only (P12 S2-2; p 416 defines the scope column: Orders = ORM, Results = ORU, Referrals = REF, ACK its own value)"
+    },
+    {
+      "id": "HL7au:00044.2.3",
+      "revision": 2,
+      "page": "449",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "shipped caller-asserted (M32): `ValidationOptions.auNASHTransport`; on ORM/ORU/REF only (P12 S2-2; p 416 defines the scope column: Orders = ORM, Results = ORU, Referrals = REF, ACK its own value)"
+    },
+    {
+      "id": "HL7au:00044.2.4",
+      "revision": null,
+      "page": "449",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "vendor X.509 certificate + provider-directory agreement"
+    },
+    {
+      "id": "HL7au:00044.3.1",
+      "revision": 2,
+      "page": "450",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "the presence half is enforced on Orders/Results/Referrals (EI-1 valued); within one message a duplicate OBR-3 already fires under HL7au:000028 (noted by P12 S2-2); uniqueness across the sender's messages is cross-message and out of scope"
+    },
+    {
+      "id": "HL7au:00044.3.2",
+      "revision": 2,
+      "page": "450",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "EI twin of 00044.2.1 — needs the HI directory"
+    },
+    {
+      "id": "HL7au:00044.3.4",
+      "revision": 2,
+      "page": "450",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "shipped caller-asserted (M33): `ValidationOptions.auNASHTransport`, datatype-wide on EI; the sentence constrains the shape, not whose HPI-O it is"
+    },
+    {
+      "id": "HL7au:00044.3.3",
+      "revision": 2,
+      "page": "450",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "shipped caller-asserted (M33): `ValidationOptions.auNASHTransport`, datatype-wide on EI"
+    },
+    {
+      "id": "HL7au:00044.3.4",
+      "revision": null,
+      "page": "450",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "the ADRM's SECOND row with this number: vendor X.509 certificate + provider-directory agreement (the first, the EI Universal ID rule, ships caller-asserted — M33)"
+    },
+    {
+      "id": "HL7au:00044.4.1",
+      "revision": null,
+      "page": "451",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.4.2",
+      "revision": null,
+      "page": "451",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.4.3",
+      "revision": null,
+      "page": "451",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "shipped caller-asserted (M30): `ValidationOptions.auDisplayIntended`"
+    },
+    {
+      "id": "HL7au:00044.4.4",
+      "revision": null,
+      "page": "451",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.4.5",
+      "revision": null,
+      "page": "451",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.4.6",
+      "revision": null,
+      "page": "451",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.4.7",
+      "revision": null,
+      "page": "452",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "registered",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.4.8",
+      "revision": null,
+      "page": "452",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.5.1",
+      "revision": null,
+      "page": "452",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.5.2",
+      "revision": null,
+      "page": "452",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.5.3",
+      "revision": null,
+      "page": "452",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.5.4",
+      "revision": null,
+      "page": "452",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.5.5",
+      "revision": null,
+      "page": "453",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.5.6",
+      "revision": 2,
+      "page": "453",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "withdrawn",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.5.7",
+      "revision": null,
+      "page": "453",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "registered",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.6.1",
+      "revision": null,
+      "page": "453",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.6.2",
+      "revision": null,
+      "page": "453",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.6.3",
+      "revision": null,
+      "page": "453",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.6.4",
+      "revision": null,
+      "page": "454",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.6.5",
+      "revision": null,
+      "page": "454",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.6.6",
+      "revision": 2,
+      "page": "454",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "withdrawn",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.6.7",
+      "revision": null,
+      "page": "454",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "registered",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.7.1",
+      "revision": null,
+      "page": "454",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "the presence half is enforced on Orders/Results/Referrals (XCN-1 valued); whether the identifier is valid under its scheme needs identifier-scheme recognition and is not checked"
+    },
+    {
+      "id": "HL7au:00044.7.2",
+      "revision": null,
+      "page": "455",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.7.3",
+      "revision": null,
+      "page": "455",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.7.4",
+      "revision": null,
+      "page": "455",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "XCN-13 presence and Table 0203 membership; the NNxxx pattern row (p 306) accepted since P12 S2-2; a caller-declared `localTableExtensions[\"0203\"]` value accepted (P12 S2-3)"
+    },
+    {
+      "id": "HL7au:00044.7.5",
+      "revision": null,
+      "page": "455",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.7.6",
+      "revision": null,
+      "page": "455",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "advisory (\"should\")"
+    },
+    {
+      "id": "HL7au:00044.8.1",
+      "revision": null,
+      "page": "455",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "the offset-PRESENCE half is enforced: a TS with hour-or-greater precision and no +/-ZZZZ suffix fires on Orders/Results/Referrals; the \"offset is CORRECT for the stated local time\" half needs a timezone database and is out of scope"
+    },
+    {
+      "id": "HL7au:00044.10.1.1",
+      "revision": null,
+      "page": "455",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.10.1.2",
+      "revision": null,
+      "page": "455",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.10.1.3",
+      "revision": null,
+      "page": "456",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.10.1.4",
+      "revision": null,
+      "page": "456",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.10.1.5",
+      "revision": null,
+      "page": "456",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "ED subtype => type enforced for spec-stated pairs (ADRM §3.20.5 + example annotations); arbitrary IANA subtypes skip, fail-safe"
+    },
+    {
+      "id": "HL7au:00044.10.1.6",
+      "revision": null,
+      "page": "456",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "ED subtype => type of data for every v2.4 Table 0291 value (all 15 are map keys; pinned)"
+    },
+    {
+      "id": "HL7au:00044.10.2.1",
+      "revision": null,
+      "page": "456",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.10.2.2",
+      "revision": null,
+      "page": "456",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.10.2.3",
+      "revision": null,
+      "page": "456",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.11.1.1",
+      "revision": null,
+      "page": "457",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.11.1.2",
+      "revision": null,
+      "page": "457",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.11.1.3",
+      "revision": null,
+      "page": "457",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.11.1.4",
+      "revision": null,
+      "page": "457",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.11.1.5",
+      "revision": null,
+      "page": "457",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "RP subtype => type, as 00044.10.1.5"
+    },
+    {
+      "id": "HL7au:00044.11.1.6",
+      "revision": null,
+      "page": "457",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "RP subtype => type of data, as 00044.10.1.6 (RP fire/silent pair pinned)"
+    },
+    {
+      "id": "HL7au:00044.11.1.7",
+      "revision": null,
+      "page": "457",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00044.11.1.5.1",
+      "revision": null,
+      "page": "458",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "URL construction from RP components (payload)"
+    },
+    {
+      "id": "HL7au:00044.11.1.5.2",
+      "revision": null,
+      "page": "458",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "URL construction from RP components (payload)"
+    },
+    {
+      "id": "HL7au:00044.11.1.5.3",
+      "revision": null,
+      "page": "458",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "URL construction from RP components (payload)"
+    },
+    {
+      "id": "HL7au:00045.1",
+      "revision": null,
+      "page": "459",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00045.2",
+      "revision": null,
+      "page": "459",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00045.3",
+      "revision": null,
+      "page": "459",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00045.4",
+      "revision": 2,
+      "page": "459",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00045.5",
+      "revision": null,
+      "page": "460",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "secure-messaging agent behaviour"
+    },
+    {
+      "id": "HL7au:00045.6",
+      "revision": null,
+      "page": "460",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "secure-messaging agent behaviour"
+    },
+    {
+      "id": "HL7au:00045.7",
+      "revision": 2,
+      "page": "460",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "secure-messaging agent behaviour"
+    },
+    {
+      "id": "HL7au:00045.8",
+      "revision": null,
+      "page": "461",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals",
+        "acknowledgements",
+        "referralResponses"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00045.9",
+      "revision": null,
+      "page": "461",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals",
+        "acknowledgements",
+        "referralResponses"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00046.1.1",
+      "revision": null,
+      "page": "461",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforcedByBase",
+      "note": "escaping is `Serializer` behaviour, already correct"
+    },
+    {
+      "id": "HL7au:00046.1.2",
+      "revision": null,
+      "page": "461",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforcedByBase",
+      "note": "escaping is `Serializer` behaviour, already correct"
+    },
+    {
+      "id": "HL7au:00046.1.3",
+      "revision": null,
+      "page": "461",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforcedByBase",
+      "note": "escaping is `Serializer` behaviour, already correct"
+    },
+    {
+      "id": "HL7au:00046.1.4",
+      "revision": null,
+      "page": "462",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforcedByBase",
+      "note": "escaping is `Serializer` behaviour, already correct"
+    },
+    {
+      "id": "HL7au:00046.1.5",
+      "revision": 2,
+      "page": "462",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforcedByBase",
+      "note": "escaping is `Serializer` behaviour, already correct"
+    },
+    {
+      "id": "HL7au:00046.2.1",
+      "revision": null,
+      "page": "462",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00046.2.2",
+      "revision": null,
+      "page": "462",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00046.2.3",
+      "revision": null,
+      "page": "462",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00046.2.4",
+      "revision": null,
+      "page": "462",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00046.2.5",
+      "revision": null,
+      "page": "462",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00046.3",
+      "revision": null,
+      "page": "463",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforcedByBase",
+      "note": "R-optionality enforcement is the Validator core"
+    },
+    {
+      "id": "HL7au:00046.4",
+      "revision": 2,
+      "page": "463",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00046.5",
+      "revision": 2,
+      "page": "463",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00046.6",
+      "revision": null,
+      "page": "463",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00047.1",
+      "revision": null,
+      "page": "463",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00047.2",
+      "revision": null,
+      "page": "463",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00048.1",
+      "revision": null,
+      "page": "464",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "byte-level character-encoding check"
+    },
+    {
+      "id": "HL7au:00048.2",
+      "revision": null,
+      "page": "464",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "byte-level character-encoding check"
+    },
+    {
+      "id": "HL7au:00048.3.1",
+      "revision": 3,
+      "page": "464",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00048.3.2",
+      "revision": 1,
+      "page": "464",
+      "appliesTo": null,
+      "messageTypes": [],
+      "status": "withdrawn",
+      "note": null
+    },
+    {
+      "id": "HL7au:00048.3.3",
+      "revision": null,
+      "page": "464",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "byte-level character-encoding check"
+    },
+    {
+      "id": "HL7au:00048.4",
+      "revision": null,
+      "page": "465",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results"
+      ],
+      "status": "outOfScope",
+      "note": "byte-level character-encoding check"
+    },
+    {
+      "id": "HL7au:00049.1",
+      "revision": null,
+      "page": "465",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00049.2",
+      "revision": null,
+      "page": "465",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00049.3",
+      "revision": null,
+      "page": "465",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00050.1.2",
+      "revision": null,
+      "page": "465",
+      "appliesTo": "pathologySenders",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "outOfScope",
+      "note": "APUTS terminology content (external code system)"
+    },
+    {
+      "id": "HL7au:00050.1.3",
+      "revision": null,
+      "page": "465",
+      "appliesTo": "pathologySenders",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "outOfScope",
+      "note": "APUTS terminology content (external code system)"
+    },
+    {
+      "id": "HL7au:00050.1.4",
+      "revision": null,
+      "page": "465",
+      "appliesTo": "pathologySenders",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "outOfScope",
+      "note": "APUTS terminology content (external code system)"
+    },
+    {
+      "id": "HL7au:00050.1.5",
+      "revision": null,
+      "page": "466",
+      "appliesTo": "pathologySenders",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "enforced",
+      "note": "shipped caller-asserted (M29): `ValidationOptions.auPathologySender`"
+    },
+    {
+      "id": "HL7au:00050.1.6",
+      "revision": null,
+      "page": "466",
+      "appliesTo": "pathologySenders",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "outOfScope",
+      "note": "APUTS terminology content (external code system)"
+    },
+    {
+      "id": "HL7au:00050.1.7",
+      "revision": null,
+      "page": "466",
+      "appliesTo": "pathologySenders",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "outOfScope",
+      "note": "APUTS terminology content (external code system)"
+    },
+    {
+      "id": "HL7au:00050.2.1",
+      "revision": null,
+      "page": "466",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00050.2.2",
+      "revision": null,
+      "page": "466",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00060.1",
+      "revision": null,
+      "page": "466",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "P8b-4, P8b-4a: with the structure check on (`messageStructureSeverity`, on in the default and strict presets since P8b-18), a v2.4 ORU^R01, ORM^O01, ORR^O02, REF^I12, RRI^I12 or OSR^Q06 is also matched against the ADRM-2021 structure (pp 205, 279, 280, 324, 325, 281, 484; `Resources/structures/profiles/au-adrm-2021/`) and a segment it requires and the message lacks is reported (RRI^I12: MSA); removed base segments are not findings (decision 7), and a base structure finding is dropped where the ADRM structure accepts the message at that point (a segment it places there, or one it makes optional); an exact-matched base is matched again past a dropped finding, so later base findings are kept. The field and component half is the Validator core. Closed: the RRI^I12 MSA (P8b-4a); the prose-only PV1 mandate on ORU^R01 (pp 17, 205; owner ruling 2026-10-06: the print governs); the narrowed maxima (REF^I12 `[IN1]`, PV1 and PV2, p 324) are reported at information since v3.15.0 (S6-3: each occurrence beyond them draws one `.info` `profileMaximumExceeded(localeRule: \"HL7au:00060.1\")`, not a finding; every other profile `unexpected` finding is dropped, and the final review traced ORU_R01 and REF_I12 and found no ordering that differs from the base). Closed by P12 S1 (2026-10-07): the Appendix 8 simplified REF structure (A8.5, pp 484 to 485) as a variant of the AU REF_I12 selected by the profile MSH-12.3.1 declares (A8.3, p 483; owner ruling G-AU3); the ORR^O02 print (pp 280 to 281) modelled with its unbalanced bracket read as the base v2.4 reading, PID optional (owner ruling G-AU2); and RQD or RQ1 in place of OBR in the ORR^O02 and order status responses (no ADRM print or prose admits them). Closed by v2.9-T14a (owner decision of 2026-11-06, option b): the two responses take OBR alone after ORC, as printed (pp 280 to 281), so RXO, ODS or ODT in place of OBR there (and an OBX after one in the order status response) is reported as RQD and RQ1 are; the p 280 replacement for medication and diet orders stays on ORM^O01. No residual (PARTIAL until v2.9-T14a); permanent-limitations register section E and the P8b-4 and P8b-4a addenda"
+    },
+    {
+      "id": "HL7au:00060.2",
+      "revision": null,
+      "page": "466",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "sender capability statement, not a message property"
+    },
+    {
+      "id": "HL7au:00060.3",
+      "revision": null,
+      "page": "467",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforcedByBase",
+      "note": "conditional predicates are the same-segment DSL"
+    },
+    {
+      "id": "HL7au:00060.4",
+      "revision": null,
+      "page": "467",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "explicit prohibitions on C fields (`prohibitedWhen` / `additionalProhibitions`, `.conditionalFieldProhibited`): AIS-10, AIG-14, AIL-12, AIP-12 (all six, P4-23); PRA-1, PRA-12, STF-1 (v2.4 on); BPX-5/6/8/9/10, BTX-2/3/5/6/7, SPM-13, TQ2-7 (v2.5.1 on); PYE-3/4/5/6 (v2.6 on); PRT-6/7 (v2.8.2); OBX-2 and OBX-5 other than the HL7 null when OBX-11 = O (v2.4 7.4.2.11; P4-24, base since P4-26); and, route C (P4-31, ADR-021), v2.4 OBX-2 valued while OBX-11 = X, the one C field whose stored condition is the full predicate, reported when that condition is definitely false. The other 51 candidate C fields in the v2.4 ORM/ORU/REF segments carry no derivable prohibition (owner ruling G9): 31 trigger-only, 8 with no predicate the text settles as a prohibition (RQ1-2/3/4/5 read inclusively, RXE-10/18/19 bare, PTH-6 undefined event), 12 whose predicate the message does not carry"
+    },
+    {
+      "id": "HL7au:00060.5",
+      "revision": null,
+      "page": "467",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "sender capability statement, not a message property"
+    },
+    {
+      "id": "HL7au:00060.6",
+      "revision": null,
+      "page": "467",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "sender capability statement, not a message property"
+    },
+    {
+      "id": "HL7au:00060.7",
+      "revision": null,
+      "page": "467",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "sender capability statement, not a message property"
+    },
+    {
+      "id": "HL7au:00061.1",
+      "revision": null,
+      "page": "468",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00100.1",
+      "revision": 2,
+      "page": "468",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "registered",
+      "note": null
+    },
+    {
+      "id": "HL7au:00100.2",
+      "revision": null,
+      "page": "468",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00100.3",
+      "revision": 3,
+      "page": "468",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00101.1",
+      "revision": 2,
+      "page": "469",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "outOfScope",
+      "note": "encapsulated-attachment payload"
+    },
+    {
+      "id": "HL7au:00101.2",
+      "revision": null,
+      "page": "469",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "outOfScope",
+      "note": "encapsulated-attachment payload"
+    },
+    {
+      "id": "HL7au:00101.3",
+      "revision": null,
+      "page": "469",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "outOfScope",
+      "note": "encapsulated-attachment payload"
+    },
+    {
+      "id": "HL7au:00101.4",
+      "revision": 2,
+      "page": "469",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00101.5",
+      "revision": null,
+      "page": "469",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00101.6",
+      "revision": null,
+      "page": "469",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00101.7",
+      "revision": null,
+      "page": "470",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00101.8",
+      "revision": null,
+      "page": "470",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "results",
+        "referralsLevel2"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00102.1.2",
+      "revision": 2,
+      "page": "470",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "referral-summary content (templates, atomic data)"
+    },
+    {
+      "id": "HL7au:00102.2.1",
+      "revision": 2,
+      "page": "471",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "referral-summary content (templates, atomic data)"
+    },
+    {
+      "id": "HL7au:00102.2.2",
+      "revision": 2,
+      "page": "471",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "referral-summary content (templates, atomic data)"
+    },
+    {
+      "id": "HL7au:00102.2.3",
+      "revision": 2,
+      "page": "471",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "referral-summary content (templates, atomic data)"
+    },
+    {
+      "id": "HL7au:00103.3",
+      "revision": 2,
+      "page": "472",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "referral-summary rendered content"
+    },
+    {
+      "id": "HL7au:00104.1.1",
+      "revision": null,
+      "page": "472",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00104.1.1",
+      "revision": null,
+      "page": "472",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00104.2.1",
+      "revision": null,
+      "page": "472",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00104.2.2",
+      "revision": null,
+      "page": "472",
+      "appliesTo": "receivers",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "receiverBehaviour",
+      "note": null
+    },
+    {
+      "id": "HL7au:00104.7.0",
+      "revision": 3,
+      "page": "472",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00104.7.1.2",
+      "revision": null,
+      "page": "473",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "requires identifier-scheme recognition (HPI-I)"
+    },
+    {
+      "id": "HL7au:00104.7.1.3",
+      "revision": 2,
+      "page": "473",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "outOfScope",
+      "note": "requires identifier-scheme recognition (HPI-I)"
+    },
+    {
+      "id": "HL7au:00104.7.1.4",
+      "revision": null,
+      "page": "473",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "partlyEnforced",
+      "note": "authority => qualifier pairs enforced for the printed pairs (AUSHICPR => UPIN, AUSHIC => NPIO/NOI) and, since P12 S2-2, VDI for an authority outside the printed Table 0363 (p 334: vendor extensions \"must use \"VDI\"\"); AUSDVA, AUSNATA and AUSLINK have no printed pair and skip. IHI left the AU 0363 table by the owner's ruling (p 310 does not print it), so an IHI authority requires VDI as any vendor one does"
+    },
+    {
+      "id": "HL7au:00104.7.2.1",
+      "revision": null,
+      "page": "473",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": "shipped caller-asserted (P12 S2-2): `ValidationOptions.auAssigningAuthorityTable`; PRD-7.2 in the printed Table 0363 (p 310) plus the caller's vendor authorities in `localTableExtensions[\"0363\"]` (p 334), on Referrals. IHI left the AU 0363 table by the owner's ruling (p 310 does not print it)"
+    },
+    {
+      "id": "HL7au:00104.7.3.1",
+      "revision": null,
+      "page": "473",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "referrals"
+      ],
+      "status": "enforced",
+      "note": null
+    },
+    {
+      "id": "HL7au:00110.1",
+      "revision": null,
+      "page": "474",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals",
+        "acknowledgements",
+        "referralResponses"
+      ],
+      "status": "outOfScope",
+      "note": "provider-directory agreement"
+    },
+    {
+      "id": "HL7au:00110.2",
+      "revision": null,
+      "page": "474",
+      "appliesTo": "senders",
+      "messageTypes": [
+        "orders",
+        "results",
+        "referrals",
+        "acknowledgements",
+        "referralResponses"
+      ],
+      "status": "outOfScope",
+      "note": "provider-directory agreement"
+    }
+  ]
+}
