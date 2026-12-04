@@ -1,0 +1,107 @@
+{
+  "format": "hl7v2kit-conformance-profile",
+  "formatVersion": 1,
+  "id": "example.lab-results",
+  "title": "Example laboratory results guide",
+  "versions": [
+    "2.5.1"
+  ],
+  "rules": [
+    {
+      "id": "LAB-001",
+      "kind": "required",
+      "field": "PID-8",
+      "when": "messageCode = ORU",
+      "citation": {
+        "section": "4.2",
+        "page": "17",
+        "summary": "Sex is required on results"
+      }
+    },
+    {
+      "id": "LAB-002",
+      "kind": "prohibited",
+      "field": "PID-19",
+      "severity": "warning"
+    },
+    {
+      "id": "LAB-003",
+      "kind": "requiredComponents",
+      "field": "OBR-4",
+      "components": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "LAB-004",
+      "kind": "valueSet",
+      "field": "OBX-11",
+      "values": [
+        "F",
+        "C",
+        "P"
+      ]
+    },
+    {
+      "id": "LAB-005",
+      "kind": "valueSet",
+      "field": "PV1-2",
+      "table": "0004"
+    },
+    {
+      "id": "LAB-006",
+      "kind": "pattern",
+      "field": "PID-3",
+      "component": 1,
+      "prefix": "MRN",
+      "digits": 8
+    },
+    {
+      "id": "LAB-007",
+      "kind": "length",
+      "field": "OBX-5",
+      "max": 4000
+    },
+    {
+      "id": "LAB-008",
+      "kind": "cardinality",
+      "segment": "OBX",
+      "within": "OBR",
+      "min": 1,
+      "max": 50
+    },
+    {
+      "id": "LAB-009",
+      "kind": "cardinality",
+      "segment": "OBX",
+      "matching": "OBX-11 = P",
+      "max": 0,
+      "severity": "info"
+    },
+    {
+      "id": "LAB-010",
+      "kind": "valueSet",
+      "field": "OBX-3",
+      "component": 3,
+      "subcomponent": 1,
+      "values": [
+        "L"
+      ]
+    },
+    {
+      "id": "LAB-011",
+      "kind": "pattern",
+      "field": "PID-18",
+      "digits": 6,
+      "allowEmpty": true
+    },
+    {
+      "id": "LAB-012",
+      "kind": "length",
+      "field": "PID-5",
+      "component": 1,
+      "max": 30
+    }
+  ]
+}

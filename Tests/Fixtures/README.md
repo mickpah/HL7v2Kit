@@ -194,6 +194,15 @@ If you have a real-world v2 message you want to add to the corpus:
 6. If the fixture should round-trip cleanly, no test code change is needed — the harness in `Tests/HL7v2KitTests/FixtureRoundTripTests.swift` auto-discovers `*.hl7` files.
 7. If the fixture is **expected to fail parsing** (malformed corpus), add its filename to the `malformed_` prefix convention and the harness's expected-failure list.
 
+### Conformance profile fixtures (`Profiles/` subdirectory)
+
+Conformance profiles in the package's JSON format (`hl7v2kit-conformance-profile`, version 1). They are not HL7 messages and hold no patient data; the message harnesses enumerate only `*.hl7` files and skip them.
+
+| File | Category | Purpose | Anonymisation log |
+|---|---|---|---|
+| `Profiles/sample-lab.profile.json` | Conformance profile | Twelve rules covering every rule kind of format version 1; each rule is shown silent and firing in `ConformanceProfileFixtureTests`; a fuzz seed | N/A — synthetic from scratch (#89) |
+| `Profiles/au-slice.profile.json` | Conformance profile | Twelve of the built-in AU rules restated in the format (MSH-17, MSH-19, MSH-9, PID-1, PV1-1, RF1-1, RF1-7, OBR-1); `ConformanceProfileFixtureTests` holds its findings equal to the built-in AU profile's over the AU fixtures; a fuzz seed | N/A — synthetic from scratch (#89); the rule summaries are the package's own wording |
+
 ## Adding a synthetic fixture (no PHI gate needed)
 
 Files generated from scratch don't need the anonymise step. Skip directly to

@@ -1,0 +1,120 @@
+{
+  "format": "hl7v2kit-conformance-profile",
+  "formatVersion": 1,
+  "id": "test.au-slice",
+  "title": "A slice of the built-in AU rules, written in the format",
+  "versions": [
+    "2.3.1",
+    "2.4",
+    "2.5.1"
+  ],
+  "rules": [
+    {
+      "id": "AU-000041-R",
+      "kind": "required",
+      "field": "MSH-17",
+      "when": "messageCode in (ORM, ORU, REF, RRI, ACK)",
+      "citation": {
+        "section": "Appendix 5",
+        "page": "446",
+        "summary": "MSH-17 country is required"
+      }
+    },
+    {
+      "id": "AU-000041-V",
+      "kind": "valueSet",
+      "field": "MSH-17",
+      "component": 1,
+      "values": [
+        "AUS"
+      ],
+      "when": "messageCode in (ORM, ORU, REF, RRI, ACK)",
+      "citation": {
+        "section": "Appendix 5",
+        "page": "446",
+        "summary": "MSH-17 country must be AUS"
+      }
+    },
+    {
+      "id": "AU-000042-R",
+      "kind": "required",
+      "field": "MSH-19",
+      "when": "messageCode in (ORM, ORU, REF, RRI, ACK)",
+      "citation": {
+        "section": "Appendix 5",
+        "page": "447",
+        "summary": "MSH-19 language is required"
+      }
+    },
+    {
+      "id": "AU-000042-1",
+      "kind": "valueSet",
+      "field": "MSH-19",
+      "component": 1,
+      "values": [
+        "en"
+      ],
+      "when": "messageCode in (ORM, ORU, REF, RRI, ACK)"
+    },
+    {
+      "id": "AU-000042-2",
+      "kind": "valueSet",
+      "field": "MSH-19",
+      "component": 2,
+      "values": [
+        "English"
+      ],
+      "when": "messageCode in (ORM, ORU, REF, RRI, ACK)"
+    },
+    {
+      "id": "AU-000042-3",
+      "kind": "valueSet",
+      "field": "MSH-19",
+      "component": 3,
+      "values": [
+        "ISO639"
+      ],
+      "when": "messageCode in (ORM, ORU, REF, RRI, ACK)"
+    },
+    {
+      "id": "AU-00049",
+      "kind": "requiredComponents",
+      "field": "MSH-9",
+      "components": [
+        2,
+        3
+      ],
+      "when": "messageCode in (ORM, ORU, REF)"
+    },
+    {
+      "id": "AU-P-1",
+      "kind": "required",
+      "field": "PID-1",
+      "when": "messageCode in (ORM, ORU, REF, RRI)"
+    },
+    {
+      "id": "AU-P-14",
+      "kind": "required",
+      "field": "PV1-1",
+      "when": "messageCode in (ORM, ORU, REF)"
+    },
+    {
+      "id": "AU-P-15",
+      "kind": "required",
+      "field": "RF1-1",
+      "when": "messageCode in (REF, RRI)"
+    },
+    {
+      "id": "AU-P-16",
+      "kind": "required",
+      "field": "RF1-7",
+      "when": "messageCode in (REF, RRI)"
+    },
+    {
+      "id": "AU-P-20",
+      "kind": "required",
+      "field": "OBR-1",
+      "when": "messageCode in (ORM, ORR, ORU, OSR, REF) AND count(OBR) > 1"
+    }
+  ]
+}

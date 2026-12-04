@@ -181,6 +181,67 @@ struct FuzzTests {
 
     // MARK: - Driver
 
+    // MARK: - Conformance profiles (#89)
+
+    /// A profile document is input from outside: loading it throws a `ConformanceProfileError` or gives a
+    /// profile, and a profile that loads never traps the validator. Bytes are mutated as the message
+    /// fixtures are; the document is also mutated as JSON, which reaches the checks past the JSON reader.
+    @Test("ConformanceProfile(json:) throws only its own error, and a profile that loads never traps the validator")
+    func conformanceProfileSurvivesMutations() throws {
+        let directory = FixtureCorpus.fixturesDirectory().appendingPathComponent("Profiles", isDirectory: true)
+        let seeds = try ["sample-lab", "au-slice"].map { try Data(contentsOf: directory.appendingPathComponent("\($0).profile.json")) }
+        let urls = try FixtureCorpus.validFixtureURLs()
+        let messages = try stride(from: 0, to: urls.count, by: 9).map { try Parser().parse(Data(contentsOf: urls[$0])) }
+        var rng = SeededRNG(seed: 0x89C0FFEE)
+        var loaded = 0, refused = 0
+
+        func run(_ data: Data) {
+            do {
+                let profile = try ConformanceProfile(json: data)
+                loaded += 1
+                let validator = Validator(profiles: [profile])
+                for message in messages { _ = validator.validate(message) }
+            } catch {
+                refused += 1    // typed: the only error it can be is a ConformanceProfileError
+            }
+        }
+
+        for seed in seeds {
+            for mutator in Mutator.allCases {
+                for _ in 0..<150 { run(mutator.apply(to: seed, rng: &rng)) }
+            }
+        }
+        for _ in 0..<500 {
+            run(Data((0..<Int.random(in: 0...200, using: &rng)).map { _ in UInt8.random(in: 0...255, using: &rng) }))
+        }
+
+        let keys = ["id", "kind", "field", "component", "subcomponent", "when", "severity", "citation", "components", "values", "table",
+                    "prefix", "digits", "allowEmpty", "max", "min", "segment", "within", "matching", "surprise"]
+        let values: [Any] = [
+            -1, 0, 1, 2, 3, 999, 1000, Int.max, 1.5, true, false, NSNull(), "", "R1", "PID-8", "OBX-5", "MSH-1", "MSH-2", "MSH-9", "ZZZ-1", "PID-999",
+            "required", "prohibited", "requiredComponents", "valueSet", "pattern", "length", "cardinality",
+            "message", "ORC", "OBR", "OBX", "MSH", "ZZZ", "0001", "0004", "9999", "error", "warning", "info",
+            "messageCode = ORU", "OBX-11 = P", "count(OBX) > 1 AND messageCode in (ORU, ORM)", "(", "PID-8 ~~", String(repeating: "(", count: 500),
+            [Any](), [1], [1, 2, 3], [0], ["F"], ["F", ""], [1, "x"], [String: Any](), ["section": "1", "page": "2", "summary": "s"],
+        ]
+        let allVersions = Version.allCases.map(\.rawValue)
+        for seed in seeds {
+            for _ in 0..<3_000 {
+                guard var top = try JSONSerialization.jsonObject(with: seed) as? [String: Any], var rules = top["rules"] as? [[String: Any]] else { continue }
+                for _ in 0..<Int.random(in: 1...3, using: &rng) {
+                    let index = Int.random(in: 0..<rules.count, using: &rng)
+                    rules[index][keys.randomElement(using: &rng)!] = Bool.random(using: &rng) ? values.randomElement(using: &rng)! : nil
+                }
+                top["rules"] = rules
+                // Half the time for every version, so a rule that loads is run against every seed message.
+                if Bool.random(using: &rng) { top["versions"] = allVersions }
+                run(try JSONSerialization.data(withJSONObject: top))
+            }
+        }
+        // Both ways must be well exercised, or the test shows nothing about one of them.
+        #expect(loaded > 500 && refused > 500, "loaded \(loaded), refused \(refused)")
+    }
+
     /// Iterate over the cross-product of fixtures × mutators × seeds,
     /// applying the caller's `assert` block to each mutated payload.
     ///
