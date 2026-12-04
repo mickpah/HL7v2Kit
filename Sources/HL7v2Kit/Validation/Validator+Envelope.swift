@@ -31,6 +31,6 @@ extension Validator {
                                  reportsTruncation: Self.reportsTruncationEscape(in: firstMessage),
                                  severity: severity, issues: &issues)
         }
-        return issues
+        return cited(issues, version: version)
     }
 }

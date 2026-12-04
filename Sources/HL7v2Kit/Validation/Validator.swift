@@ -121,7 +121,8 @@ public struct Validator: Sendable {
                         code: .segmentWithdrawnInVersion,
                         location: IssueLocation(segmentID: id, segmentIndex: occurrence),
                         message: "Segment '\(id)' is listed as '\(withdrawn.printed)' in HL7 v\(message.version.grammarVersion.rawValue) "
-                            + "Appendix A and defined through v\(withdrawn.definedThrough); its fields were not validated"
+                            + "Appendix A and defined through v\(withdrawn.definedThrough); its fields were not validated",
+                        citation: IssueCitation.hl7(reading: withdrawn.citation)   // Appendix A and its page
                     ))
                 } else {
                     issues.append(ValidationIssue(
@@ -206,7 +207,7 @@ public struct Validator: Sendable {
         // skipped the order-number predicates.
         checkGatedConditions(message: message, issues: &issues)
 
-        return ValidationReport(issues: issues, locale: locale)
+        return ValidationReport(issues: cited(issues, version: message.version), locale: locale)
     }
 
     // MARK: - Internals

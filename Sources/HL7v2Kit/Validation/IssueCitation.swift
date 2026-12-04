@@ -8,7 +8,10 @@ import Foundation
 /// section and the printed page (#87).
 ///
 /// An AU finding names the ADRM 2021's points it enforces in ``rules`` (`HL7au:000041`, `ADRM-prose:P-2`), so it can
-/// be joined to them; a base finding names none. ``page`` is the label the print's footer shows (`"2-74"`, `"57"`,
+/// be joined to them; a base finding names none. A base field finding gives the section and page of its segment's
+/// attribute table, whichever part of the field it concerns; a check that enforces a rule printed elsewhere gives
+/// that section, and its ``source`` is the version whose print it names, which for a few rules is not the
+/// message's; a finding with neither gives the version alone. ``page`` is the label the print's footer shows (`"2-74"`, `"57"`,
 /// `"446"`), and ``summary`` is the package's own short wording of the rule, never the print's.
 public struct IssueCitation: Sendable, Equatable, Hashable {
     /// The document a rule is read from. An open enum: switch over it with `@unknown default`.
@@ -87,6 +90,26 @@ extension IssueCitation {
         let section = first(sectionMark, in: text) ?? (rules.contains { $0.hasPrefix("HL7au:") } ? "Appendix 5" : nil)
         return IssueCitation(source: .adrm2021, rules: rules, revision: first(revisionMark, in: head).flatMap { Int($0) },
                              section: section, page: first(pageMark, in: text), summary: summary)
+    }
+
+    // "v2.5.1 section 2.5.2", "v2.5.1 (section 2.7)", "v2.4 §4.5.1", "v2.5.1 Chapter 3, section 3.3.19 ...",
+    // "v2.7.1 Appendix A".
+    private static let hl7Mark = try! NSRegularExpression(
+        pattern: #"v(2\.[0-9](?:\.[0-9])?)(?: Chapter [0-9]+[A-Z]?,)? \(?(?:(?:section |§)((?:[0-9]+[A-Z]?|[A-Z])(?:\.[0-9]+)*)|(Appendix [A-Z]))"#)
+    private static let hl7PageMark = try! NSRegularExpression(
+        pattern: #"(?<![A-Za-z])pp? ([0-9]+(?:-[0-9]+)?|[A-Z]-[0-9]+)\b"#)
+
+    /// The citation the package's own wording of a base rule gives (D3): the version whose print it names, the
+    /// section (or appendix) after it, and the first page before the next semicolon. `nil` when the text names no
+    /// version with a section. The source is the print named, which is not always the message's version.
+    static func hl7(reading text: String) -> IssueCitation? {
+        guard text.contains("section ") || text.contains("§") || text.contains("Appendix "),
+              let match = hl7Mark.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let versionRange = Range(match.range(at: 1), in: text), let version = Version(rawValue: String(text[versionRange])),
+              let sectionRange = Range(match.range(at: 2), in: text) ?? Range(match.range(at: 3), in: text),
+              let whole = Range(match.range, in: text) else { return nil }
+        let clause = String(text[whole.upperBound...].prefix { $0 != ";" })
+        return IssueCitation(source: .hl7(version), section: String(text[sectionRange]), page: first(hl7PageMark, in: clause))
     }
 
     // The first capture group that matched, of the first match.

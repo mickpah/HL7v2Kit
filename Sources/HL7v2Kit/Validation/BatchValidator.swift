@@ -125,7 +125,8 @@ public struct BatchValidator: Sendable {
         }
 
         return BatchValidationReport(
-            batchIssues: batchIssues,
+            // #87: an envelope field finding is cited by its batch's version above; the rest by the file's.
+            batchIssues: validator.cited(batchIssues, version: Self.envelopeVersion(file.allMessages)),
             messageReports: messageReports,
             locale: locale
         )

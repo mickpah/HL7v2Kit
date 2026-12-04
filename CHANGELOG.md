@@ -13,9 +13,14 @@ The entries are condensed; the git history carries the detail.
 - **`ValidationIssue.citation` and `IssueCitation`** (#87): where a finding's rule is printed, as data. Its source
   (`.hl7(Version)`, `.adrm2021` or `.callerGrammar`), the rules it enforces (`HL7au:000040.1` and `HL7au:000040.2` for
   a rule citing `HL7au:000040.1/.2`), the revision, the section, the printed page label and the package's own short
-  wording. Every AU finding carries one, read from the rule's citation: profile rules, structures, cardinality,
-  lengths and the batch rules. A second initialiser takes it; the existing one gives `nil`. Equality includes it;
-  `message` is unchanged.
+  wording. Every finding of `Validator` and `BatchValidator` carries one. An AU finding's is read from its rule's
+  citation: profile rules, structures, cardinality, lengths and the batch rules. A base field finding cites its
+  segment's attribute table in the version the message is validated against (section `3.4.2`, page `3-72` for a
+  v2.5.1 PID field), from the new extractor output `Resources/sections/`. A check that names its own section
+  cites that (escape sequences, message structures with their page, a withdrawn segment's Appendix A); its source
+  is the print it names. A field checked against a caller's Z grammar cites `.callerGrammar`; any other finding
+  cites the version alone. A second initialiser takes a citation; the existing one gives `nil`. Equality includes
+  it; `message` is unchanged.
 
 ## [3.51.0]
 
