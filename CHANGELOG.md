@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.52.0]
+
 ### Added
 
 - **`ValidationIssue.citation` and `IssueCitation`** (#87): where a finding's rule is printed, as data. Its source

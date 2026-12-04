@@ -59,6 +59,7 @@ not the boundary of the work.
 | 3.49 | The anonymiser's residuals: OBX-5 under an undefined type, XTN.17, delivery addresses, query parameters and tabular results, staff keys, Z-segments by the caller's grammars, segments a version does not define; the tool chooses by value from a secret salt |
 | 3.50 | Writing back what was read: an edited message written over its source map keeps every untouched part as read (blank lines, literal control characters, switched runs in another valid form, terminators, a byte-order mark); a message's text written back in its declared sets and switching scheme, the inverse of the source map's text; one repetition read without trailing empty parts in linear time. |
 | 3.51 | The batch path's Blocking gaps: the streaming batch parser reads UTF-16 and UTF-32, either byte order, in bounded memory; batch envelope values (FHS, BHS, BTS, FTS) checked for undefined escapes, each line with the delimiters it was parsed with; a UTF-8 byte-order mark before a streamed FHS or BHS read. |
+| 3.52 | Findings and coverage as data: every validation finding carries a citation (the version or the ADRM, the section, the printed page, and for an AU rule the conformance points it enforces), with the section and page of every segment's attribute table extracted from the prints of all nine versions; the 263 conformance points of ADRM 2021.1 Appendix 5 as data, each with its status and page, joined to the findings that enforce them. |
 
 ## What remains
 
