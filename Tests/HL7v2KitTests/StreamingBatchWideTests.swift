@@ -61,6 +61,18 @@ struct StreamingBatchWideTests {
         }
     }
 
+    @Test("A UTF-8 byte-order mark before a wide stream is skipped first, as Parser and BatchParser skip it",
+          arguments: forms)
+    func utf8MarkFirst(_ form: Form) throws {
+        for mark in [false, true] {
+            let data = Data([0xEF, 0xBB, 0xBF]) + (try Self.bytes(Self.file(form.declared), form, mark: mark))
+            let expected = try BatchParser().parse(data).allMessages
+            for size in [1, 2, 5, 64] {
+                #expect(try Self.stream(data, chunk: size) == expected, "\(form) mark \(mark) chunk \(size)")
+            }
+        }
+    }
+
     @Test("messages(from:) reads a wide stream")
     func asyncStream() async throws {
         let data = try Self.bytes(Self.file("UNICODE UTF-16"), Self.forms[0], mark: true)

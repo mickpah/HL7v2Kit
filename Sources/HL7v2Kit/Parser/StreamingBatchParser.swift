@@ -64,6 +64,7 @@ public struct StreamingBatchParser: Sendable {
     private static let headers = ["MSH", "BHS", "FHS"].map(codePoints)
     private static let msh = codePoints("MSH"), bts = codePoints("BTS"), fts = codePoints("FTS")
     private static func codePoints(_ id: String) -> [UInt32] { id.unicodeScalars.map(\.value) }
+    private static let utf8Mark: [UInt8] = [0xEF, 0xBB, 0xBF]
 
     /// - Parameters:
     ///   - options: parser options applied to each message.
@@ -91,8 +92,10 @@ public struct StreamingBatchParser: Sendable {
     ///
     /// Throws ``ParseError/truncatedMessage(atByte:)`` if a `0x00`
     /// byte is encountered (real HL7 v2 wire never carries NUL; in UTF-16
-    /// or UTF-32, a code unit of 0, at its first byte), or the
-    /// ``Parser`` error for a message that fails to parse.
+    /// or UTF-32, a code unit of 0, at its first byte), counting from the
+    /// stream's first byte, a byte-order mark included; or the
+    /// ``Parser`` error for a message that fails to parse, whose offsets
+    /// count within that message.
     ///
     /// A failure loses only the failed message. The parser keeps the
     /// messages completed before it and the input after it, and the next
@@ -101,9 +104,9 @@ public struct StreamingBatchParser: Sendable {
     /// dropped up to the next MSH or batch marker.
     public mutating func feed(_ bytes: Data) throws(ParseError) -> [Message] {
         unread.append(contentsOf: bytes)
-        // Twelve bytes show a byte-order mark or a header in UTF-16 or UTF-32.
+        // Twelve bytes show a byte-order mark or a header in UTF-16 or UTF-32, fifteen after a UTF-8 mark.
         if !formDecided {
-            guard unread.count >= 12 else { return [] }
+            guard unread.count >= (unread.starts(with: Self.utf8Mark) ? 15 : 12) else { return [] }
             decideForm()
         }
         return try read(finishing: false)
@@ -346,10 +349,15 @@ public struct StreamingBatchParser: Sendable {
         return (id != Self.bts && id != Self.fts) || head.count == 3 || known.contains(head[3])
     }
 
-    /// Reads the stream's form from its first bytes. A UTF-16 or UTF-32 byte-order mark is
-    /// skipped, its bytes counted in offsets (#85).
+    /// Reads the stream's form from its first bytes, in `Parser`'s order: a UTF-8 byte-order mark
+    /// is skipped (left in the first line, it hid an FHS or BHS there), then a UTF-16 or UTF-32 form
+    /// is looked for and its mark skipped (#85). Skipped bytes are counted in offsets.
     private mutating func decideForm() {
         formDecided = true
+        if unread.starts(with: Self.utf8Mark) {
+            unread.removeFirst(3)
+            bytesConsumed += 3
+        }
         guard let found = CharacterEncoding.wideForm(of: Data(unread.prefix(12))),
               let form = WideForm(found.encoding) else { return }
         wide = form

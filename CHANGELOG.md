@@ -22,6 +22,13 @@ The entries are condensed; the git history carries the detail.
   the first message's version and is not reported in a batch with no message. **Validation output changes** for an
   envelope holding such an escape.
 
+### Fixed
+
+- **`StreamingBatchParser` and a UTF-8 byte-order mark before an FHS or BHS**: the mark stayed in the first line, which
+  was then not read as the marker, so the stream threw `missingMSH` and a `#` separator in it was not learnt. The mark
+  is now skipped first, in `Parser`'s order, so a UTF-16 or UTF-32 stream behind one is read too; offsets still count
+  it, `maxMessageBytes` no longer does, and a stream holding only the mark gives no message, as an empty one does.
+
 ## [3.50.0]
 
 ### Added

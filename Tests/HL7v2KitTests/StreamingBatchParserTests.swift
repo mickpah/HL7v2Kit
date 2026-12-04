@@ -315,6 +315,18 @@ struct StreamingBatchParserTests {
         #expect(controlIDs(messages) == ["MSG1", "MSG2"])
     }
 
+    @Test("A UTF-8 byte-order mark before an FHS or BHS is skipped, so the marker and its separator are read")
+    func leadingByteOrderMarkBeforeEnvelope() throws {
+        let message = "MSH#^~\\&#A#B#C#D#20260101##ADT^A01#1#P#2.5.1\rPID#1\r"
+        for wire in ["FHS#^~\\&#A\rBHS#^~\\&#A\r" + message + "BTS#1\rFTS#1\r", "BHS#^~\\&#A\r" + message + "BTS#1\r"] {
+            let data = Data([0xEF, 0xBB, 0xBF]) + Data(wire.utf8)
+            var parser = StreamingBatchParser()
+            let messages = try parser.feed(data) + parser.finish()
+            #expect(messages == (try BatchParser().parse(data).allMessages), "\(wire.prefix(3))")
+            #expect(messages.count == 1)
+        }
+    }
+
     // MARK: - AsyncStream wrapper
 
     @Test("AsyncStream wrapper yields each message in order")
