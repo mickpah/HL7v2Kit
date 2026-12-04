@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.51.0]
+
 ### Added
 
 - **`StreamingBatchParser` reads UTF-16 and UTF-32** (#85), either byte order, with or without a byte-order mark. A

@@ -58,6 +58,7 @@ not the boundary of the work.
 | 3.48 | The condition language's Blocking gaps: `anyInGroup` for v2.8.2 OBR-32 and OBR-35, the HL7 null in conditions read, v2.8.2 DON-1 and DON-2; `detect(in:)` gives the parse's default; a segment's field text without trailing empty parts; the input's UTF-16 or UTF-32 form public |
 | 3.49 | The anonymiser's residuals: OBX-5 under an undefined type, XTN.17, delivery addresses, query parameters and tabular results, staff keys, Z-segments by the caller's grammars, segments a version does not define; the tool chooses by value from a secret salt |
 | 3.50 | Writing back what was read: an edited message written over its source map keeps every untouched part as read (blank lines, literal control characters, switched runs in another valid form, terminators, a byte-order mark); a message's text written back in its declared sets and switching scheme, the inverse of the source map's text; one repetition read without trailing empty parts in linear time. |
+| 3.51 | The batch path's Blocking gaps: the streaming batch parser reads UTF-16 and UTF-32, either byte order, in bounded memory; batch envelope values (FHS, BHS, BTS, FTS) checked for undefined escapes, each line with the delimiters it was parsed with; a UTF-8 byte-order mark before a streamed FHS or BHS read. |
 
 ## What remains
 
