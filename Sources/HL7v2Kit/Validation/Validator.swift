@@ -23,16 +23,29 @@ public struct Validator: Sendable {
     /// fixtures to the shipped AU profile data. P3-5 fix round 1.
     let testProfileOverride: Profile?
 
+    /// Further profiles run after the locale's, in order (#89). Each adds its findings; none changes what the
+    /// base checks or the locale's profile report.
+    let layers: [Profile]
+
     public init(options: ValidationOptions = .default, locale: HL7Locale = .international) {
         self.options = options
         self.locale = locale
         self.testProfileOverride = nil
+        self.layers = []
     }
 
     init(options: ValidationOptions = .default, locale: HL7Locale = .international, testProfileOverride: Profile) {
         self.options = options
         self.locale = locale
         self.testProfileOverride = testProfileOverride
+        self.layers = []
+    }
+
+    init(options: ValidationOptions = .default, locale: HL7Locale = .international, layers: [Profile]) {
+        self.options = options
+        self.locale = locale
+        self.testProfileOverride = nil
+        self.layers = layers
     }
 
     /// Validate a message. Returns a non-empty report only when at least
@@ -144,7 +157,7 @@ public struct Validator: Sendable {
             let segGrammar = mergeGrammarExtension(
                 base: baseGrammar,
                 profileExtension: profile?.grammarExtensions[id],
-                profileCardinalityExtension: profile?.cardinalityExtensions[id]
+                profileCardinalityExtension: cardinalityExtensions(for: id, profile: profile)
             )
 
             checkSegment(
@@ -176,7 +189,7 @@ public struct Validator: Sendable {
         if isCancelled() { return nil }
 
         // M6-B-9: message-wide field-uniqueness rules (HL7au:000028/.2).
-        if let profile {
+        for profile in [profile].compactMap({ $0 }) + layers {
             checkUniquenessRules(profile: profile, message: message, issues: &issues)
             // M7-P3: prohibited escape-sequence scan (ADRM-prose:P-4).
             checkEscapeProhibitions(profile: profile, message: message, issues: &issues)
@@ -376,7 +389,7 @@ public struct Validator: Sendable {
                         segmentIndex: anchorOccurrence
                     ),
                     message: "Group requires at least \(rule.minCount) \(rule.countedSegmentID) segment(s) matching '\(rule.predicate)'; found \(matches)\(citation)",
-                    citation: .adrm2021(rule.specCitation ?? "")
+                    citation: cardinalityCitation(rule)
                 ))
             }
 
@@ -400,7 +413,7 @@ public struct Validator: Sendable {
                     message: maxCount == 0
                         ? "Group must contain no \(rule.countedSegmentID) segment(s)\(matching); found \(matches)\(citation)"
                         : "Group allows at most \(maxCount) \(rule.countedSegmentID) segment(s)\(matching); found \(matches)\(citation)",
-                    citation: .adrm2021(rule.specCitation ?? "")
+                    citation: cardinalityCitation(rule)
                 ))
             }
         }
@@ -788,75 +801,80 @@ public struct Validator: Sendable {
         // on top of the base-spec checks. Only fires when locale
         // is non-international (profile != nil) AND the field has
         // an override AND the field is actually populated.
-        if let profile, let field, isPopulated {
-            checkProfileFieldOverrides(
-                profile: profile,
-                fieldGrammar: fieldGrammar,
-                field: field,
-                fieldIndex: position,
-                segment: segment,
-                segmentArrayIndex: segmentIndex,
-                message: message,
-                segmentID: grammar.segmentID,
-                occurrence: occurrence,
-                issues: &issues
-            )
-            // v0.5-S5-B-2: datatype-level composite overrides.
-            for part in parts {
-                checkProfileCompositeOverrides(
+        // #89: the locale's profile, then each further layer, each with the same checks.
+        func profileChecks(_ profile: Profile) {
+            if let field, isPopulated {
+                checkProfileFieldOverrides(
                     profile: profile,
                     fieldGrammar: fieldGrammar,
-                    dataType: part.dataType,
-                    field: part.field,
+                    field: field,
                     fieldIndex: position,
                     segment: segment,
                     segmentArrayIndex: segmentIndex,
                     message: message,
                     segmentID: grammar.segmentID,
-                    segmentIndex: occurrence,
+                    occurrence: occurrence,
+                    issues: &issues
+                )
+                // v0.5-S5-B-2: datatype-level composite overrides.
+                for part in parts {
+                    checkProfileCompositeOverrides(
+                        profile: profile,
+                        fieldGrammar: fieldGrammar,
+                        dataType: part.dataType,
+                        field: part.field,
+                        fieldIndex: position,
+                        segment: segment,
+                        segmentArrayIndex: segmentIndex,
+                        message: message,
+                        segmentID: grammar.segmentID,
+                        segmentIndex: occurrence,
+                        issues: &issues
+                    )
+                }
+                // P4-24: explicit, cited "must not be valued" rules.
+                checkProfileFieldProhibitions(
+                    profile: profile,
+                    field: field,
+                    segment: segment,
+                    segmentArrayIndex: segmentIndex,
+                    message: message,
+                    location: location,
+                    issues: &issues
+                )
+                // P4-31: C fields whose condition is the full predicate.
+                checkFullPredicateConditional(
+                    profile: profile,
+                    fieldGrammar: fieldGrammar,
+                    grammarVersion: grammar.version,
+                    field: field,
+                    segment: segment,
+                    segmentArrayIndex: segmentIndex,
+                    message: message,
+                    location: location,
                     issues: &issues
                 )
             }
-            // P4-24: explicit, cited "must not be valued" rules.
-            checkProfileFieldProhibitions(
-                profile: profile,
-                field: field,
-                segment: segment,
-                segmentArrayIndex: segmentIndex,
-                message: message,
-                location: location,
-                issues: &issues
-            )
-            // P4-31: C fields whose condition is the full predicate.
-            checkFullPredicateConditional(
-                profile: profile,
-                fieldGrammar: fieldGrammar,
-                grammarVersion: grammar.version,
-                field: field,
-                segment: segment,
-                segmentArrayIndex: segmentIndex,
-                message: message,
-                location: location,
-                issues: &issues
-            )
+            // v0.5-S5-D-2 (post-S5-D substage): profile usage dispatch.
+            // Fires when the override declares `profileUsage = .required`
+            // and the field is empty. Runs regardless of population
+            // state because the absent case is what this check exists
+            // to detect.
+            do {
+                checkProfileFieldUsage(
+                    profile: profile,
+                    fieldGrammar: fieldGrammar,
+                    isPopulated: isPopulated,
+                    segment: segment,
+                    segmentArrayIndex: segmentIndex,
+                    message: message,
+                    location: location,
+                    issues: &issues
+                )
+            }
         }
-        // v0.5-S5-D-2 (post-S5-D substage): profile usage dispatch.
-        // Fires when the override declares `profileUsage = .required`
-        // and the field is empty. Runs regardless of population
-        // state because the absent case is what this check exists
-        // to detect.
-        if let profile {
-            checkProfileFieldUsage(
-                profile: profile,
-                fieldGrammar: fieldGrammar,
-                isPopulated: isPopulated,
-                segment: segment,
-                segmentArrayIndex: segmentIndex,
-                message: message,
-                location: location,
-                issues: &issues
-            )
-        }
+        if let profile { profileChecks(profile) }
+        for layer in layers { profileChecks(layer) }
     }
 
     /// Append a `.profileConstraintViolation` error. All seven profile
@@ -864,7 +882,24 @@ public struct Validator: Sendable {
     /// code / location plumbing cannot drift between tracks; the message
     /// is fully formatted at the call site (pinned exactly by the
     /// LocaleAUProfileTests R4-C2 characterization rows).
+    /// The cardinality rules a segment takes from the locale's profile and from each further layer, in order.
+    func cardinalityExtensions(for segmentID: String, profile: Profile?) -> [SegmentCardinalityRule]? {
+        if layers.isEmpty { return profile?.cardinalityExtensions[segmentID] }
+        return (profile?.cardinalityExtensions[segmentID] ?? []) + layers.flatMap { $0.cardinalityExtensions[segmentID] ?? [] }
+    }
+
+    /// The citation of a cardinality rule, which reaches its check merged into the segment's grammar: a
+    /// further layer's rule is cited as that layer's, any other as the locale's.
+    func cardinalityCitation(_ rule: SegmentCardinalityRule) -> IssueCitation {
+        let text = rule.specCitation ?? ""
+        for layer in layers where layer.cardinalityExtensions.values.contains(where: { $0.contains(rule) }) {
+            return layer.citation(text)
+        }
+        return .adrm2021(text)
+    }
+
     func appendProfileIssue(
+        profile: Profile,
         citation: String,
         location: IssueLocation,
         message: String,
@@ -875,7 +910,7 @@ public struct Validator: Sendable {
             code: .profileConstraintViolation(localeRule: citation),
             location: location,
             message: message,
-            citation: .adrm2021(citation)
+            citation: profile.citation(citation)
         ))
     }
 
@@ -969,11 +1004,12 @@ public struct Validator: Sendable {
                     componentIndex: requirement.component
                 ).repetition(offset + 1)
                 let citation = requirement.specCitation
-                    ?? "\(profile.locale.rawValue):\(effectiveDataType).\(requirement.component)"
+                    ?? "\(profile.namespace):\(effectiveDataType).\(requirement.component)"
                 appendProfileIssue(
+                    profile: profile,
                     citation: citation,
                     location: location,
-                    message: "AU profile rule violated at \(location.pathDescription): \(effectiveDataType)-\(requirement.component) must be populated when \(effectiveDataType) field is populated (\(citation))",
+                    message: "\(profile.voice) rule violated at \(location.pathDescription): \(effectiveDataType)-\(requirement.component) must be populated when \(effectiveDataType) field is populated (\(citation))",
                     into: &issues
                 )
             }
@@ -994,13 +1030,14 @@ public struct Validator: Sendable {
                     componentIndex: rule.thenComponent
                 ).repetition(offset + 1)
                 let citation = rule.specCitation
-                    ?? "\(profile.locale.rawValue):\(effectiveDataType).\(rule.thenComponent)"
+                    ?? "\(profile.namespace):\(effectiveDataType).\(rule.thenComponent)"
                 let condDesc = rule.condition == .populated ? "is populated" : "is empty"
                 let reqDesc = rule.requirement == .mustBePopulated ? "must be populated" : "must be empty"
                 appendProfileIssue(
+                    profile: profile,
                     citation: citation,
                     location: location,
-                    message: "AU profile rule violated at \(location.pathDescription): \(effectiveDataType)-\(rule.thenComponent) \(reqDesc) when \(effectiveDataType)-\(rule.ifComponent) \(condDesc) (\(citation))",
+                    message: "\(profile.voice) rule violated at \(location.pathDescription): \(effectiveDataType)-\(rule.thenComponent) \(reqDesc) when \(effectiveDataType)-\(rule.ifComponent) \(condDesc) (\(citation))",
                     into: &issues
                 )
             }
@@ -1021,11 +1058,12 @@ public struct Validator: Sendable {
                     componentIndex: rule.componentB
                 ).repetition(offset + 1)
                 let citation = rule.specCitation
-                    ?? "\(profile.locale.rawValue):\(effectiveDataType).\(rule.componentA)!=\(rule.componentB)"
+                    ?? "\(profile.namespace):\(effectiveDataType).\(rule.componentA)!=\(rule.componentB)"
                 appendProfileIssue(
+                    profile: profile,
                     citation: citation,
                     location: location,
-                    message: "AU profile rule violated at \(location.pathDescription): \(effectiveDataType)-\(rule.componentA) and \(effectiveDataType)-\(rule.componentB) must differ but both are \(options.quoted(valueA)) (\(citation))",
+                    message: "\(profile.voice) rule violated at \(location.pathDescription): \(effectiveDataType)-\(rule.componentA) and \(effectiveDataType)-\(rule.componentB) must differ but both are \(options.quoted(valueA)) (\(citation))",
                     into: &issues
                 )
             }
@@ -1051,11 +1089,12 @@ public struct Validator: Sendable {
                     componentIndex: rule.component
                 ).repetition(offset + 1)
                 let citation = rule.specCitation
-                    ?? "\(profile.locale.rawValue):\(effectiveDataType).\(rule.component)"
+                    ?? "\(profile.namespace):\(effectiveDataType).\(rule.component)"
                 appendProfileIssue(
+                    profile: profile,
                     citation: citation,
                     location: location,
-                    message: "AU profile rule violated at \(location.pathDescription): \(effectiveDataType)-\(rule.component) must not be \(options.quoted(value)) (\(citation))",
+                    message: "\(profile.voice) rule violated at \(location.pathDescription): \(effectiveDataType)-\(rule.component) must not be \(options.quoted(value)) (\(citation))",
                     into: &issues
                 )
             }
@@ -1077,11 +1116,12 @@ public struct Validator: Sendable {
                     componentIndex: pattern.component
                 ).repetition(offset + 1)
                 let citation = pattern.specCitation
-                    ?? "\(profile.locale.rawValue):\(effectiveDataType).\(pattern.component)"
+                    ?? "\(profile.namespace):\(effectiveDataType).\(pattern.component)"
                 appendProfileIssue(
+                    profile: profile,
                     citation: citation,
                     location: location,
-                    message: "AU profile shape rule violated at \(location.pathDescription): \(failure) (\(citation))",
+                    message: "\(profile.voice) shape rule violated at \(location.pathDescription): \(failure) (\(citation))",
                     into: &issues
                 )
             }
@@ -1116,11 +1156,12 @@ public struct Validator: Sendable {
                     componentIndex: valueSet.component
                 ).repetition(offset + 1)
                 let citation = valueSet.specCitation
-                    ?? "\(profile.locale.rawValue):\(effectiveDataType).\(valueSet.component)"
+                    ?? "\(profile.namespace):\(effectiveDataType).\(valueSet.component)"
                 appendProfileIssue(
+                    profile: profile,
                     citation: citation,
                     location: location,
-                    message: "AU profile value-set rule violated at \(location.pathDescription): \(effectiveDataType)-\(valueSet.component) value \(options.quoted(value)) is not in the allowed set (\(citation))",
+                    message: "\(profile.voice) value-set rule violated at \(location.pathDescription): \(effectiveDataType)-\(valueSet.component) value \(options.quoted(value)) is not in the allowed set (\(citation))",
                     into: &issues
                 )
             }
@@ -1158,9 +1199,10 @@ public struct Validator: Sendable {
                         componentIndex: 1
                     ).repetition(offset + 1)
                     appendProfileIssue(
+                        profile: profile,
                         citation: citation,
                         location: location,
-                        message: "AU profile rule violated at \(location.pathDescription): a timestamp with hour-or-greater precision must carry a +/-ZZZZ timezone offset; got \(options.quoted(value)) (\(citation))",
+                        message: "\(profile.voice) rule violated at \(location.pathDescription): a timestamp with hour-or-greater precision must carry a +/-ZZZZ timezone offset; got \(options.quoted(value)) (\(citation))",
                         into: &issues
                     )
                 }
@@ -1195,7 +1237,7 @@ public struct Validator: Sendable {
                 guard !key.isEmpty else { continue }
                 if let firstOccurrence = seen[key] {
                     let citation = rule.specCitation
-                        ?? "\(profile.locale.rawValue):unique:\(rule.segmentID)-\(rule.fieldIndex)"
+                        ?? "\(profile.namespace):unique:\(rule.segmentID)-\(rule.fieldIndex)"
                     // The key is read from the first repetition (`rep`), so that is the one named.
                     let location = IssueLocation(
                         segmentID: rule.segmentID,
@@ -1204,9 +1246,10 @@ public struct Validator: Sendable {
                         componentIndex: rule.component
                     ).repetition(1)
                     appendProfileIssue(
+                        profile: profile,
                         citation: citation,
                         location: location,
-                        message: "AU profile uniqueness rule violated at \(location.pathDescription): value \(options.quoted(key)) already used by \(rule.segmentID)[\(firstOccurrence)]-\(rule.fieldIndex) (\(citation))",
+                        message: "\(profile.voice) uniqueness rule violated at \(location.pathDescription): value \(options.quoted(key)) already used by \(rule.segmentID)[\(firstOccurrence)]-\(rule.fieldIndex) (\(citation))",
                         into: &issues
                     )
                 } else {
@@ -1391,8 +1434,9 @@ public struct Validator: Sendable {
                 }
                 guard isDottedDecimal(root) else {
                     appendProfileIssue(
+                        profile: profile,
                         citation: rule.headerShapeCitation, location: at(header.occurrence),
-                        message: "AU profile rule violated at \(at(header.occurrence).pathDescription): the template header's OBX-4 sub-ID \(options.quoted(root)) is not a dotted decimal value.",
+                        message: "\(profile.voice) rule violated at \(at(header.occurrence).pathDescription): the template header's OBX-4 sub-ID \(options.quoted(root)) is not a dotted decimal value.",
                         into: &issues)
                     continue   // no usable root: the group's other sub-IDs cannot be judged
                 }
@@ -1403,15 +1447,17 @@ public struct Validator: Sendable {
                     let location = at(entry.occurrence)
                     guard let element = VMRImplementationTable.element(matching: relative, in: rule.elements) else {
                         appendProfileIssue(
+                            profile: profile,
                             citation: rule.unknownPathCitation, location: location,
-                            message: "AU profile rule violated at \(location.pathDescription): sub-ID \(options.quoted(value)) shares the template root \(options.quoted(root)) but matches no element of the implementation table.",
+                            message: "\(profile.voice) rule violated at \(location.pathDescription): sub-ID \(options.quoted(value)) shares the template root \(options.quoted(root)) but matches no element of the implementation table.",
                             into: &issues)
                         continue
                     }
                     if element.kind == rule.virtualKind {
                         appendProfileIssue(
+                            profile: profile,
                             citation: rule.virtualRowCitation, location: location,
-                            message: "AU profile rule violated at \(location.pathDescription): sub-ID \(options.quoted(value)) is the \(element.kind) row '\(element.name)', which is virtual and must not be written as an OBX.",
+                            message: "\(profile.voice) rule violated at \(location.pathDescription): sub-ID \(options.quoted(value)) is the \(element.kind) row '\(element.name)', which is virtual and must not be written as an OBX.",
                             into: &issues)
                     }
                 }
@@ -1461,7 +1507,7 @@ public struct Validator: Sendable {
                             guard wireValue.contains(where: { $0.isDelimiter(escape) }) else { continue }
                             for rule in active where containsProhibitedEscape(wireValue, lead: rule.lead, escape: escape) {
                                 let citation = rule.specCitation
-                                    ?? "\(profile.locale.rawValue):escape:\\\(rule.lead)"
+                                    ?? "\(profile.namespace):escape:\\\(rule.lead)"
                                 let location = IssueLocation(
                                     segmentID: segment.segmentID,
                                     segmentIndex: occurrence,
@@ -1469,9 +1515,10 @@ public struct Validator: Sendable {
                                     componentIndex: nil
                                 ).repetition(offset + 1)
                                 appendProfileIssue(
+                                    profile: profile,
                                     citation: citation,
                                     location: location,
-                                    message: "AU profile rule violated at \(location.pathDescription): the \\\(rule.lead)...\\ escape sequence must not be used (\(citation))",
+                                    message: "\(profile.voice) rule violated at \(location.pathDescription): the \\\(rule.lead)...\\ escape sequence must not be used (\(citation))",
                                     into: &issues
                                 )
                             }
@@ -1570,11 +1617,12 @@ public struct Validator: Sendable {
                 componentIndex: rule.valueComponent
             ).repetition(repetitionIndex)
             let citation = rule.specCitation
-                ?? "\(profile.locale.rawValue):\(dataTypeLabel).\(rule.keyComponent)=>\(rule.valueComponent)"
+                ?? "\(profile.namespace):\(dataTypeLabel).\(rule.keyComponent)=>\(rule.valueComponent)"
             appendProfileIssue(
+                profile: profile,
                 citation: citation,
                 location: location,
-                message: "AU profile correspondence rule violated at \(location.pathDescription): \(dataTypeLabel)-\(rule.keyComponent) \(options.quoted(key)) requires \(dataTypeLabel)-\(rule.valueComponent) \(expectation) but got \(options.quoted(value)) (\(citation))",
+                message: "\(profile.voice) correspondence rule violated at \(location.pathDescription): \(dataTypeLabel)-\(rule.keyComponent) \(options.quoted(key)) requires \(dataTypeLabel)-\(rule.valueComponent) \(expectation) but got \(options.quoted(value)) (\(citation))",
                 into: &issues
             )
         }
@@ -1637,11 +1685,12 @@ public struct Validator: Sendable {
                     componentIndex: componentIndex
                 ).repetition(offset + 1)
                 let citation = override.specCitation
-                    ?? "\(profile.locale.rawValue):\(segmentID)-\(fieldGrammar.index).\(componentIndex)"
+                    ?? "\(profile.namespace):\(segmentID)-\(fieldGrammar.index).\(componentIndex)"
                 appendProfileIssue(
+                    profile: profile,
                     citation: citation,
                     location: location,
-                    message: "AU profile rule violated at \(location.pathDescription): \(fieldGrammar.dataType) component \(componentIndex) must be populated when \(segmentID)-\(fieldGrammar.index) ('\(fieldGrammar.name)') is populated (\(citation))",
+                    message: "\(profile.voice) rule violated at \(location.pathDescription): \(fieldGrammar.dataType) component \(componentIndex) must be populated when \(segmentID)-\(fieldGrammar.index) ('\(fieldGrammar.name)') is populated (\(citation))",
                     into: &issues
                 )
             }
@@ -1682,13 +1731,14 @@ public struct Validator: Sendable {
                     componentIndex: valueSet.component
                 ).repetition(offset + 1)
                 let citation = valueSet.specCitation
-                    ?? "\(profile.locale.rawValue):\(segmentID)-\(fieldGrammar.index).\(valueSet.component)"
+                    ?? "\(profile.namespace):\(segmentID)-\(fieldGrammar.index).\(valueSet.component)"
                 let allowedList = (valueSet.allowedValues + extended).map { "\"\($0)\"" }.joined(separator: ", ")
                 let pathSuffix = valueSet.subcomponent.map { ".\($0)" } ?? ""
                 appendProfileIssue(
+                    profile: profile,
                     citation: citation,
                     location: location,
-                    message: "AU profile value-set rule violated at \(location.pathDescription)\(pathSuffix): expected one of [\(allowedList)] but got \(options.quoted(actual)) (\(citation))",
+                    message: "\(profile.voice) value-set rule violated at \(location.pathDescription)\(pathSuffix): expected one of [\(allowedList)] but got \(options.quoted(actual)) (\(citation))",
                     into: &issues
                 )
             }
@@ -1717,11 +1767,12 @@ public struct Validator: Sendable {
                     componentIndex: pattern.component
                 ).repetition(offset + 1)
                 let citation = pattern.specCitation
-                    ?? "\(profile.locale.rawValue):\(segmentID)-\(fieldGrammar.index).\(pattern.component)"
+                    ?? "\(profile.namespace):\(segmentID)-\(fieldGrammar.index).\(pattern.component)"
                 appendProfileIssue(
+                    profile: profile,
                     citation: citation,
                     location: location,
-                    message: "AU profile shape rule violated at \(location.pathDescription): \(failure) (\(citation))",
+                    message: "\(profile.voice) shape rule violated at \(location.pathDescription): \(failure) (\(citation))",
                     into: &issues
                 )
             }
@@ -1803,11 +1854,12 @@ public struct Validator: Sendable {
         }
 
         let citation = override.specCitation
-            ?? "\(profile.locale.rawValue):\(location.segmentID)-\(fieldGrammar.index)"
+            ?? "\(profile.namespace):\(location.segmentID)-\(fieldGrammar.index)"
         appendProfileIssue(
+            profile: profile,
             citation: citation,
             location: location,
-            message: "AU profile rule violated at \(location.pathDescription): field is profile-required (\(profile.locale.rawValue) usage = R) but missing (\(citation))",
+            message: "\(profile.voice) rule violated at \(location.pathDescription): field is profile-required (\(profile.namespace) usage = R) but missing (\(citation))",
             into: &issues
         )
     }

@@ -1,0 +1,1 @@
+API breakage: enumelement IssueCitation.Source.profile has been added as a new enum case

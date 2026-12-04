@@ -24,6 +24,8 @@ public struct IssueCitation: Sendable, Equatable, Hashable {
         case adrm2021
         /// A Z-segment grammar the caller supplied (``ZSegmentGrammar``).
         case callerGrammar
+        /// A conformance profile the caller supplied, by its identifier (#89).
+        case profile(String)
     }
 
     /// The document the rule is read from.

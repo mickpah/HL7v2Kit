@@ -85,6 +85,23 @@ struct Profile: Sendable, Equatable, Hashable {
     /// display OBX segments last in each OBR/OBX group, signatures aside.
     let groupOrderingRules: [GroupOrderingRule]
 
+    /// The identifier of a caller's profile (#89), or `nil` for a locale's own. A caller's profile has no locale:
+    /// its `locale` is `.international` and is not read.
+    let callerID: String?
+
+    /// The namespace a rule with no identifier of its own is named in: the caller's identifier, else the locale's.
+    var namespace: String { callerID ?? locale.rawValue }
+
+    /// How the profile is named in a finding's message: the AU profile's wording is as released.
+    var voice: String { callerID == nil ? "AU profile" : "Profile" }
+
+    /// The citation of a rule of this profile, from its rule string: read as an ADRM citation for a locale's
+    /// profile; for a caller's, the profile and the rule's identifier, never a string to be parsed.
+    func citation(_ rule: String, rules extra: [String] = []) -> IssueCitation {
+        guard let callerID else { return .adrm2021(rule, rules: extra) }
+        return IssueCitation(source: .profile(callerID), rules: [rule])
+    }
+
     init(
         locale: HL7Locale,
         fieldOverrides: [FieldOverride] = [],
@@ -95,7 +112,8 @@ struct Profile: Sendable, Equatable, Hashable {
         escapeProhibitions: [EscapeProhibition] = [],
         subIDTrees: [SubIDTreeRule] = [],
         fullPredicateRule: FullPredicateRule? = nil,
-        groupOrderingRules: [GroupOrderingRule] = []
+        groupOrderingRules: [GroupOrderingRule] = [],
+        callerID: String? = nil
     ) {
         self.locale = locale
         self.fieldOverrides = fieldOverrides
@@ -107,6 +125,7 @@ struct Profile: Sendable, Equatable, Hashable {
         self.subIDTrees = subIDTrees
         self.fullPredicateRule = fullPredicateRule
         self.groupOrderingRules = groupOrderingRules
+        self.callerID = callerID
     }
 
     /// Look up the profile for a given locale.

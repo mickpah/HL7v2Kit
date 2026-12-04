@@ -17,7 +17,7 @@ extension Validator {
         let grammar = mergeGrammarExtension(
             base: base,
             profileExtension: profile?.grammarExtensions[segment.segmentID],
-            profileCardinalityExtension: profile?.cardinalityExtensions[segment.segmentID]
+            profileCardinalityExtension: cardinalityExtensions(for: segment.segmentID, profile: profile)
         )
         // The envelope tables hold no predicate that reads another segment (pinned by
         // BatchEnvelopeFieldTests and, for v2.9's own-field rules, V29ConditionTests), so a

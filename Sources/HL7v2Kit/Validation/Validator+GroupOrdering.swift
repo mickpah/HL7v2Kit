@@ -42,9 +42,10 @@ extension Validator {
                         let occurrence = segments[...index].filter { $0.segmentID == rule.orderedSegmentID }.count
                         let location = IssueLocation(segmentID: rule.orderedSegmentID, segmentIndex: occurrence)
                         appendProfileIssue(
+                            profile: profile,
                             citation: rule.specCitation,
                             location: location,
-                            message: "AU profile rule violated at \(location.pathDescription): \(rule.orderedSegmentID) follows one matching '\(rule.startPredicate)' in the same group but does not match '\(rule.allowedAfterPredicate)' (\(rule.specCitation))",
+                            message: "\(profile.voice) rule violated at \(location.pathDescription): \(rule.orderedSegmentID) follows one matching '\(rule.startPredicate)' in the same group but does not match '\(rule.allowedAfterPredicate)' (\(rule.specCitation))",
                             into: &issues
                         )
                     } else if conditionTriggers(
