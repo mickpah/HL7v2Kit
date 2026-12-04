@@ -15,6 +15,12 @@ The entries are condensed; the git history carries the detail.
   message keeps its form, as `BatchParser` gives it. A code unit of 0 throws `truncatedMessage(atByte:)` at its first
   byte, as a NUL byte does, and a stream that ends inside a code unit throws the same at `finish()`. One form per
   stream. It threw `unsupportedCharacterEncoding(declared:)` naming the form.
+- **`BatchValidator` checks batch envelope values for undefined escapes** (#86): each FHS, BHS, BTS and FTS value draws
+  `escapeSequenceUndefined` at `escapeSequenceSeverity`, as a message value does, after its line's field findings. Each
+  line is read with the delimiters it was parsed with (an FHS or BHS its own, else the first message's; a BTS or FTS
+  its header's), so a `BHS#^~$&#` line is read with `$`; the envelope's other findings do not change. `\P\` follows
+  the first message's version and is not reported in a batch with no message. **Validation output changes** for an
+  envelope holding such an escape.
 
 ## [3.50.0]
 

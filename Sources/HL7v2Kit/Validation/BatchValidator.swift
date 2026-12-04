@@ -138,24 +138,29 @@ public struct BatchValidator: Sendable {
     /// each batch's BHS (delimiters, fields) and BTS (fields, count), then FTS (fields, count).
     private func envelopeIssues(_ file: BatchFile, validator: Validator) -> [ValidationIssue] {
         let fileVersion = Self.envelopeVersion(file.allMessages)
+        let firstMessage = file.allMessages.first
         var issues = file.envelopeOrderFindings.compactMap(malformed)
         if let header = file.fileHeader, let fhs = file.fileHeaderSegment {
             issues += unreadable(header, occurrence: 1)
-            issues += validator.envelopeIssues(fhs, occurrence: 1, version: fileVersion)
+            issues += validator.envelopeIssues(fhs, occurrence: 1, version: fileVersion, encoding: file.envelopeEncoding,
+                                               firstMessage: firstMessage)
         }
         for (index, group) in file.batches.enumerated() {
             let version = Self.envelopeVersion(group.messages)
             if let header = group.header, let bhs = group.headerSegment {
                 issues += unreadable(header, occurrence: index + 1)
-                issues += validator.envelopeIssues(bhs, occurrence: index + 1, version: version)
+                issues += validator.envelopeIssues(bhs, occurrence: index + 1, version: version,
+                                                   encoding: group.envelopeEncoding, firstMessage: group.messages.first)
             }
             if let bts = group.trailerSegment {
-                issues += validator.envelopeIssues(bts, occurrence: index + 1, version: version)
+                issues += validator.envelopeIssues(bts, occurrence: index + 1, version: version,
+                                                   encoding: group.envelopeEncoding, firstMessage: group.messages.first)
                 issues += countMismatch(bts, actual: group.messages.count, occurrence: index + 1)
             }
         }
         if let fts = file.fileTrailerSegment {
-            issues += validator.envelopeIssues(fts, occurrence: 1, version: fileVersion)
+            issues += validator.envelopeIssues(fts, occurrence: 1, version: fileVersion, encoding: file.envelopeEncoding,
+                                               firstMessage: firstMessage)
             issues += countMismatch(fts, actual: file.batches.count, occurrence: 1)
         }
         return issues

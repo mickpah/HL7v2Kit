@@ -57,6 +57,12 @@ public struct BatchFile: Sendable, Equatable, Hashable {
         fileTrailerSegment = fileTrailer.map { Parser.envelopeSegment($0, inherited: trailerDelimiters) }
     }
 
+    /// The delimiters ``fileHeaderSegment`` and ``fileTrailerSegment`` are read with: the FHS's own,
+    /// else the first message's, else the defaults (#86).
+    var envelopeEncoding: EncodingCharacters {
+        fileHeader.flatMap(Parser.headerDelimiters) ?? batches.lazy.flatMap(\.messages).first?.encodingCharacters ?? .default
+    }
+
     /// Convenience: flat list of every message across every batch
     /// group, in document order.
     public var allMessages: [Message] {
@@ -91,6 +97,12 @@ public struct BatchGroup: Sendable, Equatable, Hashable {
         headerSegment = header.map { Parser.envelopeSegment($0, inherited: inherited) }
         let trailerDelimiters = header.flatMap(Parser.headerDelimiters) ?? inherited
         trailerSegment = trailer.map { Parser.envelopeSegment($0, inherited: trailerDelimiters) }
+    }
+
+    /// The delimiters ``headerSegment`` and ``trailerSegment`` are read with: the BHS's own, else
+    /// the first message's, else the defaults (#86).
+    var envelopeEncoding: EncodingCharacters {
+        header.flatMap(Parser.headerDelimiters) ?? messages.first?.encodingCharacters ?? .default
     }
 }
 
