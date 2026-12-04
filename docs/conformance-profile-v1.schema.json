@@ -1,0 +1,436 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HL7v2Kit conformance profile, format version 1",
+  "description": "The form of a conformance profile HL7v2Kit loads. The loader also checks what a schema cannot: each condition parses, rule identifiers are unique, a table is defined in every listed version, a pattern has a prefix or a digit count, and a cardinality has a bound.",
+  "type": "object",
+  "required": [
+    "format",
+    "formatVersion",
+    "id",
+    "versions",
+    "rules"
+  ],
+  "properties": {
+    "format": {
+      "const": "hl7v2kit-conformance-profile"
+    },
+    "formatVersion": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "title": {
+      "$ref": "#/$defs/text"
+    },
+    "versions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 11,
+      "items": {
+        "enum": [
+          "2.3",
+          "2.3.1",
+          "2.4",
+          "2.5.1",
+          "2.6",
+          "2.7.1",
+          "2.7",
+          "2.8.2",
+          "2.8",
+          "2.9",
+          "2.9.1"
+        ]
+      }
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "field"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "kind": {
+                "const": "required"
+              },
+              "field": {
+                "$ref": "#/$defs/field"
+              },
+              "when": {
+                "$ref": "#/$defs/condition"
+              },
+              "severity": {
+                "enum": [
+                  "error",
+                  "warning",
+                  "info"
+                ]
+              },
+              "citation": {
+                "$ref": "#/$defs/citation"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "field"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "kind": {
+                "const": "prohibited"
+              },
+              "field": {
+                "$ref": "#/$defs/field"
+              },
+              "when": {
+                "$ref": "#/$defs/condition"
+              },
+              "severity": {
+                "enum": [
+                  "error",
+                  "warning",
+                  "info"
+                ]
+              },
+              "citation": {
+                "$ref": "#/$defs/citation"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "field",
+              "components"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "kind": {
+                "const": "requiredComponents"
+              },
+              "field": {
+                "$ref": "#/$defs/field"
+              },
+              "components": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 999,
+                "items": {
+                  "$ref": "#/$defs/index"
+                }
+              },
+              "when": {
+                "$ref": "#/$defs/condition"
+              },
+              "severity": {
+                "enum": [
+                  "error",
+                  "warning",
+                  "info"
+                ]
+              },
+              "citation": {
+                "$ref": "#/$defs/citation"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "field",
+              "values"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "kind": {
+                "const": "valueSet"
+              },
+              "field": {
+                "$ref": "#/$defs/field"
+              },
+              "component": {
+                "$ref": "#/$defs/index"
+              },
+              "subcomponent": {
+                "$ref": "#/$defs/index"
+              },
+              "values": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2000,
+                "items": {
+                  "$ref": "#/$defs/text"
+                }
+              },
+              "when": {
+                "$ref": "#/$defs/condition"
+              },
+              "severity": {
+                "enum": [
+                  "error",
+                  "warning",
+                  "info"
+                ]
+              },
+              "citation": {
+                "$ref": "#/$defs/citation"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "field",
+              "table"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "kind": {
+                "const": "valueSet"
+              },
+              "field": {
+                "$ref": "#/$defs/field"
+              },
+              "component": {
+                "$ref": "#/$defs/index"
+              },
+              "subcomponent": {
+                "$ref": "#/$defs/index"
+              },
+              "table": {
+                "$ref": "#/$defs/text"
+              },
+              "when": {
+                "$ref": "#/$defs/condition"
+              },
+              "severity": {
+                "enum": [
+                  "error",
+                  "warning",
+                  "info"
+                ]
+              },
+              "citation": {
+                "$ref": "#/$defs/citation"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "field"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "kind": {
+                "const": "pattern"
+              },
+              "field": {
+                "$ref": "#/$defs/field"
+              },
+              "component": {
+                "$ref": "#/$defs/index"
+              },
+              "prefix": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "digits": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200
+              },
+              "allowEmpty": {
+                "type": "boolean"
+              },
+              "when": {
+                "$ref": "#/$defs/condition"
+              },
+              "severity": {
+                "enum": [
+                  "error",
+                  "warning",
+                  "info"
+                ]
+              },
+              "citation": {
+                "$ref": "#/$defs/citation"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "field",
+              "max"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "kind": {
+                "const": "length"
+              },
+              "field": {
+                "$ref": "#/$defs/field"
+              },
+              "component": {
+                "$ref": "#/$defs/index"
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "when": {
+                "$ref": "#/$defs/condition"
+              },
+              "severity": {
+                "enum": [
+                  "error",
+                  "warning",
+                  "info"
+                ]
+              },
+              "citation": {
+                "$ref": "#/$defs/citation"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "segment"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "kind": {
+                "const": "cardinality"
+              },
+              "segment": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9]{2}$"
+              },
+              "within": {
+                "enum": [
+                  "message",
+                  "ORC",
+                  "OBR"
+                ]
+              },
+              "matching": {
+                "$ref": "#/$defs/condition"
+              },
+              "min": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "when": {
+                "$ref": "#/$defs/condition"
+              },
+              "severity": {
+                "enum": [
+                  "error",
+                  "warning",
+                  "info"
+                ]
+              },
+              "citation": {
+                "$ref": "#/$defs/citation"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,64}$"
+    },
+    "field": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]{2}-0*[1-9][0-9]{0,2}$"
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 999
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "condition": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "citation": {
+      "type": "object",
+      "properties": {
+        "section": {
+          "$ref": "#/$defs/text"
+        },
+        "page": {
+          "$ref": "#/$defs/text"
+        },
+        "summary": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -16,6 +16,11 @@ The entries are condensed; the git history carries the detail.
   required components, a value set (inline, or an HL7 table's values), a prefix-and-digits pattern, a length, and
   the count of a segment in the message or in each order or observation group. A profile is checked when it is
   made and refused with a `ConformanceProfileError` naming the rule at fault.
+- **`ConformanceProfile(json:)`** (#89): a profile loaded from the package's JSON format
+  (`hl7v2kit-conformance-profile`, version 1), checked as one built in code is. A document is at most 4 MB; a key
+  the format does not give, a wrong type, another format or format version, and an unknown HL7 version each fail
+  the load with their own `ConformanceProfileError`. `docs/conformance-profile-v1.schema.json` gives the format's
+  form as a JSON Schema, held to the loader by test.
 - **`IssueCitation.Source.profile(String)`**: the source of a finding from a caller's profile. A new case of an
   open enum: a `switch` over `IssueCitation.Source` needs `@unknown default`.
 

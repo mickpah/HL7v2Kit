@@ -35,10 +35,14 @@ extension SignatureCompatibilityTests {
             .invalidIdentifier(""), .noVersions, .duplicateRule(id: ""), .tooLarge(what: "", limit: 0),
             .conditionUnreadable(rule: "", atom: ""), .ruleInconsistent(rule: "", reason: ""),
             .tableNotDefined(rule: "", table: "", version: .v2_5_1),
+            .notAProfile, .unsupportedFormatVersion(2), .malformed(path: "", reason: ""), .unknownVersion(""),
+            .fieldUnreadable(rule: "", value: ""), .ruleIncomplete(rule: "", missing: ""),
         ]
+        let load: (Data) throws(ConformanceProfileError) -> P = P.init(json:)
+        #expect(throws: ConformanceProfileError.notAProfile) { try load(Data("{}".utf8)) }
         let profile = try make("lab", nil, [.v2_5_1], kinds.enumerated().map { rule("R\($0.offset)", $0.element, nil, .error, nil, nil, nil) })
         let read: (KeyPath<P, String>, KeyPath<P, String?>, KeyPath<P, [Version]>, KeyPath<P, [P.Rule]>) = (\.id, \.title, \.versions, \.rules)
-        #expect(profile.rules.count == 8 && errors.count == 7)
+        #expect(profile.rules.count == 8 && errors.count == 13)
         _ = read
     }
 }

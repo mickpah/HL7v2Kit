@@ -143,6 +143,19 @@ public enum ConformanceProfileError: Error, Equatable, Sendable {
     case ruleInconsistent(rule: String, reason: String)
     /// A rule names an HL7 table a listed version does not define.
     case tableNotDefined(rule: String, table: String, version: Version)
+    /// The document's `format` is not the package's profile format.
+    case notAProfile
+    /// The document's `formatVersion` is one this version of the package does not read.
+    case unsupportedFormatVersion(Int)
+    /// The document is not the shape the format gives: `path` names the place (`rules[2].component`, counted
+    /// from 0; empty for the document itself) and `reason` the fault, such as `unknown key`.
+    case malformed(path: String, reason: String)
+    /// `versions` names a version the package does not know.
+    case unknownVersion(String)
+    /// A rule's `field` is not `SEG-n`.
+    case fieldUnreadable(rule: String, value: String)
+    /// A rule lacks a key its kind needs.
+    case ruleIncomplete(rule: String, missing: String)
 }
 
 extension ConformanceProfile {
@@ -153,6 +166,7 @@ extension ConformanceProfile {
         static let condition = 2_000
         static let values = 2_000
         static let text = 200
+        static let document = 4 * 1024 * 1024
     }
 
     static func isIdentifier(_ text: String) -> Bool {
