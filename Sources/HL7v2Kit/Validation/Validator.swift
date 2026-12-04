@@ -874,7 +874,13 @@ public struct Validator: Sendable {
             }
         }
         if let profile { profileChecks(profile) }
-        for layer in layers { profileChecks(layer) }
+        for layer in layers {
+            profileChecks(layer)
+            if let field, isPopulated, !layer.addedLengths.isEmpty {
+                checkAddedLengths(profile: layer, field: field, segment: segment, segmentArrayIndex: segmentIndex,
+                                  message: message, location: location, issues: &issues)
+            }
+        }
     }
 
     /// Append a `.profileConstraintViolation` error. All seven profile
@@ -886,6 +892,34 @@ public struct Validator: Sendable {
     func cardinalityExtensions(for segmentID: String, profile: Profile?) -> [SegmentCardinalityRule]? {
         if layers.isEmpty { return profile?.cardinalityExtensions[segmentID] }
         return (profile?.cardinalityExtensions[segmentID] ?? []) + layers.flatMap { $0.cardinalityExtensions[segmentID] ?? [] }
+    }
+
+    /// A caller's length limits on this field (#89): each repetition, or the named component of each, against
+    /// the rule's `max`. The standard's own length is checked separately and is not changed by these.
+    func checkAddedLengths(profile: Profile, field: Field, segment: Segment, segmentArrayIndex: Int, message: Message,
+                           location: IssueLocation, issues: inout [ValidationIssue]) {
+        for rule in profile.addedLengths where rule.segmentID == location.segmentID && rule.fieldIndex == location.fieldIndex {
+            if let gate = rule.condition, !conditionTriggers(gate, in: segment, segmentIndex: segmentArrayIndex,
+                                                             message: message, currentSegmentID: location.segmentID) { continue }
+            for (offset, repetition) in field.repetitions.enumerated() {
+                let length: Int
+                var at = location.repetition(offset + 1)
+                if let component = rule.component {
+                    guard repetition.components.indices.contains(component - 1) else { continue }
+                    length = repetition.components[component - 1].subcomponents.map(\.value.count).reduce(0, +)
+                        + max(0, repetition.components[component - 1].subcomponents.count - 1)
+                    at = IssueLocation(segmentID: location.segmentID, segmentIndex: location.segmentIndex,
+                                       fieldIndex: location.fieldIndex, componentIndex: component).repetition(offset + 1)
+                } else {
+                    guard let whole = Self.occupiedLength(repetition, encoding: message.encodingCharacters) else { continue }
+                    length = whole
+                }
+                guard length > rule.max else { continue }
+                appendProfileIssue(profile: profile, citation: rule.rule, location: at,
+                                   message: "\(profile.voice) length rule violated at \(at.pathDescription): length \(length) is over \(rule.max) (\(rule.rule))",
+                                   into: &issues)
+            }
+        }
     }
 
     /// The citation of a cardinality rule, which reaches its check merged into the segment's grammar: a
@@ -906,7 +940,7 @@ public struct Validator: Sendable {
         into issues: inout [ValidationIssue]
     ) {
         issues.append(ValidationIssue(
-            severity: .error,
+            severity: profile.severity(citation),
             code: .profileConstraintViolation(localeRule: citation),
             location: location,
             message: message,

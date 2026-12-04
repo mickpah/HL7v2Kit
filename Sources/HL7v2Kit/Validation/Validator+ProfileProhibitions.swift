@@ -33,7 +33,8 @@ extension Validator {
             .filter { $0.segmentID == location.segmentID && $0.fieldIndex == location.fieldIndex }
             .flatMap(\.prohibitions)
         guard !rules.isEmpty, carriesNonNullValue(field, segmentID: location.segmentID) else { return }
-        for rule in rules where conditionTriggers(
+        // #89: a caller's prohibition with no condition holds always.
+        for rule in rules where rule.condition.isEmpty || conditionTriggers(
             rule.condition,
             in: segment,
             segmentIndex: segmentArrayIndex,
@@ -44,7 +45,8 @@ extension Validator {
                 severity: rule.severity,
                 code: .profileConstraintViolation(localeRule: rule.specCitation),
                 location: location,
-                message: "\(profile.voice) rule violated at \(location.pathDescription): field must not be valued while '\(rule.condition)' holds (\(rule.specCitation))",
+                message: "\(profile.voice) rule violated at \(location.pathDescription): field must not be valued"
+                    + (rule.condition.isEmpty ? "" : " while '\(rule.condition)' holds") + " (\(rule.specCitation))",
                 citation: profile.citation(rule.specCitation)
             ))
         }

@@ -8,6 +8,17 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- **`ConformanceProfile`** (#89): a conformance profile a caller builds in code: an identifier, the HL7 versions it
+  is written for, and rules, each with an identifier, an optional condition in the validator's condition language,
+  a severity and where the caller's own document prints it. Eight kinds of rule: a field required or prohibited,
+  required components, a value set (inline, or an HL7 table's values), a prefix-and-digits pattern, a length, and
+  the count of a segment in the message or in each order or observation group. A profile is checked when it is
+  made and refused with a `ConformanceProfileError` naming the rule at fault.
+- **`IssueCitation.Source.profile(String)`**: the source of a finding from a caller's profile. A new case of an
+  open enum: a `switch` over `IssueCitation.Source` needs `@unknown default`.
+
 ## [3.52.0]
 
 ### Added

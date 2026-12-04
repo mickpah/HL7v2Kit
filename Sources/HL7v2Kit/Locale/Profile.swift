@@ -99,8 +99,19 @@ struct Profile: Sendable, Equatable, Hashable {
     /// profile; for a caller's, the profile and the rule's identifier, never a string to be parsed.
     func citation(_ rule: String, rules extra: [String] = []) -> IssueCitation {
         guard let callerID else { return .adrm2021(rule, rules: extra) }
-        return IssueCitation(source: .profile(callerID), rules: [rule])
+        return ruleCitations[rule] ?? IssueCitation(source: .profile(callerID), rules: [rule])
     }
+
+    /// A caller's rules' citations and severities, by rule identifier; empty for a locale's profile, whose rules
+    /// are cited from their strings and report errors.
+    let ruleCitations: [String: IssueCitation]
+    let ruleSeverities: [String: IssueSeverity]
+
+    /// The severity of a rule of this profile.
+    func severity(_ rule: String) -> IssueSeverity { ruleSeverities[rule] ?? .error }
+
+    /// A caller's length limits, checked beside the standard's lengths (#89): never in place of them.
+    let addedLengths: [AddedLength]
 
     init(
         locale: HL7Locale,
@@ -113,7 +124,10 @@ struct Profile: Sendable, Equatable, Hashable {
         subIDTrees: [SubIDTreeRule] = [],
         fullPredicateRule: FullPredicateRule? = nil,
         groupOrderingRules: [GroupOrderingRule] = [],
-        callerID: String? = nil
+        callerID: String? = nil,
+        ruleCitations: [String: IssueCitation] = [:],
+        ruleSeverities: [String: IssueSeverity] = [:],
+        addedLengths: [AddedLength] = []
     ) {
         self.locale = locale
         self.fieldOverrides = fieldOverrides
@@ -126,6 +140,9 @@ struct Profile: Sendable, Equatable, Hashable {
         self.fullPredicateRule = fullPredicateRule
         self.groupOrderingRules = groupOrderingRules
         self.callerID = callerID
+        self.ruleCitations = ruleCitations
+        self.ruleSeverities = ruleSeverities
+        self.addedLengths = addedLengths
     }
 
     /// Look up the profile for a given locale.
@@ -145,6 +162,16 @@ struct Profile: Sendable, Equatable, Hashable {
             return Profile.auADRM2021
         }
     }
+}
+
+/// A caller's length limit on a field, or on one component of it (#89).
+struct AddedLength: Sendable, Equatable, Hashable {
+    let segmentID: String
+    let fieldIndex: Int
+    let component: Int?
+    let max: Int
+    let condition: String?
+    let rule: String
 }
 
 /// A datatype-level override. Applies to every populated field whose
