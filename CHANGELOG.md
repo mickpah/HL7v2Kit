@@ -8,6 +8,15 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Added
+
+- **`ValidationIssue.citation` and `IssueCitation`** (#87): where a finding's rule is printed, as data. Its source
+  (`.hl7(Version)`, `.adrm2021` or `.callerGrammar`), the rules it enforces (`HL7au:000040.1` and `HL7au:000040.2` for
+  a rule citing `HL7au:000040.1/.2`), the revision, the section, the printed page label and the package's own short
+  wording. Every AU finding carries one, read from the rule's citation: profile rules, structures, cardinality,
+  lengths and the batch rules. A second initialiser takes it; the existing one gives `nil`. Equality includes it;
+  `message` is unchanged.
+
 ## [3.51.0]
 
 ### Added

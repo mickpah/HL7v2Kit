@@ -492,6 +492,9 @@ public struct ValidationIssue: Sendable, Equatable, Hashable {
     public let code: IssueCode
     public let location: IssueLocation
     public let message: String
+    /// Where the finding's rule is printed, as data (#87); `nil` for an issue built with
+    /// ``init(severity:code:location:message:)``.
+    public let citation: IssueCitation?
 
     public init(
         severity: IssueSeverity,
@@ -499,9 +502,21 @@ public struct ValidationIssue: Sendable, Equatable, Hashable {
         location: IssueLocation,
         message: String
     ) {
+        self.init(severity: severity, code: code, location: location, message: message, citation: nil)
+    }
+
+    /// An issue with the citation of the rule it reports (#87).
+    public init(
+        severity: IssueSeverity,
+        code: IssueCode,
+        location: IssueLocation,
+        message: String,
+        citation: IssueCitation?
+    ) {
         self.severity = severity
         self.code = code
         self.location = location
         self.message = message
+        self.citation = citation
     }
 }

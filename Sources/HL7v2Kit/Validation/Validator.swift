@@ -373,7 +373,8 @@ public struct Validator: Sendable {
                         segmentID: grammar.segmentID,
                         segmentIndex: anchorOccurrence
                     ),
-                    message: "Group requires at least \(rule.minCount) \(rule.countedSegmentID) segment(s) matching '\(rule.predicate)'; found \(matches)\(citation)"
+                    message: "Group requires at least \(rule.minCount) \(rule.countedSegmentID) segment(s) matching '\(rule.predicate)'; found \(matches)\(citation)",
+                    citation: .adrm2021(rule.specCitation ?? "")
                 ))
             }
 
@@ -396,7 +397,8 @@ public struct Validator: Sendable {
                     ),
                     message: maxCount == 0
                         ? "Group must contain no \(rule.countedSegmentID) segment(s)\(matching); found \(matches)\(citation)"
-                        : "Group allows at most \(maxCount) \(rule.countedSegmentID) segment(s)\(matching); found \(matches)\(citation)"
+                        : "Group allows at most \(maxCount) \(rule.countedSegmentID) segment(s)\(matching); found \(matches)\(citation)",
+                    citation: .adrm2021(rule.specCitation ?? "")
                 ))
             }
         }
@@ -870,7 +872,8 @@ public struct Validator: Sendable {
             severity: .error,
             code: .profileConstraintViolation(localeRule: citation),
             location: location,
-            message: message
+            message: message,
+            citation: .adrm2021(citation)
         ))
     }
 

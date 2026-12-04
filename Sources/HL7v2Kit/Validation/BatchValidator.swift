@@ -230,7 +230,8 @@ public struct BatchValidator: Sendable {
             severity: .error,
             code: .profileConstraintViolation(localeRule: citation),
             location: IssueLocation(segmentID: "BHS", segmentIndex: 2),
-            message: "AU batch rule violated: the file carries \(headedGroups.count) BHS-headed batches but only one Batch is supported (\(citation))"
+            message: "AU batch rule violated: the file carries \(headedGroups.count) BHS-headed batches but only one Batch is supported (\(citation))",
+            citation: .adrm2021(citation)
         ))
     }
 
@@ -250,7 +251,8 @@ public struct BatchValidator: Sendable {
                 severity: .error,
                 code: .profileConstraintViolation(localeRule: citation),
                 location: IssueLocation(segmentID: "BHS", segmentIndex: index + 1),
-                message: "AU batch rule violated: batch \(index + 1) carries a referral (REF) among \(group.messages.count) messages but referral batches must contain no more than 1 message (\(citation))"
+                message: "AU batch rule violated: batch \(index + 1) carries a referral (REF) among \(group.messages.count) messages but referral batches must contain no more than 1 message (\(citation))",
+                citation: .adrm2021(citation)
             ))
         }
     }
@@ -280,7 +282,8 @@ public struct BatchValidator: Sendable {
                 severity: .error,
                 code: .profileConstraintViolation(localeRule: citation),
                 location: IssueLocation(segmentID: segmentID, segmentIndex: segmentIndex, fieldIndex: field),
-                message: "AU batch rule violated at \(segmentID)-\(field): \(detail) (\(citation))"
+                message: "AU batch rule violated at \(segmentID)-\(field): \(detail) (\(citation))",
+                citation: .adrm2021(citation)
             ))
         }
         if separator != "|" {

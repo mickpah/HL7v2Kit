@@ -44,7 +44,8 @@ extension Validator {
                 severity: rule.severity,
                 code: .profileConstraintViolation(localeRule: rule.specCitation),
                 location: location,
-                message: "AU profile rule violated at \(location.pathDescription): field must not be valued while '\(rule.condition)' holds (\(rule.specCitation))"
+                message: "AU profile rule violated at \(location.pathDescription): field must not be valued while '\(rule.condition)' holds (\(rule.specCitation))",
+                citation: .adrm2021(rule.specCitation)
             ))
         }
     }
@@ -89,7 +90,8 @@ extension Validator {
             severity: rule.severity,
             code: .profileConstraintViolation(localeRule: rule.specCitation),
             location: location,
-            message: "AU profile rule violated at \(location.pathDescription): conditional field '\(fieldGrammar.name)' must not be valued while its predicate '\(condition)' is not satisfied (\(rule.specCitation))"
+            message: "AU profile rule violated at \(location.pathDescription): conditional field '\(fieldGrammar.name)' must not be valued while its predicate '\(condition)' is not satisfied (\(rule.specCitation))",
+            citation: .adrm2021(rule.specCitation)
         ))
     }
 

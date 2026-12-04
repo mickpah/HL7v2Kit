@@ -133,7 +133,8 @@ extension Validator {
                 location: anchor,
                 message: "\(rule): \(clause); the base v\(base.version) "
                     + "\(base.id) structure accepts it (\(profile.citation)). Reported at information (ADR-019 decision 7, "
-                    + "ruling 2026-10-06)."
+                    + "ruling 2026-10-06).",
+                citation: .adrm2021(profile.citation, rules: [rule])
             )
         }
         return (kept, beyond + match.findings.indices.compactMap { n in
@@ -150,7 +151,8 @@ extension Validator {
                 code: .profileConstraintViolation(localeRule: rule),
                 location: anchor,
                 message: "\(rule): the \(profile.id) structure of the \(profile.profile ?? "profile") profile requires "
-                    + "\(finding.segmentID)\(scope) \(place) (\(profile.citation))."
+                    + "\(finding.segmentID)\(scope) \(place) (\(profile.citation)).",
+                citation: .adrm2021(profile.citation, rules: [rule])
             )
         })
     }
