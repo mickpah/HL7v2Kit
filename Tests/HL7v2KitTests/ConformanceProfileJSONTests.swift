@@ -184,6 +184,28 @@ struct ConformanceProfileJSONTests {
         }
     }
 
+    @Test("Every JSON example in the Conformance profiles article loads, and the schema accepts it")
+    func articleExamples() throws {
+        let article = try String(contentsOf: Self.schemaURL.deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/HL7v2Kit/HL7v2Kit.docc/ConformanceProfiles.md"), encoding: .utf8)
+        let blocks = article.components(separatedBy: "```json\n").dropFirst().compactMap { $0.components(separatedBy: "\n```").first }
+        #expect(!blocks.isEmpty)
+        for block in blocks {
+            #expect(throws: Never.self) { try ConformanceProfile(json: Data(block.utf8)) }
+            #expect(try Self.accepts(Self.schema(), Data(block.utf8)))
+        }
+    }
+
+    @Test("The article's gotchas hold: a rule on an absent segment, or on a Z-segment with no grammar, is silent")
+    func articleGotchas() throws {
+        let profile = try ConformanceProfile(id: "lab", versions: [.v2_5_1], rules: [
+            Rule(id: "R1", .required(Self.field("PV1-2"))), Rule(id: "R2", .required(Self.field("ZZZ-1"))),
+        ])
+        let message = try Parser().parse("MSH|^~\\&|LAB|FAC|HOSPITAL|FAC|20260101||ORU^R01|MSG00001|P|2.5.1\rPID|1||1^^^H^MR||DOE^J\rZZZ|\r")
+        let cited = Validator(profiles: [profile]).validate(message).issues.filter { if case .profile? = $0.citation?.source { true } else { false } }
+        #expect(cited.isEmpty, "\(cited.map(\.message))")
+    }
+
     // MARK: The JSON Schema
 
     static let schemaURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

@@ -27,6 +27,9 @@ The entries are condensed; the git history carries the detail.
   findings: each names its rule in `profileConstraintViolation(localeRule:)` and cites the caller's own document,
   with source `.profile(id)`. A batch validator applies them to each message and to the envelope segments' fields.
   The existing initialisers are unchanged, and `profiles` on both validators reads back what was given.
+- **Conformance profiles article** (DocC): the format key by key, what a finding carries, the limits on a
+  document from outside, and what format version 1 cannot yet say, which is also registered under Blocking in
+  the Validation article. ADR-007 is amended for the public profile.
 - **`IssueCitation.Source.profile(String)`**: the source of a finding from a caller's profile. A new case of an
   open enum: a `switch` over `IssueCitation.Source` needs `@unknown default`.
 

@@ -120,6 +120,10 @@ listed too. All of it is on one page: the [Validation](Sources/HL7v2Kit/HL7v2Kit
 - **Citations:** every finding carries `citation`, where its rule is printed, as data: the
   version or the ADRM, the section, the printed page, and for an AU rule the conformance
   points it enforces.
+- **Conformance profiles:** state your own implementation guide's rules as a `ConformanceProfile`,
+  built in code or loaded from JSON, and pass it to `Validator(options:locale:profiles:)`. Each
+  finding names its rule and cites your document. See the
+  [Conformance profiles](Sources/HL7v2Kit/HL7v2Kit.docc/ConformanceProfiles.md) article.
 - **Field usage under a locale:** `HL7Locale.fieldUsage(segment:field:)` reads the usage the
   ADRM's own attribute table prints for a field (R, O, C, B or X, with its page), and
   `fieldUsage(at:in:)` applies the profile's usage statements that hold for a message.

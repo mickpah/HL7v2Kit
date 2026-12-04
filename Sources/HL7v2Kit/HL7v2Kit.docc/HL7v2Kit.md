@@ -26,6 +26,7 @@ The library has four pillars:
 
 - <doc:Validation>
 - <doc:AustralianLocalisation>
+- <doc:ConformanceProfiles>
 - <doc:CharacterEncodingGuide>
 - <doc:EscapeSequences>
 
@@ -58,6 +59,8 @@ The library has four pillars:
 - ``ValidationIssue``
 - ``IssueCitation``
 - ``ConformancePoint``
+- ``ConformanceProfile``
+- ``ConformanceProfileError``
 - ``IssueSeverity``
 - ``IssueLocation``
 - ``IssueCode``

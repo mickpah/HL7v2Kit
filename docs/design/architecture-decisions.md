@@ -308,6 +308,34 @@ assigns `RE` and `CE` to no field. The attribute tables are extracted from the A
 `Resources/profiles/au-adrm-2021/attribute-tables.json` and generated, as the VMR table is.
 `Profile` and its rule types stay internal.
 
+**Amended (3.53.0): conformance profiles a caller loads.**
+
+- **A second, public kind of profile.** `ConformanceProfile` is a public value a caller builds in code or
+  loads from the package's own JSON format (`hl7v2kit-conformance-profile`, version 1) and passes to
+  `Validator(options:locale:profiles:)`. It is layered over the locale: base checks, the locale's profile,
+  then each caller profile in the order given.
+- **`Profile` and its rule types stay internal.** A `ConformanceProfile` is compiled into them, once per
+  version, when the validator is made; the public rule types are their own small, flat types, so the internal
+  model can change without breaking a caller.
+- **A caller's profile only adds findings.** It cannot relax, replace or silence a base or locale rule. A
+  length it states is checked beside the standard's, not in place of it.
+- **It applies to the versions it lists, and no others.** This differs from `.auLocalisation`, whose field
+  rules apply to a message of every version (Scope, above). The AU behaviour is kept as released; a caller's
+  profile has no released behaviour to keep, and applying a guide written for one version to a message of
+  another reports rules the guide never stated for it. `HL7Locale.baseVersion` lets a caller hold the AU
+  localisation to the same rule.
+- **Every rule has an identifier and is cited.** A finding is `profileConstraintViolation(localeRule:)` with
+  the rule's identifier (a segment count keeps the cardinality codes), and its citation's source is
+  `.profile(<profile id>)`.
+- **A profile is input.** Loading checks its form, its limits and every condition, and fails with a typed
+  error; it never traps. The format takes no regular expression. An unknown key fails the load.
+- **What version 1 cannot say** is listed in the Conformance profiles article and is a registered limitation,
+  not a silent gap: new fields, message structures, uniqueness, escape prohibitions, sub-ID trees,
+  correspondences, group ordering, and the HL7 standard's own message profile XML (v2.5.1 section 2.12), which
+  the package does not read.
+- **The AU profile stays hand-curated Swift.** It is not migrated to the format. A slice of its rules, written
+  in the format, must report what the built-in profile reports (a test), which is the format's proof.
+
 **Superseded (v0.14):** the original design loaded JSON overlays from
 `Resources/profiles/au-adrm-2021/` at run time. The profile shipped as Swift instead, nothing
 ever read the JSON, it drifted, and we deleted it.
