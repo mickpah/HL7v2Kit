@@ -29,9 +29,7 @@ extension Validator {
         // approaches agree; `.first(where:)` would silently drop a second
         // override's prohibitions if a future profile ever split one
         // field's rules across more than one `FieldOverride` entry (P4-16).
-        let rules = profile.fieldOverrides
-            .filter { $0.segmentID == location.segmentID && $0.fieldIndex == location.fieldIndex }
-            .flatMap(\.prohibitions)
+        let rules = profile.overrides(location.segmentID, location.fieldIndex ?? 0).flatMap(\.prohibitions)
         guard !rules.isEmpty, carriesNonNullValue(field, segmentID: location.segmentID) else { return }
         // #89: a caller's prohibition with no condition holds always.
         for rule in rules where rule.condition.isEmpty || conditionTriggers(
@@ -83,8 +81,7 @@ extension Validator {
         guard truth(rule.scope) == .true, truth(condition) == .false else { return }
         let baseProhibitions = [fieldGrammar.prohibitedWhen].compactMap { $0 }
             + fieldGrammar.additionalProhibitions.map(\.condition)
-        let profileProhibitions = profile.fieldOverrides
-            .filter { $0.segmentID == location.segmentID && $0.fieldIndex == location.fieldIndex }
+        let profileProhibitions = profile.overrides(location.segmentID, location.fieldIndex ?? 0)
             .flatMap(\.prohibitions).map(\.condition)
         guard !(baseProhibitions + profileProhibitions).contains(where: { !$0.isEmpty && truth($0) == .true })
         else { return }

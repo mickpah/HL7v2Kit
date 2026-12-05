@@ -24,6 +24,7 @@ final class ConditionParseCache: @unchecked Sendable {
     /// The cache the Validator uses.
     static let shared = ConditionParseCache()
 
+    static let capacity = 50_000
     private let lock = NSLock()
     private var parsed: [String: [[ConditionAtom?]]] = [:]
 
@@ -36,7 +37,9 @@ final class ConditionParseCache: @unchecked Sendable {
                 return parsed
             }
         }
-        locked { parsed[condition] = clauses }
+        // #89: a caller's profiles bring their own condition strings, so the cache is capped; past the cap a
+        // condition is parsed on each use.
+        locked { if parsed.count < Self.capacity { parsed[condition] = clauses } }
         return clauses
     }
 

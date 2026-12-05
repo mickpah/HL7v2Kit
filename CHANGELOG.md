@@ -20,7 +20,9 @@ The entries are condensed; the git history carries the detail.
   (`hl7v2kit-conformance-profile`, version 1), checked as one built in code is. A document is at most 4 MB; a key
   the format does not give, a wrong type, another format or format version, and an unknown HL7 version each fail
   the load with their own `ConformanceProfileError`. `docs/conformance-profile-v1.schema.json` gives the format's
-  form as a JSON Schema, held to the loader by test.
+  form as a JSON Schema, held to the loader by test. A document nested more than 16 deep is refused before it
+  is read. A profile holds at most 10,000 rules, 32 on any one field and 1,000 that count segments, and a rule on
+  a field its segment does not have in a listed version is refused (`fieldNotDefined`).
 - **`Validator(options:locale:profiles:)`** and **`BatchValidator(options:locale:profiles:)`** (#89): validators
   that also check a caller's conformance profiles, in the order given, after the standard's rules and the
   locale's. A profile is applied to a message validated as a version it lists and to no other. A profile only adds
@@ -32,6 +34,11 @@ The entries are condensed; the git history carries the detail.
   the Validation article. ADR-007 is amended for the public profile.
 - **`IssueCitation.Source.profile(String)`**: the source of a finding from a caller's profile. A new case of an
   open enum: a `switch` over `IssueCitation.Source` needs `@unknown default`.
+
+### Fixed
+
+- **Digits in an identifier pattern are the ASCII digits 0 to 9.** The Australian identifier patterns (and now a
+  caller's `pattern` rule) accepted any Unicode numeral, so an identifier written in Arabic-Indic digits passed.
 
 ## [3.52.0]
 

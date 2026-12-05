@@ -356,7 +356,7 @@ public struct Validator: Sendable {
                 cache: &groupCache
             ) else { continue }
 
-            let key = "\(rule.scope.rawValue)|\(group.headIndex)|\(rule.countedSegmentID)|\(rule.predicate)|\(rule.minCount)|\(rule.maxCount.map(String.init) ?? "-")|\(rule.activationPredicate ?? "-")"
+            let key = "\(rule.scope.rawValue)|\(group.headIndex)|\(rule.countedSegmentID)|\(rule.predicate)|\(rule.minCount)|\(rule.maxCount.map(String.init) ?? "-")|\(rule.activationPredicate ?? "-")|\(rule.specCitation ?? "-")|\(rule.owner ?? "-")"
             if firedKeys.contains(key) { continue }
             firedKeys.insert(key)
 
@@ -431,7 +431,7 @@ public struct Validator: Sendable {
                         segmentID: grammar.segmentID,
                         segmentIndex: anchorOccurrence
                     ),
-                    message: "Group requires at least \(rule.minCount) \(rule.countedSegmentID) segment(s) matching '\(rule.predicate)'; found \(matches)\(citation)",
+                    message: "Group requires at least \(rule.minCount) \(rule.countedSegmentID) segment(s)\(rule.predicate.isEmpty ? "" : " matching '\(rule.predicate)'"); found \(matches)\(citation)",
                     citation: cardinalityCitation(rule)
                 ))
             }
@@ -941,7 +941,7 @@ public struct Validator: Sendable {
     /// the rule's `max`. The standard's own length is checked separately and is not changed by these.
     func checkAddedLengths(profile: Profile, field: Field, segment: Segment, segmentArrayIndex: Int, message: Message,
                            location: IssueLocation, issues: inout [ValidationIssue]) {
-        for rule in profile.addedLengths where rule.segmentID == location.segmentID && rule.fieldIndex == location.fieldIndex {
+        for rule in profile.addedLengths(location.segmentID, location.fieldIndex ?? 0) {
             if let gate = rule.condition, !conditionTriggers(gate, in: segment, segmentIndex: segmentArrayIndex,
                                                              message: message, currentSegmentID: location.segmentID) { continue }
             for (offset, repetition) in field.repetitions.enumerated() {
@@ -969,9 +969,7 @@ public struct Validator: Sendable {
     /// further layer's rule is cited as that layer's, any other as the locale's.
     func cardinalityCitation(_ rule: SegmentCardinalityRule) -> IssueCitation {
         let text = rule.specCitation ?? ""
-        for layer in layers where layer.cardinalityExtensions.values.contains(where: { $0.contains(rule) }) {
-            return layer.citation(text)
-        }
+        if let owner = rule.owner, let layer = layers.first(where: { $0.callerID == owner }) { return layer.citation(text) }
         return .adrm2021(text)
     }
 
@@ -1728,9 +1726,7 @@ public struct Validator: Sendable {
         occurrence: Int,
         issues: inout [ValidationIssue]
     ) {
-        guard let override = profile.fieldOverrides.first(where: {
-            $0.segmentID == segmentID && $0.fieldIndex == fieldGrammar.index
-        }) else { return }
+        guard let override = profile.overrides(segmentID, fieldGrammar.index).first else { return }
         guard !override.requiredComponents.isEmpty || !override.componentValueSets.isEmpty
                 || !override.componentPatterns.isEmpty || !override.componentCorrespondences.isEmpty else { return }
         // M6-D3: `requiredComponents` shares the override-level gate with
@@ -1913,9 +1909,7 @@ public struct Validator: Sendable {
         location: IssueLocation,
         issues: inout [ValidationIssue]
     ) {
-        guard let override = profile.fieldOverrides.first(where: {
-            $0.segmentID == location.segmentID && $0.fieldIndex == fieldGrammar.index
-        }) else { return }
+        guard let override = profile.overrides(location.segmentID, fieldGrammar.index).first else { return }
         guard override.profileUsage == .required else { return }
         guard !isPopulated else { return }
         // M6-D3: the usage narrowing only applies to the message types
@@ -2603,9 +2597,7 @@ public struct Validator: Sendable {
         else { return }
         // A localisation that does not use the field lifts the requirement where its override's
         // condition holds (#65: OBR-29, ADRM 2021.1 p 229).
-        if let lift = profile?.fieldOverrides.first(where: {
-            $0.segmentID == location.segmentID && $0.fieldIndex == grammar.index && $0.liftsBaseCondition != nil
-        }), lift.condition.map({ conditionTriggers($0, in: segment, segmentIndex: segmentIndex, message: message,
+        if let lift = profile?.overrides(location.segmentID, grammar.index).first(where: { $0.liftsBaseCondition != nil }), lift.condition.map({ conditionTriggers($0, in: segment, segmentIndex: segmentIndex, message: message,
                                                     currentSegmentID: location.segmentID) }) ?? true {
             return
         }

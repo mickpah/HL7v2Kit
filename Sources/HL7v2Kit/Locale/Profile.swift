@@ -113,6 +113,21 @@ struct Profile: Sendable, Equatable, Hashable {
     /// A caller's length limits, checked beside the standard's lengths (#89): never in place of them.
     let addedLengths: [AddedLength]
 
+    /// `fieldOverrides` and `addedLengths` by segment and field, in their given order: the validator asks for
+    /// a field's rules once per field checked, and a caller's profile may hold thousands (#89).
+    private let overridesByField: [String: [Int: [FieldOverride]]]
+    private let lengthsByField: [String: [Int: [AddedLength]]]
+
+    /// The overrides for one field, in the order `fieldOverrides` gives them.
+    func overrides(_ segmentID: String, _ fieldIndex: Int) -> [FieldOverride] {
+        overridesByField[segmentID]?[fieldIndex] ?? []
+    }
+
+    /// The added lengths for one field, in the order `addedLengths` gives them.
+    func addedLengths(_ segmentID: String, _ fieldIndex: Int) -> [AddedLength] {
+        lengthsByField[segmentID]?[fieldIndex] ?? []
+    }
+
     init(
         locale: HL7Locale,
         fieldOverrides: [FieldOverride] = [],
@@ -143,6 +158,12 @@ struct Profile: Sendable, Equatable, Hashable {
         self.ruleCitations = ruleCitations
         self.ruleSeverities = ruleSeverities
         self.addedLengths = addedLengths
+        var overrides: [String: [Int: [FieldOverride]]] = [:]
+        for override in fieldOverrides { overrides[override.segmentID, default: [:]][override.fieldIndex, default: []].append(override) }
+        self.overridesByField = overrides
+        var lengths: [String: [Int: [AddedLength]]] = [:]
+        for length in addedLengths { lengths[length.segmentID, default: [:]][length.fieldIndex, default: []].append(length) }
+        self.lengthsByField = lengths
     }
 
     /// Look up the profile for a given locale.
@@ -773,7 +794,7 @@ struct ComponentPattern: Sendable, Equatable, Hashable {
             rest = rest.dropFirst(prefix.count)
         }
         if let digitsAfterPrefix {
-            guard rest.count == digitsAfterPrefix, rest.allSatisfy(\.isNumber) else {
+            guard rest.count == digitsAfterPrefix, rest.allSatisfy({ $0.isASCII && $0.isNumber }) else {
                 return "expected \(digitsAfterPrefix) digits after \"\(prefix ?? "")\", found \(quote(String(rest)))"
             }
         }

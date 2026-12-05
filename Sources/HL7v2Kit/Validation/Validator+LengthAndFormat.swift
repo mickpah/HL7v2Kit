@@ -40,9 +40,7 @@ extension Validator {
         // printing LEN 4 is reported (P00 S1).
         if segmentID == "BHS", grammar.index == 2, grammar.length == "3" { return }
         let literalDelimiters = ["MSH", "BHS", "FHS"].contains(segmentID) && grammar.index == 2
-        let profileLength = profile?.fieldOverrides.first {
-            $0.segmentID == segmentID && $0.fieldIndex == grammar.index && $0.length != nil
-        }
+        let profileLength = profile?.overrides(segmentID, grammar.index).first { $0.length != nil }
         let printed: String
         let rule: FieldLengthRule
         let source: String

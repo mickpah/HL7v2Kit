@@ -156,6 +156,8 @@ public enum ConformanceProfileError: Error, Equatable, Sendable {
     case fieldUnreadable(rule: String, value: String)
     /// A rule lacks a key its kind needs.
     case ruleIncomplete(rule: String, missing: String)
+    /// A rule names a field beyond those a listed version defines for its segment, where it could never fire.
+    case fieldNotDefined(rule: String, field: String, version: Version)
 }
 
 extension ConformanceProfile {
@@ -167,7 +169,21 @@ extension ConformanceProfile {
         static let values = 2_000
         static let text = 200
         static let document = 4 * 1024 * 1024
+        /// Rules that speak of one field. Each is its own pass over that field, so the bound keeps a profile's
+        /// cost in step with the message's size.
+        static let rulesPerField = 32
+        /// Rules that count segments. Each counts over its whole group on every message.
+        static let cardinalityRules = 1_000
+        /// Nested JSON objects and arrays. The format needs four.
+        static let nesting = 16
+        static let quoted = 64
     }
+
+    /// At most 64 characters of a caller's text, for an error to quote.
+    static func quoted(_ text: String) -> String { String(text.prefix(Limit.quoted)) }
+
+    /// A text's length as its limit counts it: Unicode scalars, as a JSON Schema's `maxLength` does.
+    static func length(_ text: String) -> Int { text.unicodeScalars.count }
 
     static func isIdentifier(_ text: String) -> Bool {
         !text.isEmpty && text.unicodeScalars.count <= Limit.identifier && text.unicodeScalars.allSatisfy {
@@ -176,29 +192,49 @@ extension ConformanceProfile {
     }
 
     private static func check(_ profile: ConformanceProfile) throws(ConformanceProfileError) {
-        guard isIdentifier(profile.id) else { throw .invalidIdentifier(profile.id) }
-        if let title = profile.title, title.count > Limit.text { throw .tooLarge(what: "title", limit: Limit.text) }
+        guard isIdentifier(profile.id) else { throw .invalidIdentifier(quoted(profile.id)) }
+        if let title = profile.title, length(title) > Limit.text { throw .tooLarge(what: "title", limit: Limit.text) }
         guard !profile.versions.isEmpty else { throw .noVersions }
+        guard profile.versions.count <= Version.allCases.count else { throw .tooLarge(what: "versions", limit: Version.allCases.count) }
         guard profile.rules.count <= Limit.rules else { throw .tooLarge(what: "rules", limit: Limit.rules) }
         var seen = Set<String>()
+        var perField: [FieldReference: Int] = [:]
+        var counting = 0
+        let grammars = profile.versions.map { ($0, SegmentGrammarTable.table(for: $0.grammarVersion)) }
         for rule in profile.rules {
-            guard isIdentifier(rule.id) else { throw .invalidIdentifier(rule.id) }
+            guard isIdentifier(rule.id) else { throw .invalidIdentifier(quoted(rule.id)) }
             guard seen.insert(rule.id).inserted else { throw .duplicateRule(id: rule.id) }
             for (name, text) in [("section", rule.section), ("page", rule.page), ("summary", rule.summary)] {
-                if let text, text.count > Limit.text { throw .tooLarge(what: "\(rule.id) \(name)", limit: Limit.text) }
+                if let text, length(text) > Limit.text { throw .tooLarge(what: "\(rule.id) \(name)", limit: Limit.text) }
             }
             try checkCondition(rule.when, rule: rule.id)
             try check(rule, versions: profile.versions)
+            guard let field = rule.kind.field else {
+                counting += 1
+                guard counting <= Limit.cardinalityRules else { throw .tooLarge(what: "cardinality rules", limit: Limit.cardinalityRules) }
+                continue
+            }
+            perField[field, default: 0] += 1
+            guard perField[field, default: 0] <= Limit.rulesPerField else {
+                throw .tooLarge(what: "rules on \(field.segment)-\(field.field)", limit: Limit.rulesPerField)
+            }
+            // A field past the end of a segment the version defines is never checked, so the rule could not fire.
+            // A segment the version does not define (a Z-segment among them) is left to the caller's grammar.
+            for (version, grammar) in grammars {
+                if let segment = grammar[field.segment], !segment.fields.contains(where: { $0.index == field.field }) {
+                    throw .fieldNotDefined(rule: rule.id, field: "\(field.segment)-\(field.field)", version: version)
+                }
+            }
         }
     }
 
     private static func checkCondition(_ condition: String?, rule: String) throws(ConformanceProfileError) {
         guard let condition else { return }
-        guard condition.count <= Limit.condition else { throw .tooLarge(what: "\(rule) condition", limit: Limit.condition) }
+        guard length(condition) <= Limit.condition else { throw .tooLarge(what: "\(rule) condition", limit: Limit.condition) }
         let clauses = ConditionLanguage.clauses(condition)
-        guard !clauses.isEmpty, clauses.allSatisfy({ !$0.isEmpty }) else { throw .conditionUnreadable(rule: rule, atom: condition) }
+        guard !clauses.isEmpty, clauses.allSatisfy({ !$0.isEmpty }) else { throw .conditionUnreadable(rule: rule, atom: quoted(condition)) }
         for atom in clauses.joined() {
-            guard case .success = ConditionLanguage.parseAtom(atom) else { throw .conditionUnreadable(rule: rule, atom: atom) }
+            guard case .success = ConditionLanguage.parseAtom(atom) else { throw .conditionUnreadable(rule: rule, atom: quoted(atom)) }
         }
     }
 
@@ -217,26 +253,39 @@ extension ConformanceProfile {
             try index(subcomponent, "subcomponent")
             guard !values.isEmpty else { throw .ruleInconsistent(rule: rule.id, reason: "no values") }
             guard values.count <= Limit.values else { throw .tooLarge(what: "\(rule.id) values", limit: Limit.values) }
-            guard values.allSatisfy({ $0.count <= Limit.text }) else { throw .tooLarge(what: "\(rule.id) value", limit: Limit.text) }
+            guard values.allSatisfy({ length($0) <= Limit.text }) else { throw .tooLarge(what: "\(rule.id) value", limit: Limit.text) }
         case .valueSetFromTable(_, let component, let subcomponent, let table):
             try index(component, "component")
             try index(subcomponent, "subcomponent")
             for version in versions where HL7TableRegistry.table(table, version: version.grammarVersion) == nil {
-                throw .tableNotDefined(rule: rule.id, table: table, version: version)
+                throw .tableNotDefined(rule: rule.id, table: quoted(table), version: version)
             }
         case .pattern(_, let component, let prefix, let digits, _):
             try index(component, "component")
             guard prefix != nil || digits != nil else { throw .ruleInconsistent(rule: rule.id, reason: "neither prefix nor digits") }
-            if let prefix, prefix.isEmpty || prefix.count > Limit.text { throw .ruleInconsistent(rule: rule.id, reason: "prefix is empty or over \(Limit.text) characters") }
+            if let prefix, prefix.isEmpty || length(prefix) > Limit.text { throw .ruleInconsistent(rule: rule.id, reason: "prefix is empty or over \(Limit.text) characters") }
             if let digits, !(1...Limit.text).contains(digits) { throw .ruleInconsistent(rule: rule.id, reason: "digits \(digits) is not 1 to \(Limit.text)") }
         case .length(_, let component, let max):
             try index(component, "component")
             guard max >= 1 else { throw .ruleInconsistent(rule: rule.id, reason: "max \(max) is below 1") }
         case .cardinality(let segment, _, let matching, let min, let max):
-            guard FieldReference.isSegmentID(segment) else { throw .ruleInconsistent(rule: rule.id, reason: "'\(segment)' is not a segment identifier") }
+            guard FieldReference.isSegmentID(segment) else { throw .ruleInconsistent(rule: rule.id, reason: "'\(quoted(segment))' is not a segment identifier") }
             try checkCondition(matching, rule: rule.id)
             guard min >= 0, max.map({ $0 >= min }) ?? true else { throw .ruleInconsistent(rule: rule.id, reason: "min \(min) and max \(max.map(String.init) ?? "none") are not a range") }
             guard min > 0 || max != nil else { throw .ruleInconsistent(rule: rule.id, reason: "neither a minimum above 0 nor a maximum") }
+        }
+    }
+}
+
+extension ConformanceProfile.Kind {
+    /// The field a rule speaks of; nil for a count of segments.
+    var field: ConformanceProfile.FieldReference? {
+        switch self {
+        case .required(let field), .prohibited(let field), .requiredComponents(let field, _), .valueSet(let field, _, _, _),
+             .valueSetFromTable(let field, _, _, _), .pattern(let field, _, _, _, _), .length(let field, _, _):
+            return field
+        case .cardinality:
+            return nil
         }
     }
 }

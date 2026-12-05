@@ -66,7 +66,7 @@ A JSON object. Indices count from 1, as HL7 numbers them.
 | `id` | The profile's identifier: 1 to 64 letters, digits, `.`, `-` or `_`. A finding reports it as ``IssueCitation/Source/profile(_:)``. |
 | `title` | Optional, for people. |
 | `versions` | The HL7 versions the profile is written for, as MSH-12 writes them. At least one. |
-| `rules` | The rules, at most 10,000. |
+| `rules` | The rules, at most 10,000. At most 32 may speak of one field, and at most 1,000 may be `cardinality` rules. |
 
 Every rule takes these keys:
 
@@ -83,18 +83,19 @@ Every rule takes these keys:
 | `required` | `field` | the field is empty |
 | `prohibited` | `field` | the field is valued |
 | `requiredComponents` | `field`, `components` | the field is populated and a listed component is empty, in any repetition |
-| `valueSet` | `field`; `values` or `table`; optional `component`, `subcomponent` | a populated value is not one of `values` (at most 2,000), or not in HL7 table `table` for the message's version. Values declared for that table in ``ValidationOptions/localTableExtensions`` are admitted. Without `component` the field's first component is read. |
-| `pattern` | `field`; `prefix`, `digits` or both; optional `component`, `allowEmpty` | the value is not `prefix` followed by exactly `digits` digits. There are no regular expressions. |
+| `valueSet` | `field`; `values` or `table`; optional `component`, `subcomponent` | in a populated field, the value is not one of `values` (at most 2,000), or not in HL7 table `table` for the message's version. Values declared for that table in ``ValidationOptions/localTableExtensions`` are admitted. Without `component` the field's first component is read. An empty component of a populated field is a value outside the set. |
+| `pattern` | `field`; `prefix`, `digits` or both; optional `component`, `allowEmpty` | in a populated field, the value is not `prefix` followed by exactly `digits` digits, 0 to 9. An empty component fails unless `allowEmpty` is true. There are no regular expressions. |
 | `length` | `field`, `max`; optional `component` | a value is longer than `max` characters |
-| `cardinality` | `segment`; `min`, `max` or both; optional `within`, `matching` | the number of `segment` segments in the message, or in each `ORC` or `OBR` group when `within` names one, is outside the range. `matching` is a condition; only segments that meet it are counted. |
+| `cardinality` | `segment`; `min`, `max` or both; optional `within`, `matching` | the number of `segment` segments in the message, or in each `ORC` or `OBR` group when `within` names one, is outside the range. The groups are those the version's message structure gives. `matching` is a condition; only segments that meet it are counted. |
 
-A `field` is written `PID-8`. In code the same rules are ``ConformanceProfile/Rule`` values with a
+A `field` is written `PID-8`. It must be a field the segment has in every listed version: a rule on `PID-45`
+could never fire, so it is refused with ``ConformanceProfileError/fieldNotDefined(rule:field:version:)``. In code the same rules are ``ConformanceProfile/Rule`` values with a
 ``ConformanceProfile/Kind``; a `valueSet` with a `table` is ``ConformanceProfile/Kind/valueSetFromTable(_:component:subcomponent:table:)``.
 
 The repository carries the format as a JSON Schema, `docs/conformance-profile-v1.schema.json`, for editors and
 pipelines. The schema checks form only; the loader also checks that each condition parses, that rule
-identifiers are unique, that a `table` is defined in every listed version, that a `pattern` has a prefix or a
-digit count, and that a `cardinality` has a bound.
+identifiers are unique, that a `field` and a `table` are defined in every listed version, that a `pattern` has
+a prefix or a digit count, that a `cardinality` has a bound, and the two limits on rules of one kind.
 
 ## What a finding carries
 
@@ -110,9 +111,13 @@ digit count, and that a `cardinality` has a bound.
 
 ## Loading a document from outside
 
-A profile document is input, and is treated as such. The loader reads at most 4 MB, takes no regular
-expression, bounds every list and string, and throws a ``ConformanceProfileError`` for every fault; it does
-not trap. An error quotes at most 64 characters of the document.
+A profile document is input, and is treated as such. The loader reads at most 4 MB nested at most 16 deep,
+takes no regular expression, bounds every list and string, and throws a ``ConformanceProfileError`` for every
+fault; it does not trap. An error quotes at most 64 characters of the document.
+
+The limits on rules bound the validator's work too: a field costs at most 32 passes however large the
+profile, and a count is made at most 1,000 times per group. A profile at every limit at once makes a long
+message several times slower to validate, not hundreds of times.
 
 A key the format does not give fails the load, wherever it sits: a misspelt `when` that silently applied its
 rule to every message would be worse than no rule. The path in ``ConformanceProfileError/malformed(path:reason:)``
@@ -124,8 +129,10 @@ counts list positions from 0: `rules[2].component` is in the third rule.
   To require the segment, add a `cardinality` rule with `min` of 1.
 - **A segment the version does not define is not checked.** A rule on a field of a Z-segment applies only
   where the caller supplies that segment's grammar in ``ValidationOptions/zSegmentGrammars``.
-- **A key given twice in one object is read once, as the last.** The JSON reader does this before the loader
-  sees the document, so it cannot be refused.
+- **A field only a localisation adds is not a field of the version.** A rule on one is refused, even where the
+  validator will run with that localisation.
+- **A key given twice in one object is read once.** Which of the two is not defined: the JSON reader chooses
+  before the loader sees the document, so the repeat cannot be refused.
 - **Two profiles may share an identifier,** and the validator will not object. Their findings then cite the
   same source, and nobody can tell which profile spoke. Give each its own.
 

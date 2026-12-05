@@ -75,7 +75,7 @@ extension ConformanceProfile {
                 }
                 cardinality[anchor, default: []].append(SegmentCardinalityRule(
                     countedSegmentID: segment, scope: scope, minCount: min, maxCount: max,
-                    predicate: matching ?? "", applicableWhen: rule.when, specCitation: rule.id))
+                    predicate: matching ?? "", applicableWhen: rule.when, specCitation: rule.id, owner: id))
             }
         }
         if overrides.isEmpty { overrides = [[]] }

@@ -14,10 +14,13 @@ extension ConformanceProfile {
     /// A profile loaded from a JSON document in the package's profile format, version 1, and checked as
     /// ``init(id:title:versions:rules:)`` checks one. Throws the first fault found.
     ///
-    /// The document may be at most 4 MB. A key the format does not give fails the load. Where a key is given
-    /// twice in one object, the last is read.
+    /// The document may be at most 4 MB and nested at most 16 deep. A key the format does not give fails the
+    /// load. Where a key is given twice in one object, one of them is read; which is not defined.
     public init(json: Data) throws(ConformanceProfileError) {
         guard json.count <= Limit.document else { throw .tooLarge(what: "document", limit: Limit.document) }
+        // Foundation's reader recurses once per nested object and overruns a 512 KB thread stack before its own
+        // depth limit answers, so depth is bounded here first.
+        guard Self.nesting(of: json) <= Limit.nesting else { throw .malformed(path: "", reason: "nested too deeply") }
         guard let parsed = try? JSONSerialization.jsonObject(with: json, options: .fragmentsAllowed) else {
             throw .malformed(path: "", reason: "not JSON")
         }
@@ -44,12 +47,28 @@ extension ConformanceProfile {
         try self.init(id: id, title: title, versions: versions, rules: rules)
     }
 
-    /// At most 64 characters of the document, for an error to quote.
-    private static func quoted(_ text: String) -> String { String(text.prefix(64)) }
+    /// The deepest nesting of objects and arrays in `json`, read in one pass; brackets inside a string do not
+    /// count. Unbalanced closers only lower the count, and the JSON reader refuses such a document.
+    static func nesting(of json: Data) -> Int {
+        var depth = 0, deepest = 0, inString = false, escaped = false
+        for byte in json {
+            if inString {
+                if escaped { escaped = false } else if byte == UInt8(ascii: "\\") { escaped = true } else if byte == UInt8(ascii: "\"") { inString = false }
+            } else if byte == UInt8(ascii: "\"") {
+                inString = true
+            } else if byte == UInt8(ascii: "{") || byte == UInt8(ascii: "[") {
+                depth += 1
+                deepest = max(deepest, depth)
+            } else if byte == UInt8(ascii: "}") || byte == UInt8(ascii: "]") {
+                depth -= 1
+            }
+        }
+        return deepest
+    }
 
     private static func text(_ value: Any, path: String, limit: Int? = nil) throws(ConformanceProfileError) -> String {
         guard let text = value as? String else { throw .malformed(path: path, reason: "not a string") }
-        if let limit, text.count > limit { throw .tooLarge(what: path, limit: limit) }
+        if let limit, length(text) > limit { throw .tooLarge(what: path, limit: limit) }
         return text
     }
 

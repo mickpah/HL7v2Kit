@@ -177,7 +177,7 @@ extension HL7Locale {
         let segment = message.segments[index]
         // The Validator reads the first override of a field, so this does too.
         if let profile = Profile.load(for: self),
-           let override = profile.fieldOverrides.first(where: { $0.segmentID == path.segmentID && $0.fieldIndex == path.field }),
+           let override = profile.overrides(path.segmentID, path.field).first,
            let usage = override.profileUsage,
            // An override that enforces the table's own code, with no source of its own, reads as the table (#65).
            override.usageSource != nil || fieldUsage(segment: path.segmentID, field: path.field)?.usage != usage {

@@ -446,6 +446,9 @@ struct SegmentCardinalityRule: Sendable, Equatable, Hashable {
     let predicate: String
     let applicableWhen: String?
     let specCitation: String?
+    /// The identifier of the caller's profile the rule comes from (#89); nil for a locale's rule. It keeps two
+    /// profiles' rules of one shape apart, and names the profile a finding is cited to.
+    let owner: String?
 
     init(
         countedSegmentID: String,
@@ -455,8 +458,10 @@ struct SegmentCardinalityRule: Sendable, Equatable, Hashable {
         activationPredicate: String? = nil,
         predicate: String,
         applicableWhen: String? = nil,
-        specCitation: String? = nil
+        specCitation: String? = nil,
+        owner: String? = nil
     ) {
+        self.owner = owner
         self.countedSegmentID = countedSegmentID
         self.scope = scope
         self.minCount = minCount
