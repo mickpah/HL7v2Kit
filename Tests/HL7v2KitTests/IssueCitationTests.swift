@@ -56,6 +56,17 @@ struct IssueCitationTests {
         #expect(IssueCitation.adrm2021(text) == expected, "\(text)")
     }
 
+    @Test("A string read twice gives the same citation, and its extra rules are part of what is read")
+    func readOnce() {
+        let text = "HL7au:000041 (r2) — MSH-17 country code; AU ADRM-2021 Appendix 5 p. 446"
+        let plain = IssueCitation.adrm2021(text)
+        #expect(IssueCitation.adrm2021(text) == plain)
+        let extra = IssueCitation.adrm2021(text, rules: ["HL7au:000001"])
+        #expect(extra.rules == plain.rules + ["HL7au:000001"])
+        #expect(IssueCitation.adrm2021(text, rules: ["HL7au:000001"]) == extra)
+        #expect(IssueCitation.adrm2021(text) == plain)
+    }
+
     @Test("A structure's citation with its rule: the rule, the section and the first page")
     func structureCitation() {
         let text = "HL7AUSD-STD-OO-ADRM-2021.1, section 7.2.1 Patient Referral Message Structure (REF_I12), pp 324 to 325."

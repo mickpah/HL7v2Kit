@@ -74,7 +74,28 @@ extension IssueCitation {
     /// - A rule that is an Appendix 5 point is cited there, with the page and revision the extracted points give
     ///   (the print's, which a hand-written string does not always match), unless the string names another section.
     /// - The summary is the words after the dash, without a trailing "; AU ADRM-2021 ..." or "; Appendix ..." clause.
+    ///
+    /// Each string is read once per process: an AU message draws hundreds of findings from a few dozen strings,
+    /// and the read (four regular expressions) was most of such a message's validation time.
     static func adrm2021(_ text: String, rules extra: [String] = []) -> IssueCitation {
+        let key = extra.isEmpty ? text : text + "\u{1}" + extra.joined(separator: "\u{1}")
+        adrmLock.lock()
+        let hit = adrmRead[key]
+        adrmLock.unlock()
+        if let hit { return hit }
+        let read = readADRM2021(text, rules: extra)
+        // The strings are the package's own, so the set is small; the cap is a backstop, not a working limit.
+        adrmLock.lock()
+        if adrmRead.count < 10_000 { adrmRead[key] = read }
+        adrmLock.unlock()
+        return read
+    }
+
+    private static let adrmLock = NSLock()
+    // Every access is under `adrmLock`.
+    nonisolated(unsafe) private static var adrmRead: [String: IssueCitation] = [:]
+
+    private static func readADRM2021(_ text: String, rules extra: [String]) -> IssueCitation {
         let parts = text.components(separatedBy: " — ")
         let head = parts[0]
         var rules: [String] = []

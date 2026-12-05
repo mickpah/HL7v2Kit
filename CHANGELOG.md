@@ -8,6 +8,12 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Validation time of an AU message with many findings**: since 3.52.0 each AU finding's citation string was read
+  into its parts again, so a message drawing hundreds of AU findings took about 60% longer to validate. Each string
+  is now read once per process. No finding changes.
+
 ## [3.53.0]
 
 ### Added
