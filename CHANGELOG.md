@@ -8,6 +8,8 @@ The entries are condensed; the git history carries the detail.
 
 ## [Unreleased]
 
+## [3.53.0]
+
 ### Added
 
 - **`ConformanceProfile`** (#89): a conformance profile a caller builds in code: an identifier, the HL7 versions it
