@@ -179,8 +179,8 @@ extension ConformanceProfile {
         static let quoted = 64
     }
 
-    /// At most 64 characters of a caller's text, for an error to quote.
-    static func quoted(_ text: String) -> String { String(text.prefix(Limit.quoted)) }
+    /// At most 64 Unicode scalars of a caller's text, for an error to quote.
+    static func quoted(_ text: String) -> String { String(String.UnicodeScalarView(text.unicodeScalars.prefix(Limit.quoted))) }
 
     /// A text's length as its limit counts it: Unicode scalars, as a JSON Schema's `maxLength` does.
     static func length(_ text: String) -> Int { text.unicodeScalars.count }

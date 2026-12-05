@@ -14,10 +14,13 @@ extension ConformanceProfile {
     /// A profile loaded from a JSON document in the package's profile format, version 1, and checked as
     /// ``init(id:title:versions:rules:)`` checks one. Throws the first fault found.
     ///
-    /// The document may be at most 4 MB and nested at most 16 deep. A key the format does not give fails the
+    /// The document is UTF-8, at most 4 MB and nested at most 16 deep. A key the format does not give fails the
     /// load. Where a key is given twice in one object, one of them is read; which is not defined.
     public init(json: Data) throws(ConformanceProfileError) {
         guard json.count <= Limit.document else { throw .tooLarge(what: "document", limit: Limit.document) }
+        // The nesting count below reads UTF-8. Foundation's reader also takes UTF-16 and UTF-32, where a quote's
+        // byte may sit inside a character; every JSON document in those has a zero byte, and none in UTF-8 has.
+        guard !json.contains(0) else { throw .malformed(path: "", reason: "not UTF-8") }
         // Foundation's reader recurses once per nested object and overruns a 512 KB thread stack before its own
         // depth limit answers, so depth is bounded here first.
         guard Self.nesting(of: json) <= Limit.nesting else { throw .malformed(path: "", reason: "nested too deeply") }

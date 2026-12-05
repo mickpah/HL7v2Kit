@@ -17,7 +17,7 @@ The entries are condensed; the git history carries the detail.
   the count of a segment in the message or in each order or observation group. A profile is checked when it is
   made and refused with a `ConformanceProfileError` naming the rule at fault.
 - **`ConformanceProfile(json:)`** (#89): a profile loaded from the package's JSON format
-  (`hl7v2kit-conformance-profile`, version 1), checked as one built in code is. A document is at most 4 MB; a key
+  (`hl7v2kit-conformance-profile`, version 1), checked as one built in code is. A document is UTF-8 and at most 4 MB; a key
   the format does not give, a wrong type, another format or format version, and an unknown HL7 version each fail
   the load with their own `ConformanceProfileError`. `docs/conformance-profile-v1.schema.json` gives the format's
   form as a JSON Schema, held to the loader by test. A document nested more than 16 deep is refused before it

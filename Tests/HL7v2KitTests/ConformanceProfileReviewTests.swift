@@ -46,6 +46,35 @@ struct ConformanceProfileReviewTests {
         #expect(try ConformanceProfile(json: Data(json.utf8)).title?.count == 121)
     }
 
+    @Test("A document in UTF-16 or UTF-32 is refused: the nesting count reads UTF-8", arguments: [String.Encoding.utf16LittleEndian, .utf16, .utf32LittleEndian])
+    func otherEncodings(_ encoding: String.Encoding) throws {
+        let json = "{\"format\":\"hl7v2kit-conformance-profile\",\"formatVersion\":1,\"id\":\"lab\",\"versions\":[\"2.5.1\"],\"rules\":[]}"
+        #expect(try ConformanceProfile(json: Data(json.utf8)).id == "lab")
+        #expect(throws: ConformanceProfileError.malformed(path: "", reason: "not UTF-8")) {
+            try ConformanceProfile(json: try #require(json.data(using: encoding)))
+        }
+    }
+
+    @Test("A quoted text is bounded in Unicode scalars, not characters")
+    func quotedCombiningMarks() {
+        do {
+            _ = try Self.profile(id: "a" + String(repeating: "\u{301}", count: 1_000), [])
+            Issue.record("an identifier of combining marks loaded")
+        } catch {
+            guard case .invalidIdentifier(let text) = error as? ConformanceProfileError else { Issue.record("\(error)"); return }
+            #expect(text.unicodeScalars.count == 64)
+        }
+    }
+
+    @Test("Two profiles of one identifier: a cardinality finding cites the profile that holds its rule")
+    func sharedIdentifierCitation() throws {
+        let body = "PID|1||1^^^H^MR||DOE^J\rOBR|1|||GLU^Glucose^L\rOBX|1|ST|A^a^L||x||||||F\rNTE|1||note\r"
+        let first = try Self.profile(id: "p", [Rule(id: "C1", .cardinality(segment: "NTE", max: 0), section: "1")])
+        let second = try Self.profile(id: "p", [Rule(id: "C2", .cardinality(segment: "OBX", max: 0), section: "2")])
+        let issues = Validator(profiles: [first, second]).validate(try Parser().parse(Self.wire(body))).issues
+        #expect(issues.compactMap { $0.citation }.filter { $0.source == .profile("p") }.map { "\($0.rules) \($0.section ?? "-")" }.sorted() == ["[\"C1\"] 1", "[\"C2\"] 2"])
+    }
+
     @Test("An error quotes at most 64 characters, whichever it is")
     func quotedTextIsBounded() {
         let long = String(repeating: "x", count: 150)

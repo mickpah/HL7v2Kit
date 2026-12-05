@@ -969,7 +969,10 @@ public struct Validator: Sendable {
     /// further layer's rule is cited as that layer's, any other as the locale's.
     func cardinalityCitation(_ rule: SegmentCardinalityRule) -> IssueCitation {
         let text = rule.specCitation ?? ""
-        if let owner = rule.owner, let layer = layers.first(where: { $0.callerID == owner }) { return layer.citation(text) }
+        // Two profiles may share an identifier, so the layer is the one that holds the rule.
+        if let owner = rule.owner, let layer = layers.first(where: { layer in
+            layer.callerID == owner && layer.cardinalityExtensions.values.contains { $0.contains(rule) }
+        }) { return layer.citation(text) }
         return .adrm2021(text)
     }
 

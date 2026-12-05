@@ -111,9 +111,9 @@ a prefix or a digit count, that a `cardinality` has a bound, and the two limits 
 
 ## Loading a document from outside
 
-A profile document is input, and is treated as such. The loader reads at most 4 MB nested at most 16 deep,
+A profile document is input, and is treated as such. The loader reads UTF-8, at most 4 MB nested at most 16 deep,
 takes no regular expression, bounds every list and string, and throws a ``ConformanceProfileError`` for every
-fault; it does not trap. An error quotes at most 64 characters of the document.
+fault; it does not trap. An error quotes at most 64 Unicode scalars of the document.
 
 The limits on rules bound the validator's work too: a field costs at most 32 passes however large the
 profile, and a count is made at most 1,000 times per group. A profile at every limit at once makes a long
